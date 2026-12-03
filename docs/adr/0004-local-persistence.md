@@ -39,3 +39,17 @@ The protocol uses SQLite transactions with full synchronous durability and the
 single-instance guard. It covers interrupted commits and failed writes under
 normal filesystem semantics. Replacing the whole database outside the application
 is outside the supported recovery flow. The M0 application rejects the newer schema.
+
+## Timetable storage
+
+Schema v3 adds scoped weekday slots, unique local-date exceptions and replacement
+slots. Time boundaries use integer minutes from local midnight with an exclusive
+end. The exclusive boundary `1440` represents the following midnight. Empty
+exception slots close that date. A replacement applies to its date only.
+
+Schedule changes replace a day or exception in a single immediate transaction.
+Enabled and disabled slots share overlap validation. The database enforces interval
+limits and overlap constraints during inserts and updates, and the domain validates
+the ordered intervals again when reading all tables in one snapshot. Slot playlist
+IDs are opaque references until the catalog exists. Creating or migrating a
+database starts with an empty timetable and preserves the existing safety state.

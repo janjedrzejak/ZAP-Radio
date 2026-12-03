@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Final
 
 from zap_radio.core.safety import SafetySnapshot, SafetyStorageError
+from zap_radio.database.schedule_schema import SCHEDULE_MIGRATION
 
 
 class SchemaError(SafetyStorageError):
@@ -32,6 +33,7 @@ MIGRATIONS: Final = (
         """UPDATE safety_state SET recovery_required = 1, automation_enabled = 0
             WHERE automation_enabled = 1""",
     ),
+    SCHEDULE_MIGRATION,
 )
 
 
@@ -40,7 +42,7 @@ class Database:
         self.path = path
 
     @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
+    def connect(self) -> Iterator[sqlite3.Connection]:
         with closing(sqlite3.connect(self.path, isolation_level="IMMEDIATE", timeout=1.0)) as conn:
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA synchronous = FULL")
@@ -48,9 +50,20 @@ class Database:
 
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection, connection:
-            connection.execute("BEGIN IMMEDIATE")
+        with self.transaction() as connection:
             self._migrate(connection)
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        with self.connect() as connection, connection:
+            connection.execute("BEGIN IMMEDIATE")
+            yield connection
+
+    @staticmethod
+    def require_current_schema(connection: sqlite3.Connection) -> None:
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        if version != len(MIGRATIONS):
+            raise SchemaError(f"Unsupported schema version: {version}")
 
     def _migrate(self, connection: sqlite3.Connection) -> None:
         version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -91,8 +104,7 @@ class Database:
     @contextmanager
     def _safety_transaction(self) -> Iterator[sqlite3.Connection]:
         try:
-            with self._connect() as connection, connection:
-                connection.execute("BEGIN IMMEDIATE")
+            with self.transaction() as connection:
                 yield connection
         except (OSError, sqlite3.Error) as error:
             raise SafetyStorageError("Safety state could not be saved or validated") from error
@@ -138,9 +150,7 @@ class Database:
 
     def _update_owned_session(self, session_id: str, statement: str) -> SafetySnapshot:
         with self._safety_transaction() as connection:
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version != len(MIGRATIONS):
-                raise SchemaError(f"Unsupported schema version: {version}")
+            self.require_current_schema(connection)
             self._read_snapshot(connection)
             result = connection.execute(statement, (session_id,))
             if result.rowcount != 1:
