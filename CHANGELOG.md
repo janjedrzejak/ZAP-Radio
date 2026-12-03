@@ -6,3 +6,4 @@
 - Add a Polish Qt Quick shell with local ZST branding, light and dark themes and a persistent emergency lockout.
 - Bootstrap versioned local SQLite storage with disabled automation by default.
 - Add application instance locking, smoke tests and a Windows build validation workflow.
+- Fix an interactive Windows startup crash and exercise instance locking in source and packaged smoke tests.

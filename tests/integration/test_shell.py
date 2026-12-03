@@ -1,10 +1,12 @@
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import QDateTime, QMetaObject, QObject, Qt
+from PySide6.QtCore import QDateTime, QLockFile, QMetaObject, QObject, Qt
 
 from zap_radio.database.store import Database
-from zap_radio.main import load_shell
+from zap_radio.main import load_shell, run_instance
 from zap_radio.ui.controller import ShellController
 
 
@@ -47,3 +49,17 @@ def test_shell_reports_unsaved_stop_and_remains_locked(qapp, tmp_path, monkeypat
     controller.requestStop()
     assert controller.stopActive
     assert not controller.storageAvailable
+
+
+def test_source_entry_point_runs_with_a_temporary_profile():
+    subprocess.run([sys.executable, "-m", "zap_radio", "--smoke-test"], check=True, timeout=15)
+
+
+def test_second_instance_cannot_open_the_database(qapp, tmp_path):
+    first_instance = QLockFile(str(tmp_path / "instance.lock"))
+    assert first_instance.tryLock(0)
+    try:
+        assert run_instance(qapp, tmp_path, smoke_test=True) == 2
+        assert not (tmp_path / "radio.sqlite3").exists()
+    finally:
+        first_instance.unlock()

@@ -44,7 +44,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Priority** P0
 - **Dependencies** M0-02
 - **Acceptance criteria** QML launches silently; STOP is visible and survives restart; errors remain safe.
-- **Test requirements** Run migration, STOP, invalid DB and QML integration tests.
+- **Test requirements** Run migration, STOP, invalid DB, instance lock and QML integration tests.
 - **Estimated complexity** M
 - **Definition of Done** Commit shell, tests, licensing notes and status.
 
@@ -55,7 +55,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Priority** P0
 - **Dependencies** M0-03
 - **Acceptance criteria** Windows validation builds and launches the frozen executable.
-- **Test requirements** Run source and frozen smoke tests and collect versions and counts.
+- **Test requirements** Run source and frozen smoke tests through instance initialization and collect versions and counts.
 - **Estimated complexity** M
 - **Definition of Done** Commit workflow and record local Windows evidence.
 

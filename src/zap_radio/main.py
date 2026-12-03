@@ -38,28 +38,33 @@ def main(argv: list[str] | None = None) -> int:
 
     if smoke_test:
         with TemporaryDirectory(prefix="zap-radio-smoke-") as temporary:
-            return run_shell(app, Database(Path(temporary) / "smoke.sqlite3"), smoke_test=True)
+            return run_instance(app, Path(temporary), smoke_test=True)
 
     location = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
     if not location:
         QMessageBox.critical(None, "ZAP Radio", "Brak dostępu do lokalnego katalogu danych.")
         return 2
-    directory = Path(location)
+    return run_instance(app, Path(location))
+
+
+def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False) -> int:
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError:
-        QMessageBox.critical(None, "ZAP Radio", "Nie można utworzyć lokalnego katalogu danych.")
+        if not smoke_test:
+            QMessageBox.critical(None, "ZAP Radio", "Nie można utworzyć lokalnego katalogu danych.")
         return 2
 
     lock = QLockFile(str(directory / "instance.lock"))
     lock.setStaleLockTime(0)
-    if not lock.tryLock():
-        QMessageBox.warning(
-            None, "ZAP Radio", "Aplikacja już działa lub katalog danych jest zajęty."
-        )
+    if not lock.tryLock(0):
+        if not smoke_test:
+            QMessageBox.warning(
+                None, "ZAP Radio", "Aplikacja już działa lub katalog danych jest zajęty."
+            )
         return 2
     try:
-        return run_shell(app, Database(directory / "radio.sqlite3"))
+        return run_shell(app, Database(directory / "radio.sqlite3"), smoke_test=smoke_test)
     finally:
         lock.unlock()
 

@@ -56,10 +56,14 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- pytest passed eight tests with Qt offscreen. Coverage includes atomic STOP,
+- pytest passed ten tests with Qt offscreen. Coverage includes atomic STOP,
   reopening the database, future schema rejection, corruption preservation,
   migration rollback, QML startup, official logo path, Polish date formatting
-  and injected storage write failure.
+  and injected storage write failure. Additional tests exercise the source
+  entry point and reject a second instance before it opens the database.
+- Interactive testing exposed a startup error in the Qt lock call. Normal and
+  smoke startup now share instance initialization and use an explicit immediate
+  lock attempt.
 - Source and frozen Windows startup with temporary state each returned 0.
   The QML and logo files in the bundle match the source files.
 - The first hosted `windows-2022` run for foundation commit `9951159` passed
