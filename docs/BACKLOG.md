@@ -13,7 +13,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 [GitHub milestones](https://github.com/janjedrzejak/ZAP-Radio/milestones)
 
 **M1 implementation** [M1-01 safety session](tasks/M1-01.md) ·
-[M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/issues/7).
+[M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/pull/28) ·
+[M1-03 playback authorization](https://github.com/janjedrzejak/ZAP-Radio/issues/8).
 
 ## M0-01 · Establish personal GitHub repository
 

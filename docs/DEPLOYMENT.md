@@ -45,6 +45,8 @@ The supported backup and restore flow is a future milestone; use disposable data
   Inno Setup terms for the chosen version and project use. Installer compiler
   dependencies and tools that are absent from the shipped output remain build-time
   components. [Python license](https://docs.python.org/3/license.html) · [SQLite copyright](https://www.sqlite.org/copyright.html) · [PyInstaller license](https://pyinstaller.org/en/stable/license.html) · [Inno Setup licensing](https://jrsoftware.org/inno-setup/purchase)
+- **Time-zone data.** Include the notices for the pinned Windows `tzdata` wheel
+  that supplies Warsaw time-zone rules offline. [tzdata 2026.6](https://pypi.org/project/tzdata/2026.6/)
 
 Before sharing a production binary, review the actual inventory and build hashes,
 source access, notices, rights for school branding, and supported Windows versions.
