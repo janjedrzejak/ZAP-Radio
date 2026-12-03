@@ -11,6 +11,7 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
+from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
 from zap_radio.ui.controller import ShellController
 
@@ -70,7 +71,8 @@ def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False
 
 
 def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
-    controller = ShellController(database)
+    safety = SafetyService(database)
+    controller = ShellController(safety)
     engine = load_shell(controller)
     if not engine.rootObjects():
         return 1
@@ -78,4 +80,9 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         if not controller.storageAvailable:
             return 3
         QTimer.singleShot(0, app.quit)
-    return app.exec()
+    exit_code = app.exec()
+    if exit_code == 0:
+        safety.finish()
+    if smoke_test and not safety.snapshot.storage_available:
+        return 3
+    return exit_code

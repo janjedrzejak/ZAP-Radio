@@ -22,23 +22,24 @@ flowchart LR
   Cache --> Audio
 ```
 
-In M0, `main` composes the QML shell and persisted STOP controller. No audio
-objects are started. Future feature packages follow the requested layout as
-their code lands: `core`, `models`, `scheduler`, `services`, `audio` and
-`normalization`. Keep QML in `ui` and distribution assets in `packaging` and
-`installer`. Add regression and hardware suites as the corresponding features land.
+The current `main` composes the QML shell and a Qt-independent safety service.
+The service reads and writes discrete decisions through a persistence port.
+Playback and scheduling are future features. Keep QML in `ui` and distribution
+assets in `packaging` and `installer`. Add regression and hardware suites as
+the corresponding features land.
 
 ## Safety and time
 
 STOP is monotonic for the current process until a validated explicit reset.
 Mute and stop the app's single output synchronously before persistence or
 background operations. Use a generation token to reject late player/worker
-callbacks. Store STOP and disabled automation transactionally. If durable STOP
-cannot be written, report the failure and keep this process locked. Before M1
-can expose durable re-enable, specify how interrupted writes and invalid
-startup state keep automation disabled. An upgrade or configuration restore must
-never implicitly clear STOP. The single-instance lock is per local application
-data directory, with no age-based expiry for a long-running process.
+callbacks. Store STOP and disabled automation transactionally. An unconfirmed
+write inhibits the current process. The durable open-session marker leads to a
+recovery latch on the next startup. An explicit acknowledgement clears the lockout
+with automation still disabled. An upgrade or configuration restore must preserve
+STOP or latch recovery. The single-instance lock is per local application data
+directory, with no age-based expiry for a long-running process. See the
+[safety session protocol](adr/0004-local-persistence.md).
 
 Recompute a desired state from a fresh aware instant and validated configuration.
 Priority is emergency STOP, invalid/unsafe state, explicitly authorized timed
@@ -60,12 +61,12 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-M0 ships only schema v1 and its singleton safety state. The remaining entities
-below describe the target model.
+Schema v2 stores the singleton safety state and its active session. The remaining
+entities below describe the target model.
 
 | Entity | Relationship and constraints | Index and retention |
 | --- | --- | --- |
-| Safety state | One singleton with booleans. STOP implies automation off. | Primary key, retained indefinitely. |
+| Safety state | One singleton with STOP, configured automation, recovery latch and active-session ID. STOP and recovery require automation off. | Primary key, retained indefinitely. |
 | Settings and devices | Store typed versioned settings and selected stable output ID; device label is display-only. Enforce calibrated cap and wizard prerequisites. | Unique settings keys and device ID; delete unused aliases on explicit cleanup. |
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Link to source revision and settings/format fingerprint. Store metrics, validated cache path, status and failure details. | Unique composite cache key, readiness/LRU indexes. Proposed default cap 2 GiB and eviction of unpinned least-recently-used entries. |

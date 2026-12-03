@@ -12,8 +12,8 @@ corresponding M0–M7 milestones. Use the issue ID to match the local entry to i
 GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) ·
 [GitHub milestones](https://github.com/janjedrzejak/ZAP-Radio/milestones)
 
-**First proposed M1 issue** [M1-01 implementation brief](tasks/M1-01.md) ·
-[GitHub issue #6](https://github.com/janjedrzejak/ZAP-Radio/issues/6).
+**M1 implementation** [M1-01 safety session](tasks/M1-01.md) ·
+[M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/issues/7).
 
 ## M0-01 · Establish personal GitHub repository
 
@@ -73,11 +73,11 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M1-01 · Make safety persistence fail closed at startup
 
 - **Business objective** Keep the school silent following a failed emergency action.
-- **Technical scope** Specify persistent safety snapshots, interrupted write behavior and explicit re-arm.
+- **Technical scope** Persist unique safety sessions and recovery lockouts in SQLite v2. Expose confirmed STOP and storage errors separately. Acknowledging a lockout leaves automation disabled.
 - **Priority** P0
 - **Dependencies** M0-03, Product Owner review
 - **Acceptance criteria** Unknown or unprovable state is locked; STOP wins and survives restart.
-- **Test requirements** Test restart, exceptions, interrupted writes, future/corrupt state and STOP precedence.
+- **Test requirements** Test v1 migration, process termination across commit, SQLite writer contention, future/corrupt states and STOP precedence.
 - **Estimated complexity** M
 - **Definition of Done** Meet the task-specific DoD in the linked implementation brief.
 
@@ -90,7 +90,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Acceptance criteria** Atomic writes reject overlap and invalid windows; overrides are date-specific.
 - **Test requirements** Test adjacent, overlapping, reversed and disabled periods; transaction rollback.
 - **Estimated complexity** M
-- **Definition of Done** Commit schema v2+ migration and constraints with acceptance evidence.
+- **Definition of Done** Commit the schedule migration on top of schema v2 with acceptance evidence.
 
 ## M1-03 · Evaluate deterministic playback authorization
 

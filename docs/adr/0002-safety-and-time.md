@@ -13,4 +13,6 @@ Persist STOP and disabled automation atomically. Stop the local player before
 persistence. Restored data also starts disabled, pending deliberate review.
 One generation per playback intent prevents duplicate sessions and stale
 transitions. Clearing STOP and arming automation require explicit operator
-actions. An independent hardware check verifies announcement priority.
+actions. The [durable session protocol](0004-local-persistence.md) inhibits
+startup after an unverified prior session. An independent hardware check verifies
+announcement priority.

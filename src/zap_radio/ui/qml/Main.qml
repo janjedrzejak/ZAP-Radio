@@ -214,15 +214,19 @@ ApplicationWindow {
                     }
 
                     StatusCard {
+                        objectName: "safetyStatusCard"
                         heading: qsTr("Stan aplikacji")
-                        value: !window.controller.storageAvailable ? qsTr("Błąd zapisu lokalnego")
-                               : window.controller.stopActive ? qsTr("Blokada awaryjna aktywna")
+                        value: !window.controller.storageAvailable ? qsTr("Błąd danych bezpieczeństwa")
+                               : window.controller.stopSaved ? qsTr("Blokada awaryjna aktywna")
+                               : window.controller.recoveryRequired ? qsTr("Wymagana kontrola po restarcie")
                                : qsTr("Automatyzacja wyłączona")
                         valueColor: window.controller.stopActive ? theme.danger : theme.ink
                         detail: !window.controller.storageAvailable
-                                ? qsTr("Aplikacja pozostaje wyciszona. Sprawdź dostęp do katalogu danych.")
-                                : window.controller.stopActive
+                                ? qsTr("Aplikacja pozostaje wyciszona. Zgłoś błąd osobie odpowiedzialnej za konfigurację.")
+                                : window.controller.stopSaved
                                   ? qsTr("Blokada została zapisana i pozostanie aktywna po ponownym uruchomieniu.")
+                                  : window.controller.recoveryRequired
+                                    ? qsTr("Poprzednie uruchomienie nie zakończyło się poprawnie. Wymagana jest kontrola ustawień.")
                                   : qsTr("Wersja rozwojowa działa bez odtwarzania dźwięku.")
                     }
 
