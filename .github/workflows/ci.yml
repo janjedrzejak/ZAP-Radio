@@ -24,15 +24,16 @@ jobs:
         with:
           version: '0.11.26'
           enable-cache: false
+      - name: Install Python
+        run: uv python install 3.12.13 --no-bin
       - name: Install locked dependencies
-        run: |
-          uv python install 3.12.13 --no-bin
-          uv sync --locked --extra dev --extra build
-      - name: Check lint and formatting
-        run: |
-          uv run --locked ruff check .
-          uv run --locked ruff format --check .
-          uv run --locked pyside6-qmllint --max-warnings 0 src/zap_radio/ui/qml/Main.qml src/zap_radio/ui/qml/Theme.qml
+        run: uv sync --locked --extra dev --extra build
+      - name: Check Python lint
+        run: uv run --locked ruff check .
+      - name: Check Python formatting
+        run: uv run --locked ruff format --check .
+      - name: Check QML lint
+        run: uv run --locked pyside6-qmllint --max-warnings 0 src/zap_radio/ui/qml/Main.qml src/zap_radio/ui/qml/Theme.qml
       - name: Run unit and integration tests
         run: uv run --locked --extra dev pytest
       - name: Build Windows bundle

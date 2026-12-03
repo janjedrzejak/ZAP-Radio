@@ -7,11 +7,13 @@ refer to acceptance unless noted. Work from the highest-priority unblocked issue
 inside the approved milestone. Current execution status and GitHub links belong
 in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-GitHub destination: the private `Janjedrzejak/ZAP-Radio` repository. The entries
-below are publication-ready issue descriptions, grouped under the corresponding
-M0–M7 milestones when access is available.
+The 25 entries below are published in the private repository under their
+corresponding M0–M7 milestones. Use the issue ID to match the local entry to its
+GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) ·
+[GitHub milestones](https://github.com/janjedrzejak/ZAP-Radio/milestones)
 
-**First proposed M1 issue** [M1-01 implementation brief](tasks/M1-01.md).
+**First proposed M1 issue** [M1-01 implementation brief](tasks/M1-01.md) ·
+[GitHub issue #6](https://github.com/janjedrzejak/ZAP-Radio/issues/6).
 
 ## M0-01 · Establish personal GitHub repository
 

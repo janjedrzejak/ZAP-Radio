@@ -2,35 +2,36 @@
 
 - **Updated** 2026-12-03
 - **Application** 0.1.0-dev
-- **Current stage** M0, foundation implemented locally. GitHub publication is in progress.
+- **Current stage** M0 implementation and verification complete. Foundation PR is open for Product Owner review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-No milestone has met its complete delivery gate. M0 code and documentation are on
-`feature/m0-foundation`. M1–M7 are planned. M1 implementation awaits Product Owner
-review.
+M0 delivery evidence is available on `feature/m0-foundation`. The M0 milestone
+and its issues remain open for review. M1–M7 are planned. M1 implementation
+awaits Product Owner review.
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
-| M0-01 | Partial | Local Git, `main`, `develop` and feature branch exist. Private GitHub visibility and protection remain unverified. |
-| M0-02 | Complete locally | PRD, roadmap, architecture, four ADRs, risk register, test plan and operator guide. |
-| M0-03 | Complete locally | Polish QML shell, official local ZST logo, local SQLite v1 and STOP lockout, Qt instance lock. |
-| M0-04 | Local verification | Locked dependencies, Ruff, QML lint, pytest, PyInstaller bundle and GitHub Actions definition. See test evidence below. |
-| M0-05 | Pending GitHub access | Publish branches and PR, create M0–M7 milestones and the 25 issue entries, and verify hosted CI. |
-| M1-01 | Ready for review | [First M1 implementation task](tasks/M1-01.md). |
+| [M0-01](https://github.com/janjedrzejak/ZAP-Radio/issues/1) | Delivered with plan limitation | Private GitHub repository verified. `main`, `develop` and the feature branch are published. See protection below. |
+| [M0-02](https://github.com/janjedrzejak/ZAP-Radio/issues/2) | Delivered | PRD, roadmap, architecture, four ADRs, risk register, test plan and operator guide. |
+| [M0-03](https://github.com/janjedrzejak/ZAP-Radio/issues/3) | Delivered | Polish QML shell, official local ZST logo, SQLite v1 and STOP lockout, Qt instance lock. |
+| [M0-04](https://github.com/janjedrzejak/ZAP-Radio/issues/4) | Verified | Locked dependencies, Ruff, QML lint, pytest, frozen startup and successful hosted Windows CI. |
+| [M0-05](https://github.com/janjedrzejak/ZAP-Radio/issues/5) | Delivered | Three branches, PR, eight milestones and all 25 implementation issues are verified on GitHub. |
+| [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Ready for review | [First M1 implementation task](tasks/M1-01.md). |
 
 ## Repository and publication
 
-- Intended destination `Janjedrzejak/ZAP-Radio`, private.
-- GitHub CLI has authenticated the personal account. Repository and access
-  verification is in progress.
-- `main` and `develop` point to the Git hygiene baseline. Publish the feature
-  branch toward `develop` via a PR. No GitHub issues, milestones, branch
-  protections, pull requests, push or hosted Actions runs have been verified.
-- Initial PR subject is **Bootstrap ZAP Radio foundation**. The PR will point
-  from `feature/m0-foundation` to `develop`. It covers M0-02 through M0-04 and
-  should include the Windows test evidence and preview limitations below.
+- Private repository with verified personal-account administrator access.
+  [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
+- `main` and `develop` point to the Git hygiene baseline. The foundation has
+  been published on `feature/m0-foundation` and submitted to `develop` for review.
+  [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
+  [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1)
+- GitHub rejected protection for both `main` and `develop` with HTTP 403 and
+  reported that the current plan does not support protection for this private
+  repository. Both branches report `protected: false`. Repository visibility
+  remains private. [GitHub branch protection eligibility](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## Decisions and known limitations
 
@@ -61,13 +62,15 @@ PyInstaller 6.19.0 and uv 0.11.26.
   and injected storage write failure.
 - Source and frozen Windows startup with temporary state each returned 0.
   The QML and logo files in the bundle match the source files.
+- The first hosted `windows-2022` run for foundation commit `9951159` passed
+  dependency install, lint, pytest, bundling and frozen startup. See the PR
+  checks for the current review head. [GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47210466280)
 - No school computer, PA, actual audio output, offline network disconnect or
   clean-machine installer acceptance was exercised.
 
 ## Next actions
 
-1. Verify write access with the personal GitHub account, then publish the
-   foundation branch and create the milestones, issues and PR.
+1. Review the foundation PR and its CI checks.
 2. Review [M1-01](tasks/M1-01.md) before beginning M1. Confirm failure and
    recovery rules before adding any audio or re-enable actions.
 3. Review the original UX files once supplied. School deployment remains a
