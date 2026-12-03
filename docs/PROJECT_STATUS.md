@@ -29,7 +29,7 @@ configuration backup tasks remain open. M2–M7 are planned.
   change is on `feature/m1-01-safety-state` and targets `develop`.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
-  [M1-01 review branch](https://github.com/janjedrzejak/ZAP-Radio/compare/develop...feature/m1-01-safety-state)
+  [M1-01 PR #27](https://github.com/janjedrzejak/ZAP-Radio/pull/27)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -64,8 +64,9 @@ PyInstaller 6.19.0 and uv 0.11.26.
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
-- Windows builds use a temporary profile for smoke startup and finish their
-  safety session on clean exit. [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/actions?query=branch%3Afeature%2Fm1-01-safety-state)
+- The local frozen Windows package returned 0 from smoke startup. This check
+  uses a temporary profile and finishes its safety session on clean exit.
+  [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/27/checks)
 - The final M0 commit passed hosted CI including packaged Windows startup.
   [M0 GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47212234327)
 - No school computer, PA, actual audio output, offline network disconnect or
