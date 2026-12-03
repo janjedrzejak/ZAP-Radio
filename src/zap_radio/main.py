@@ -1,0 +1,76 @@
+"""Windows desktop entry point and application composition."""
+
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PySide6.QtCore import QLocale, QLockFile, QStandardPaths, QTimer, QUrl
+from PySide6.QtGui import QFont
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from zap_radio import VERSION
+from zap_radio.database.store import Database
+from zap_radio.ui.controller import ShellController
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+
+def load_shell(controller: ShellController) -> QQmlApplicationEngine:
+    QQuickStyle.setStyle("Basic")
+    engine = QQmlApplicationEngine()
+    logo_path = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
+    logo_url = QUrl.fromLocalFile(str(logo_path)) if logo_path.is_file() else QUrl()
+    engine.setInitialProperties({"controller": controller, "schoolLogo": logo_url})
+    engine.load(QUrl.fromLocalFile(str(PACKAGE_DIR / "ui" / "qml" / "Main.qml")))
+    return engine
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    smoke_test = args == ["--smoke-test"]
+    app = QApplication(["zap-radio"])
+    app.setApplicationName("ZAP Radio")
+    app.setApplicationVersion(VERSION)
+    app.setFont(QFont("Segoe UI", 11))
+    QLocale.setDefault(QLocale("pl_PL"))
+
+    if smoke_test:
+        with TemporaryDirectory(prefix="zap-radio-smoke-") as temporary:
+            return run_shell(app, Database(Path(temporary) / "smoke.sqlite3"), smoke_test=True)
+
+    location = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+    if not location:
+        QMessageBox.critical(None, "ZAP Radio", "Brak dostępu do lokalnego katalogu danych.")
+        return 2
+    directory = Path(location)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        QMessageBox.critical(None, "ZAP Radio", "Nie można utworzyć lokalnego katalogu danych.")
+        return 2
+
+    lock = QLockFile(str(directory / "instance.lock"))
+    lock.setStaleLockTime(0)
+    if not lock.tryLock():
+        QMessageBox.warning(
+            None, "ZAP Radio", "Aplikacja już działa lub katalog danych jest zajęty."
+        )
+        return 2
+    try:
+        return run_shell(app, Database(directory / "radio.sqlite3"))
+    finally:
+        lock.unlock()
+
+
+def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
+    controller = ShellController(database)
+    engine = load_shell(controller)
+    if not engine.rootObjects():
+        return 1
+    if smoke_test:
+        if not controller.storageAvailable:
+            return 3
+        QTimer.singleShot(0, app.quit)
+    return app.exec()

@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0-dev
+
+- Define delivery milestones, product requirements and safety acceptance criteria.
+- Add a Polish Qt Quick shell with local ZST branding, light and dark themes and a persistent emergency lockout.
+- Bootstrap versioned local SQLite storage with disabled automation by default.
+- Add application instance locking, smoke tests and a Windows build validation workflow.

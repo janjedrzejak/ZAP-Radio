@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-validation:
+    name: Windows lint, tests and build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.11.26'
+          enable-cache: false
+      - name: Install locked dependencies
+        run: |
+          uv python install 3.12.13 --no-bin
+          uv sync --locked --extra dev --extra build
+      - name: Check lint and formatting
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+          uv run --locked pyside6-qmllint --max-warnings 0 src/zap_radio/ui/qml/Main.qml src/zap_radio/ui/qml/Theme.qml
+      - name: Run unit and integration tests
+        run: uv run --locked --extra dev pytest
+      - name: Build Windows bundle
+        run: uv run --locked --extra build pyinstaller --clean --noconfirm packaging/zap-radio.spec
+      - name: Launch bundled application
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath 'dist/ZAP Radio/ZAP Radio.exe' `
+            -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(30000)) {
+            Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
+            throw 'Packaged application did not exit within 30 seconds.'
+          }
+          if ($app.ExitCode -ne 0) { throw "Packaged application exited with $($app.ExitCode)." }
