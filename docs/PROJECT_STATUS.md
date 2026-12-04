@@ -40,6 +40,8 @@ Configuration backup and restore remain open. M2–M7 are planned.
 
 ## Decisions and known limitations
 
+- The theme switch is at the bottom of the left navigation. A layout comparison
+  confirmed identical STOP coordinates and dimensions at four window sizes.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),
   [normalized audio](adr/0003-normalized-audio.md) and [local persistence](adr/0004-local-persistence.md)
   record the adopted decisions. The preview uses a one-folder Windows bundle.
@@ -64,7 +66,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 73 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 74 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.

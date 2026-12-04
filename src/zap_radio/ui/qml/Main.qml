@@ -112,12 +112,11 @@ ApplicationWindow {
                 Label { text: "ZAP Radio"; color: "white"; font.pixelSize: 24; font.bold: true }
                 Label { text: qsTr("Muzyka we właściwym czasie."); color: "#DFE9F4" }
             }
-            Switch {
-                id: themeSwitch
-                objectName: "themeSwitch"
-                text: qsTr("Ciemny motyw")
-                palette.windowText: "white"
+            // Reserve the header space that anchors the established STOP placement.
+            Item {
                 Layout.fillWidth: false
+                Layout.preferredWidth: themeSwitch.implicitWidth
+                Layout.preferredHeight: themeSwitch.implicitHeight
             }
             Button {
                 id: stopButton
@@ -147,6 +146,7 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
+            objectName: "navigationSidebar"
             Layout.preferredWidth: 228
             Layout.fillHeight: true
             color: theme.surface
@@ -189,6 +189,13 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Wersja %1").arg(window.controller.version)
                     color: theme.secondaryInk
+                }
+                Switch {
+                    id: themeSwitch
+                    objectName: "themeSwitch"
+                    text: qsTr("Ciemny motyw")
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 36
                 }
             }
         }
