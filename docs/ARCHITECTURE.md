@@ -61,8 +61,8 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-Schema v2 stores the singleton safety state and its active session. The remaining
-entities below describe the target model.
+Schema v3 stores the singleton safety state, its active session and the local
+timetable. The remaining entities below describe the target model.
 
 | Entity | Relationship and constraints | Index and retention |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ entities below describe the target model.
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Link to source revision and settings/format fingerprint. Store metrics, validated cache path, status and failure details. | Unique composite cache key, readiness/LRU indexes. Proposed default cap 2 GiB and eviction of unpinned least-recently-used entries. |
 | Playlists and members | Many-to-many tracks via ordered members. Keep stable positions; deleting a playlist referenced by a slot requires reassignment or disabling the slot. | Unique playlist name and playlist/position; index track reference. |
-| Schedule slots and exceptions | Weekly weekday slots and date-scoped replacements linked to playlist. Start before end on same local day; reject overlaps in a transactional write. One override per local date. | Index scope plus start time; unique exception date; explicit archive policy. |
+| Schedule slots and exceptions | Weekly slots and date-scoped replacements use half-open local-minute intervals. An exception with zero slots closes its date. Schema v3 stores a playlist ID before the catalog exists. Writes reject overlap, including disabled slots. | Primary keys on scope plus start minute and exception date. Replacement rows cascade on exception removal. |
 | Playback sessions and events | Stable slot occurrence or manual session, track reference and measured output transition timestamps. Preserve event snapshot when track is removed. | Index instant and session; proposed history retention 90 days. |
 | Application events | Structured local diagnostics with reason code; scrub media metadata/paths from export. | Index timestamp; proposed 30 days plus rotating text logs with fixed file count and size. |
 

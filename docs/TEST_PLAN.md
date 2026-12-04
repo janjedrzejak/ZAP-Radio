@@ -13,6 +13,7 @@ Keep test artifacts and commercial music out of Git.
 | --- | --- | --- |
 | Foundation | App opens offline-capable QML; six screens and global STOP; restart retains STOP; invalid DB safe and preserved; migration rollback and future schema rejection; single-instance lock. | Unit/integration · M0 |
 | Safety session | Migrate active v1 STOP; terminate a real process before and after STOP commit; simulate SQLite writer contention; disarm after uncertain restart; keep automation off after acknowledgement. | SQLite and subprocess integration · M1-01 |
+| Timetable storage | Persist adjacent and disabled slots; reject reversed, out-of-range and overlapping intervals; copy a weekday; override a date; roll back a partial replacement; preserve STOP on v2 migration. | SQLite integration · M1-02 |
 | Schedule | Start exactly at slot, fade before end, stop at end; lessons silent; adjacent slots; reject reversed, overlapping and invalid DST slots; holidays and replacement days; empty playlist remains silent. | Unit/simulation · M1 |
 | Time and recovery | Restart during lesson and during break; forward/back wall-time jump; sleep across a boundary; duplicate ticks/callbacks; STOP persists and cannot be bypassed; timer returns authorized intent. | Unit and real Windows resume · M1/M6 |
 | Database backup | Restore normal, corrupted and future schemas; rollback interrupted migration; STOP blocks after restore; valid backup restores settings without cache. | Integration · M1 |
