@@ -4,7 +4,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import Mock
 
-from PySide6.QtCore import QDateTime, QLockFile, QMetaObject, QObject, Qt
+from PySide6.QtCore import QDateTime, QLockFile, QMetaObject, QObject, QPointF, Qt
+from PySide6.QtGui import QColor
+from PySide6.QtQuick import QQuickItem
 
 from zap_radio.core.safety import SafetyService, SafetyStorageError
 from zap_radio.database.schedule_store import ScheduleStore
@@ -37,6 +39,44 @@ def test_qml_shell_loads_and_stop_persists(qapp, qtbot, tmp_path):
     window.close()
     safety.finish()
     assert ShellController(SafetyService(database)).stopSaved
+
+
+def test_theme_switch_stays_at_bottom_left_when_resizing(qapp, qtbot, tmp_path):
+    safety = SafetyService(Database(tmp_path / "state.sqlite3"))
+    controller = ShellController(safety)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    sidebar = window.findChild(QQuickItem, "navigationSidebar")
+    switch = window.findChild(QQuickItem, "themeSwitch")
+    stop = window.findChild(QQuickItem, "emergencyStopButton")
+
+    def controls_are_in_their_corners():
+        sidebar_top = sidebar.mapToScene(QPointF()).y()
+        position = switch.mapToItem(sidebar, QPointF())
+        bottom_gap = sidebar.height() - (position.y() + switch.height())
+        stop_position = stop.mapToScene(QPointF())
+        return (
+            abs(sidebar_top + sidebar.height() - window.height()) < 1
+            and switch.isVisible()
+            and 0 <= position.x() <= 24
+            and 0 <= bottom_gap <= 24
+            and stop_position.y() < sidebar_top
+            and stop_position.x() >= window.width() * 2 / 3
+            and stop_position.x() + stop.width() <= window.width()
+        )
+
+    try:
+        for width, height in ((840, 540), (1366, 768), (1920, 1080)):
+            window.resize(width, height)
+            qtbot.waitUntil(controls_are_in_their_corners, timeout=1500)
+
+        assert switch.setProperty("checked", True)
+        qtbot.waitUntil(lambda: window.color() == QColor("#111E2E"), timeout=1500)
+        assert switch.setProperty("checked", False)
+        qtbot.waitUntil(lambda: window.color() == QColor("#F3F6FA"), timeout=1500)
+    finally:
+        window.close()
+        safety.finish()
 
 
 def test_shell_reports_invalid_database_and_locks_out(qapp, tmp_path):

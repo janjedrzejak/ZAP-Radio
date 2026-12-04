@@ -15,7 +15,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 **M1 implementation** [M1-01 safety session](tasks/M1-01.md) ·
 [M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/pull/28) ·
 [M1-03 playback authorization](https://github.com/janjedrzejak/ZAP-Radio/pull/29) ·
-[M1-04 runtime reconciliation](https://github.com/janjedrzejak/ZAP-Radio/issues/9).
+[M1-04 runtime reconciliation](https://github.com/janjedrzejak/ZAP-Radio/pull/30) ·
+[M1-05 configuration backup and restore](https://github.com/janjedrzejak/ZAP-Radio/issues/10).
 
 ## M0-01 · Establish personal GitHub repository
 
@@ -210,7 +211,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Technical scope** Wire runtime status, break, playlist, volume, track progress, schedule, readiness and real health.
 - **Priority** P1
 - **Dependencies** M1-04, M2-03, M3-04
-- **Acceptance criteria** Six screens, global STOP, clear mode distinctions, light/dark and both target sizes.
+- **Acceptance criteria** Six screens, global STOP, clear mode distinctions, the theme switch at the bottom of the left navigation, and both target sizes.
 - **Test requirements** Verify keyboard flow, contrast, status transitions and reference alignment.
 - **Estimated complexity** L
 - **Definition of Done** Commit reviewed UI with acceptance screenshots and accessible labels.

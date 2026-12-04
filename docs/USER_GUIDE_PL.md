@@ -7,8 +7,9 @@ awaryjną na komputerze.
 ## Pulpit
 
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
-dźwięku, historii i ustawień systemu. Przełącznik na górnym pasku zmienia motyw.
-Pulpit pokazuje dostępność lokalnej bazy i stan blokady.
+dźwięku, historii i ustawień systemu. Na dole tego paska znajduje się
+przełącznik **Ciemny motyw**. Pulpit pokazuje dostępność lokalnej bazy i stan
+blokady.
 
 ## STOP awaryjny
 
