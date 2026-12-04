@@ -9,3 +9,4 @@
 - Fix an interactive Windows startup crash and exercise instance locking in source and packaged smoke tests.
 - Preserve STOP across schema migration and require recovery after unverified termination or an uncertain safety write.
 - Store weekly timetables and local-date exceptions atomically, with validation for invalid and overlapping slots.
+- Evaluate authorization and fade timing deterministically with an injectable clock, Warsaw time-zone rules and fail-closed safety and playlist checks.

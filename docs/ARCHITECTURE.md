@@ -24,9 +24,9 @@ flowchart LR
 
 The current `main` composes the QML shell and a Qt-independent safety service.
 The service reads and writes discrete decisions through a persistence port.
-Playback and scheduling are future features. Keep QML in `ui` and distribution
-assets in `packaging` and `installer`. Add regression and hardware suites as
-the corresponding features land.
+The timetable storage and pure scheduler evaluator are available to the planned
+runtime coordinator. Keep QML in `ui` and distribution assets in `packaging` and
+`installer`. Add regression and hardware suites as the corresponding features land.
 
 ## Safety and time
 

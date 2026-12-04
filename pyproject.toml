@@ -8,7 +8,7 @@ version = "0.1.0.dev0"
 description = "Offline school break radio for Windows"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["PySide6==6.10.3"]
+dependencies = ["PySide6==6.10.3", "tzdata==2026.6; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
 dev = ["pytest==8.4.2", "pytest-qt==4.5.0", "ruff==0.13.3"]
