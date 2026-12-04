@@ -3,6 +3,7 @@
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PySide6.QtCore import QLocale, QLockFile, QStandardPaths, QTimer, QUrl
@@ -13,8 +14,11 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
 from zap_radio.core.safety import SafetyService
+from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import Database
-from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE
+from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
+from zap_radio.scheduler.runtime import RuntimeCoordinator, UnavailablePlayback
+from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.controller import ShellController
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -78,7 +82,25 @@ def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False
 
 def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
     safety = SafetyService(database)
-    controller = ShellController(safety)
+    store = ScheduleStore(database)
+
+    def read_timetable() -> Timetable | None:
+        try:
+            return store.read()
+        except ScheduleStorageError:
+            return None
+
+    clock = SystemClock()
+    runtime = RuntimeCoordinator(
+        clock=clock,
+        monotonic=monotonic,
+        evaluator=ScheduleEvaluator(clock),
+        read_safety=lambda: safety.snapshot,
+        read_timetable=read_timetable,
+        ready_playlists=frozenset,
+        audio=UnavailablePlayback(),
+    )
+    controller = ShellController(safety, runtime)
     engine = load_shell(controller)
     if not engine.rootObjects():
         return 1
@@ -86,9 +108,13 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         if not controller.storageAvailable:
             return 3
         QTimer.singleShot(0, app.quit)
-    exit_code = app.exec()
-    if exit_code == 0:
+    controller.refresh_runtime()
+    try:
+        exit_code = app.exec()
+    finally:
+        output_stopped = controller.close_runtime()
+    if exit_code == 0 and output_stopped:
         safety.finish()
-    if smoke_test and not safety.snapshot.storage_available:
+    if smoke_test and (not output_stopped or not safety.snapshot.storage_available):
         return 3
     return exit_code

@@ -1,12 +1,18 @@
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import Mock
 
 from PySide6.QtCore import QDateTime, QLockFile, QMetaObject, QObject, Qt
 
 from zap_radio.core.safety import SafetyService, SafetyStorageError
+from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.main import load_shell, run_instance
+from zap_radio.scheduler.evaluator import Clock, PlaybackReason, ScheduleEvaluator
+from zap_radio.scheduler.runtime import PlaybackPort, RuntimeCoordinator
+from zap_radio.scheduler.timetable import Slot, Weekday
 from zap_radio.ui.controller import ShellController
 
 
@@ -95,3 +101,51 @@ def test_second_instance_cannot_open_the_database(qapp, tmp_path):
         assert not (tmp_path / "radio.sqlite3").exists()
     finally:
         first_instance.unlock()
+
+
+def test_qt_runtime_ticks_from_database_and_silences_before_persisting_stop(qapp, qtbot, tmp_path):
+    database = Database(tmp_path / "state.sqlite3")
+    database.initialize()
+    with database.transaction() as connection:
+        connection.execute("UPDATE safety_state SET automation_enabled = 1")
+    safety = SafetyService(database)
+    store = ScheduleStore(database)
+    store.replace_weekday(Weekday.MONDAY, (Slot("Morning break", 540, 550, "ready"),))
+    clock = Mock(spec=Clock)
+    clock.now.return_value = datetime(2026, 12, 7, 7, 59, 59, 875000, tzinfo=UTC)
+    elapsed = Mock(return_value=100.0)
+    backend = Mock(spec=PlaybackPort)
+
+    def observe_stop(generation):
+        assert generation == backend.start.call_args.args[0].generation
+        assert not safety.snapshot.emergency_stop
+
+    backend.stop.side_effect = observe_stop
+    runtime = RuntimeCoordinator(
+        clock=clock,
+        monotonic=elapsed,
+        evaluator=ScheduleEvaluator(clock),
+        read_safety=lambda: safety.snapshot,
+        read_timetable=store.read,
+        ready_playlists=lambda: frozenset({"ready"}),
+        audio=backend,
+    )
+    controller = ShellController(safety, runtime)
+    engine = load_shell(controller)
+    window = engine.rootObjects()[0]
+    try:
+        controller.refresh_runtime()
+        assert controller.scheduleReason == PlaybackReason.OUTSIDE_SLOT.value
+        assert runtime.next_delay_ms() == 125
+        clock.now.return_value = datetime(2026, 12, 7, 8, tzinfo=UTC)
+        elapsed.return_value = 100.125
+        qtbot.waitUntil(lambda: backend.start.call_count == 1, timeout=1500)
+        button = window.findChild(QObject, "emergencyStopButton")
+        assert QMetaObject.invokeMethod(button, "clicked")
+        backend.stop.assert_called_once()
+        assert controller.stopSaved
+        assert controller.scheduleReason == PlaybackReason.STOP.value
+    finally:
+        controller.close_runtime()
+        window.close()
+        safety.finish()

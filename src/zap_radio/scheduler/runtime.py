@@ -1,0 +1,240 @@
+"""Reconcile schedule decisions with a single generation of playback."""
+
+from collections.abc import Callable, Set
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from math import ceil, isfinite
+from typing import Protocol
+
+from zap_radio.core.safety import SafetySnapshot
+from zap_radio.scheduler.evaluator import Clock, Occurrence, PlaybackReason, ScheduleEvaluator
+from zap_radio.scheduler.timetable import Timetable
+
+HEARTBEAT_MS = 250
+MAX_TICK_GAP_SECONDS = 2.0
+MAX_CLOCK_DRIFT_SECONDS = 0.5
+
+
+class PlaybackBackendError(RuntimeError):
+    """The output adapter could not execute a command safely."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlaybackCommand:
+    generation: int
+    occurrence: Occurrence
+    monotonic_deadline: float
+
+
+class PlaybackPort(Protocol):
+    """An adapter enforces the monotonic cutoff and rejects stale or expired commands."""
+
+    def start(self, command: PlaybackCommand) -> None: ...
+    def fade_out(self, command: PlaybackCommand) -> None: ...
+
+    def stop(self, generation: int) -> None:
+        """Synchronously silence and invalidate pending work for the generation."""
+        ...
+
+
+class UnavailablePlayback:
+    """The desktop preview has no audio adapter until M2."""
+
+    def start(self, command: PlaybackCommand) -> None:
+        raise PlaybackBackendError("No output adapter is configured")
+
+    def fade_out(self, command: PlaybackCommand) -> None:
+        raise PlaybackBackendError("No output adapter is configured")
+
+    def stop(self, generation: int) -> None:
+        pass
+
+
+@dataclass(frozen=True, slots=True)
+class ClockSample:
+    utc: datetime
+    monotonic: float
+
+    def deadline(self, utc: datetime) -> float:
+        return self.monotonic + (utc - self.utc).total_seconds()
+
+
+class RuntimeCoordinator:
+    def __init__(
+        self,
+        *,
+        clock: Clock,
+        monotonic: Callable[[], float],
+        evaluator: ScheduleEvaluator,
+        read_safety: Callable[[], SafetySnapshot],
+        read_timetable: Callable[[], Timetable | None],
+        ready_playlists: Callable[[], Set[str]],
+        audio: PlaybackPort,
+    ) -> None:
+        self._clock = clock
+        self._monotonic = monotonic
+        self._evaluator = evaluator
+        self._read_safety = read_safety
+        self._read_timetable = read_timetable
+        self._ready_playlists = ready_playlists
+        self._audio = audio
+        self._last_sample: ClockSample | None = None
+        self._next_deadline: float | None = None
+        self._last_occurrence: tuple[date, int] | None = None
+        self._active: PlaybackCommand | None = None
+        self._generation = 0
+        self._fading = False
+        self._stop_required = False
+        self._emergency = False
+        self._closed = False
+        self.reason = PlaybackReason.AUTOMATION_DISABLED
+
+    def _silence(self, reason: PlaybackReason) -> PlaybackReason:
+        self._next_deadline = None
+        if self._active is not None:
+            command, self._active = self._active, None
+            try:
+                self._audio.stop(command.generation)
+            except PlaybackBackendError:
+                self._active = command
+                self._stop_required = True
+                self.reason = PlaybackReason.OUTPUT_STOP_FAILED
+                return self.reason
+            self._active = None
+            self._fading = False
+        self._stop_required = False
+        self.reason = reason
+        return reason
+
+    def request_stop(self) -> None:
+        self._emergency = True
+        self._silence(PlaybackReason.STOP)
+
+    def resume(self) -> None:
+        self._last_sample = None
+        self._silence(
+            PlaybackReason.STOP if self._emergency else PlaybackReason.CLOCK_DISCONTINUITY
+        )
+
+    def playback_ended(self, generation: int) -> None:
+        if self._active is not None and self._active.generation == generation:
+            reason = PlaybackReason.STOP if self._emergency else PlaybackReason.OUTPUT_ENDED
+            self._silence(reason)
+
+    def shutdown(self) -> bool:
+        self._closed = True
+        return self._silence(PlaybackReason.SHUTDOWN) is PlaybackReason.SHUTDOWN
+
+    def _observe(self) -> ClockSample | PlaybackReason:
+        try:
+            now = self._clock.now()
+            monotonic = self._monotonic()
+            if not isinstance(now, datetime) or now.utcoffset() is None or not isfinite(monotonic):
+                raise ValueError("Invalid clock sample")
+            sample = ClockSample(now.astimezone(UTC), monotonic)
+        except (OSError, OverflowError, TypeError, ValueError):
+            self._last_sample = None
+            return PlaybackReason.CLOCK_UNAVAILABLE
+
+        previous, self._last_sample = self._last_sample, sample
+        if previous is not None:
+            elapsed = sample.monotonic - previous.monotonic
+            wall_elapsed = (sample.utc - previous.utc).total_seconds()
+            if (
+                not 0 <= elapsed <= MAX_TICK_GAP_SECONDS
+                or wall_elapsed < 0
+                or abs(wall_elapsed - elapsed) > MAX_CLOCK_DRIFT_SECONDS
+            ):
+                return PlaybackReason.CLOCK_DISCONTINUITY
+        return sample
+
+    def tick(self) -> PlaybackReason:
+        if self._closed:
+            return self._silence(PlaybackReason.SHUTDOWN)
+        if self._emergency:
+            return self._silence(PlaybackReason.STOP)
+        safety = self._read_safety()
+        if not safety.automation_allowed:
+            self._last_sample = None
+            return self._silence(self._evaluator.evaluate(None, safety, frozenset()).reason)
+        if self._stop_required:
+            return self._silence(PlaybackReason.OUTPUT_UNAVAILABLE)
+
+        if self._active is not None:
+            sample = self._observe()
+            if isinstance(sample, PlaybackReason):
+                return self._silence(sample)
+            expired = (
+                sample.utc >= self._active.occurrence.ends_at
+                or sample.monotonic >= self._active.monotonic_deadline
+            )
+            if (
+                expired
+                and self._silence(PlaybackReason.OUTSIDE_SLOT) is PlaybackReason.OUTPUT_STOP_FAILED
+            ):
+                return self.reason
+
+        timetable = self._read_timetable()
+        ready = self._ready_playlists()
+        if self._emergency:
+            return self._silence(PlaybackReason.STOP)
+        if self._closed:
+            return self._silence(PlaybackReason.SHUTDOWN)
+        safety = self._read_safety()
+        sample = self._observe()
+        if isinstance(sample, PlaybackReason):
+            return self._silence(sample)
+        decision = self._evaluator.evaluate(timetable, safety, ready, observed_at=sample.utc)
+        occurrence = decision.occurrence
+        if not decision.authorized or occurrence is None:
+            reason = self._silence(decision.reason)
+            if decision.recheck_at is not None and not self._stop_required:
+                self._next_deadline = sample.deadline(decision.recheck_at)
+            return reason
+
+        replacing = self._active is not None and self._active.occurrence != occurrence
+        if (
+            replacing
+            and self._silence(PlaybackReason.OUTSIDE_SLOT) is PlaybackReason.OUTPUT_STOP_FAILED
+        ):
+            return self.reason
+        if self._active is None:
+            if self._last_occurrence is not None and occurrence.identity <= self._last_occurrence:
+                return self._silence(PlaybackReason.OCCURRENCE_RETIRED)
+            self._generation += 1
+            command = PlaybackCommand(
+                self._generation, occurrence, sample.deadline(occurrence.ends_at)
+            )
+            self._active = command
+            self._last_occurrence = occurrence.identity
+            try:
+                self._audio.start(command)
+            except PlaybackBackendError:
+                return self._silence(PlaybackReason.OUTPUT_UNAVAILABLE)
+
+        command = self._active
+        if command is None or self._stop_required:
+            return self.reason
+        if decision.reason is PlaybackReason.SCHEDULED_FADE_OUT and not self._fading:
+            try:
+                self._audio.fade_out(command)
+            except PlaybackBackendError:
+                return self._silence(PlaybackReason.OUTPUT_UNAVAILABLE)
+            if self._active is not command or self._stop_required:
+                return self.reason
+            self._fading = True
+        if decision.recheck_at is not None:
+            self._next_deadline = min(
+                sample.deadline(decision.recheck_at), command.monotonic_deadline
+            )
+        self.reason = decision.reason
+        return self.reason
+
+    def next_delay_ms(self) -> int:
+        if self._next_deadline is None:
+            return HEARTBEAT_MS
+        try:
+            delay = ceil((self._next_deadline - self._monotonic()) * 1000)
+        except (OSError, OverflowError, TypeError, ValueError):
+            return HEARTBEAT_MS
+        return max(1, min(HEARTBEAT_MS, delay))

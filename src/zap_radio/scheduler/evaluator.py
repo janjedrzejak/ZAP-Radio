@@ -34,6 +34,12 @@ class PlaybackReason(StrEnum):
     PLAYLIST_UNAVAILABLE = "playlist_unavailable"
     SCHEDULED_PLAYBACK = "scheduled_playback"
     SCHEDULED_FADE_OUT = "scheduled_fade_out"
+    CLOCK_DISCONTINUITY = "clock_discontinuity"
+    OCCURRENCE_RETIRED = "occurrence_retired"
+    OUTPUT_ENDED = "output_ended"
+    OUTPUT_UNAVAILABLE = "output_unavailable"
+    OUTPUT_STOP_FAILED = "output_stop_failed"
+    SHUTDOWN = "shutdown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +59,7 @@ class Occurrence:
 class PlaybackDecision:
     reason: PlaybackReason
     occurrence: Occurrence | None = None
+    recheck_at: datetime | None = None
 
     @property
     def authorized(self) -> bool:
@@ -91,6 +98,8 @@ class ScheduleEvaluator:
         timetable: Timetable | None,
         safety: SafetySnapshot,
         ready_playlists: Set[str],
+        *,
+        observed_at: datetime | None = None,
     ) -> PlaybackDecision:
         if safety.emergency_stop or safety.stop_pending:
             return PlaybackDecision(PlaybackReason.STOP)
@@ -105,7 +114,7 @@ class ScheduleEvaluator:
             return PlaybackDecision(PlaybackReason.TIME_ZONE_UNAVAILABLE)
 
         try:
-            now = self._clock.now()
+            now = self._clock.now() if observed_at is None else observed_at
             if not isinstance(now, datetime) or now.utcoffset() is None:
                 return PlaybackDecision(PlaybackReason.CLOCK_UNAVAILABLE)
             instant = now.astimezone(UTC)
@@ -114,6 +123,7 @@ class ScheduleEvaluator:
             return PlaybackDecision(PlaybackReason.CLOCK_UNAVAILABLE)
 
         active = None
+        next_start = None
         try:
             for slot in timetable.slots_for(local_date):
                 if not slot.enabled:
@@ -125,13 +135,15 @@ class ScheduleEvaluator:
                 if start <= instant < end:
                     fade = end - min(self._fade_duration, end - start)
                     active = Occurrence(local_date, slot, start, end, fade)
+                elif instant < start and (next_start is None or start < next_start):
+                    next_start = start
         except (OverflowError, ValueError):
             return PlaybackDecision(PlaybackReason.INVALID_SLOT_TIME)
 
         if active is None:
-            return PlaybackDecision(PlaybackReason.OUTSIDE_SLOT)
+            return PlaybackDecision(PlaybackReason.OUTSIDE_SLOT, recheck_at=next_start)
         if active.slot.playlist_id not in ready_playlists:
             return PlaybackDecision(PlaybackReason.PLAYLIST_UNAVAILABLE, active)
         if instant >= active.fades_at:
-            return PlaybackDecision(PlaybackReason.SCHEDULED_FADE_OUT, active)
-        return PlaybackDecision(PlaybackReason.SCHEDULED_PLAYBACK, active)
+            return PlaybackDecision(PlaybackReason.SCHEDULED_FADE_OUT, active, active.ends_at)
+        return PlaybackDecision(PlaybackReason.SCHEDULED_PLAYBACK, active, active.fades_at)
