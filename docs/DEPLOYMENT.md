@@ -21,12 +21,14 @@ account and configure optional autostart only through consent. Confirm power, sl
 lid behavior, notification sounds, output routing and reboot/login workflow with
 school IT. No global setting should be changed by the installer or application.
 
-Before upgrade, export and validate configuration, record the installed version and
-keep a trusted prior installer. Stop the application before copying or restoring data.
-Keep user data on standard uninstall. If a rollback requires the older schema, restore
-its matching verified backup with automation disabled. Revalidate output and STOP
-before re-enabling automation. Leave normalized media outside backup and regenerate it.
-The supported backup and restore flow is a future milestone; use disposable data in M0.
+Before upgrade, export a verified configuration through System Settings, record the
+installed version and keep a trusted prior installer. Use the in-application
+restore flow to stop output and replace the profile under the instance lock. Keep
+user data on standard uninstall. Plan a rollback with a verified backup and an
+application version that supports its schema. Newer live schemas require a
+separate compatible profile for rollback. Recheck output and STOP before enabling
+automation. Leave normalized media outside backup and regenerate it.
+[Operator guide in Polish](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji)
 
 ## Third-party distribution gate
 

@@ -120,11 +120,11 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M1-05 · Back up and safely restore configuration
 
 - **Business objective** Recover the timetable and settings safely.
-- **Technical scope** Implement SQLite online backup, integrity/schema validation and rescue copy.
+- **Technical scope** Export a verified SQLite snapshot in the background. Restore under the profile lock after output shutdown, with one rolling rescue copy.
 - **Priority** P0
 - **Dependencies** M1-01, M1-02
-- **Acceptance criteria** Restore is transactional at file boundary and always keeps automation disabled.
-- **Test requirements** Test valid, partial, corrupt, future schema and failed restoration.
+- **Acceptance criteria** Restore is atomic at the file boundary, keeps automation disabled, preserves a confirmed STOP and requires review. STOP remains available during backup.
+- **Test requirements** Cover committed WAL changes, concurrent export, legacy, partial, corrupt and future archives, replacement failure and Qt shutdown ordering.
 - **Estimated complexity** M
 - **Definition of Done** Commit recovery tests and operator-facing error behavior.
 

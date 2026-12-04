@@ -19,9 +19,33 @@ po ponownym uruchomieniu programu.
 
 Jeśli pulpit pokazuje **Błąd danych bezpieczeństwa**, aplikacja pozostaje
 wyciszona, a zapis blokady nie jest potwierdzony. Komunikat **Wymagana kontrola
-po restarcie** oznacza, że poprzednie uruchomienie zakończyło się nieprawidłowo.
+po restarcie** pojawia się po przywróceniu kopii lub nieoczekiwanym zamknięciu
+programu.
 W obu przypadkach przekaż informację osobie odpowiedzialnej za konfigurację.
 Emisja oraz włączanie automatyzacji są w przygotowaniu.
+
+## Kopia zapasowa konfiguracji
+
+1. Otwórz **Ustawienia systemu** i wybierz **Utwórz kopię**.
+2. Wskaż folder, w którym chcesz zachować kopię. Poczekaj na komunikat
+   **Zapisano kopię konfiguracji** i sprawdź podaną ścieżkę pliku `.sqlite3`.
+
+Kopia obejmuje zapisany harmonogram, wyjątki kalendarza i stan blokady. Pliki
+muzyczne przechowuj osobno. STOP działa także podczas tworzenia kopii.
+
+## Przywracanie konfiguracji
+
+1. W **Ustawieniach systemu** wybierz **Przywróć z kopii** i wskaż plik kopii.
+2. Sprawdź jego ścieżkę i wybierz **Przywróć i zamknij**. Aplikacja kończy
+   pracę przed wymianą konfiguracji. Przeczytaj komunikat o wyniku.
+3. Uruchom ZAP Radio ponownie i sprawdź ustawienia. Automatyzacja pozostaje
+   wyłączona, a zapisana blokada STOP nadal obowiązuje.
+
+Po udanym przywróceniu komunikat podaje ścieżkę pliku ratunkowego, jeśli
+wcześniej istniała lokalna baza. ZAP Radio zachowuje jeden taki plik z danymi
+sprzed ostatniej wymiany. Aby wskazać plik ratunkowy do przywrócenia,
+najpierw skopiuj go do osobnego folderu. W razie błędu sprawdź komunikat
+i przekaż go osobie odpowiedzialnej za konfigurację.
 
 ## Przygotowanie komputera do pilotażu
 

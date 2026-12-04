@@ -2,14 +2,15 @@
 
 - **Updated** 2026-12-04
 - **Application** 0.1.0-dev
-- **Current stage** M1 in progress. The scheduler and safety preview has been integrated into `develop`.
+- **Current stage** M1 in progress. The scheduler and safety preview is integrated into `develop`. Configuration backup and restore are ready for review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
 M0 was approved and integrated into `develop`. M1-01 through M1-04 were
 approved and integrated into `develop`.
-Configuration backup and restore remain open. M2–M7 are planned.
+M1-05 implements configuration backup and restore on its feature branch.
+M2–M7 are planned.
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
@@ -22,7 +23,7 @@ Configuration backup and restore remain open. M2–M7 are planned.
 | [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Integrated | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) |
 | [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Integrated | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
 | [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
-| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Configuration backup and safe restore. |
+| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Implemented for review | [Recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
 
 ## Repository and publication
 
@@ -34,6 +35,8 @@ Configuration backup and restore remain open. M2–M7 are planned.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
+- M1-05 targets `develop` from `feature/m1-05-configuration-recovery`.
+  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm1-05-configuration-recovery)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -50,8 +53,13 @@ Configuration backup and restore remain open. M2–M7 are planned.
   original PNG from the school's official download page.
 - The desktop preview reconciles the scheduler using an unavailable audio adapter.
   The M2 adapter must enforce monotonic deadlines on the real device. Playback,
-  schedule editing, normalization, wizard, tray, autostart, installer and
-  configuration backup are later work. Theme changes apply to the current run.
+  schedule editing, normalization, wizard, tray, autostart and installer are
+  later work. Theme changes apply to the current run.
+- Restore runs after confirmed output shutdown under the instance lock and
+  requires manual restart. It accepts standalone v1 through v3 archives,
+  keeps one local rescue copy and latches review. The previous database remains
+  in place on a failed replacement. Power-loss durability across file
+  replacement and recovery while other software writes the profile are unverified.
 - An unconfirmed write inhibits the current process and the next startup latches
   recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
   The service acknowledgement leaves automation off. Operator controls for
@@ -67,10 +75,14 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 74 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 95 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
+- Recovery tests use real SQLite files and cover committed WAL data, competing
+  exports, legacy migrations, failures at the file boundary and preserved STOP
+  after restart. Qt integration exercises STOP during background backup and
+  refuses replacement when simulated output shutdown cannot be confirmed.
 - Timetable tests cover v2 migration, date-scoped replacement and closure,
   copying weekdays, SQL overlap enforcement and transactional rollback.
 - Hosted Windows CI passed for timetable storage. [M1-02 CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47217277657)
@@ -93,7 +105,9 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Implement [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) for
-   verified backup and recovery with automation disabled on restore.
-2. Review the original UX files once supplied. School deployment remains a
+1. Review and integrate [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10)
+   before closing M1.
+2. Then start [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
+   for explicit Windows output selection and monitoring.
+3. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

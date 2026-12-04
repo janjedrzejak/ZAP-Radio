@@ -12,3 +12,4 @@
 - Evaluate authorization and fade timing deterministically with an injectable clock, Warsaw time-zone rules and fail-closed safety and playlist checks.
 - Reconcile the schedule on desktop pulses, invalidate stale playback commands and exercise a full school day with simulated output.
 - Move the theme switch to the bottom of the left navigation.
+- Export verified configuration backups and restore them with a rescue copy, preserved STOP and disabled automation.

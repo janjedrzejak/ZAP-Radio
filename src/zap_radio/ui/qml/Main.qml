@@ -7,6 +7,7 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
     required property var controller
+    required property var recovery
     required property url schoolLogo
     property int currentPage: 0
     property date currentTime: new Date()
@@ -33,7 +34,7 @@ ApplicationWindow {
         qsTr("Import utworów i tworzenie list odtwarzania są w przygotowaniu."),
         qsTr("Wybór wyjścia audio i kalibracja głośności są w przygotowaniu."),
         qsTr("Historia będzie dostępna po uruchomieniu emisji."),
-        qsTr("Konfiguracja autostartu i kopii zapasowych jest w przygotowaniu.")
+        ""
     ]
 
     width: 1100
@@ -246,7 +247,7 @@ ApplicationWindow {
                                 : window.controller.stopSaved
                                   ? qsTr("Blokada została zapisana i pozostanie aktywna po ponownym uruchomieniu.")
                                   : window.controller.recoveryRequired
-                                    ? qsTr("Poprzednie uruchomienie nie zakończyło się poprawnie. Wymagana jest kontrola ustawień.")
+                                    ? qsTr("Sprawdź ustawienia po nieoczekiwanym zamknięciu programu lub przywróceniu kopii.")
                                   : qsTr("Wersja rozwojowa działa bez odtwarzania dźwięku.")
                     }
 
@@ -272,11 +273,75 @@ ApplicationWindow {
                     }
 
                     Label {
-                        visible: window.currentPage !== 0
+                        visible: window.currentPage > 0 && window.currentPage < 5
                         text: window.unavailableMessages[window.currentPage]
                         color: theme.secondaryInk
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
+                    }
+
+                    ColumnLayout {
+                        visible: window.currentPage === 5 && !!window.recovery
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Label {
+                            text: qsTr("Kopia konfiguracji")
+                            font.bold: true
+                            font.pixelSize: 18
+                        }
+                        RowLayout {
+                            spacing: 12
+                            Button {
+                                objectName: "backupConfigurationButton"
+                                text: qsTr("Utwórz kopię")
+                                enabled: !!window.recovery && !window.recovery.busy
+                                onClicked: window.recovery.chooseBackupFolder()
+                            }
+                            Button {
+                                objectName: "chooseRestoreButton"
+                                text: qsTr("Przywróć z kopii")
+                                enabled: !!window.recovery && !window.recovery.busy
+                                onClicked: window.recovery.chooseRestoreFile()
+                            }
+                        }
+                        Label {
+                            visible: text.length > 0
+                            text: window.recovery ? window.recovery.message : ""
+                            color: window.recovery && window.recovery.failed ? theme.danger : theme.ink
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAnywhere
+                            Layout.fillWidth: true
+                        }
+                        ColumnLayout {
+                            visible: !!window.recovery && window.recovery.selectedCopy.length > 0
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Label {
+                                text: window.recovery ? window.recovery.selectedCopy : ""
+                                textFormat: Text.PlainText
+                                wrapMode: Text.WrapAnywhere
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: qsTr("Przywracanie zastąpi bieżącą konfigurację i zamknie ZAP Radio. Po ponownym uruchomieniu automatyzacja pozostanie wyłączona.")
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            RowLayout {
+                                Button {
+                                    objectName: "cancelRestoreButton"
+                                    text: qsTr("Anuluj")
+                                    onClicked: window.recovery.cancelRestore()
+                                }
+                                Button {
+                                    objectName: "confirmRestoreButton"
+                                    text: qsTr("Przywróć i zamknij")
+                                    enabled: !!window.recovery && !window.recovery.busy
+                                    onClicked: window.recovery.confirmRestore()
+                                }
+                            }
+                        }
                     }
                 }
             }
