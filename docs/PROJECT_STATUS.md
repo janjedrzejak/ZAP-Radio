@@ -2,13 +2,13 @@
 
 - **Updated** 2026-12-04
 - **Application** 0.1.0-dev
-- **Current stage** M1 in progress. Runtime reconciliation and the school-day simulation are implemented for review.
+- **Current stage** M1 in progress. The scheduler and safety preview has been integrated into `develop`.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0 was approved and integrated into `develop`. M1 is in progress, with the
-safety session, timetable storage, evaluator and runtime implemented.
+M0 was approved and integrated into `develop`. M1-01 through M1-04 were
+approved and integrated into `develop`.
 Configuration backup and restore remain open. M2–M7 are planned.
 
 | Issue | Status | Evidence or blocker |
@@ -18,21 +18,22 @@ Configuration backup and restore remain open. M2–M7 are planned.
 | [M0-03](https://github.com/janjedrzejak/ZAP-Radio/issues/3) | Delivered | Polish QML shell, official local ZST logo, SQLite v1 and STOP lockout, Qt instance lock. |
 | [M0-04](https://github.com/janjedrzejak/ZAP-Radio/issues/4) | Verified | Locked dependencies, Ruff, QML lint, pytest, frozen startup and successful hosted Windows CI. |
 | [M0-05](https://github.com/janjedrzejak/ZAP-Radio/issues/5) | Delivered | Three branches, PR, eight milestones and all 25 implementation issues are verified on GitHub. |
-| [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Implemented for review | [Safety session protocol and acceptance](tasks/M1-01.md). |
-| [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Implemented for review | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) targets the M1-01 branch. |
-| [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Implemented for review | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
-| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Implemented for review | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) targets M1-03. |
+| [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Integrated | [Safety session protocol and acceptance](tasks/M1-01.md). [PR #27](https://github.com/janjedrzejak/ZAP-Radio/pull/27) |
+| [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Integrated | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) |
+| [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Integrated | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
+| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
 | [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Configuration backup and safe restore. |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
-- `develop` includes the approved foundation merge `24f0389`. The M1 safety
-  change is on `feature/m1-01-safety-state` and targets `develop`.
+- `develop` is the integration branch for the M0 foundation, M1-01 through
+  M1-04 and the approved navigation layout correction. `main` is reserved for
+  production releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
-  [M1-01 PR #27](https://github.com/janjedrzejak/ZAP-Radio/pull/27)
+  [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -84,13 +85,15 @@ PyInstaller 6.19.0 and uv 0.11.26.
   [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/27/checks)
 - The final M0 commit passed hosted CI including packaged Windows startup.
   [M0 GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47212234327)
+- The navigation preview passed hosted Windows lint, tests, build and packaged startup.
+  [Preview CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47396537030) ·
+  [Develop CI](https://github.com/janjedrzejak/ZAP-Radio/actions/workflows/ci.yml?query=branch%3Adevelop)
 - No school computer, PA, actual audio output, offline network disconnect or
   clean-machine installer acceptance was exercised.
 
 ## Next actions
 
-1. Review the safety session and migration in [M1-01](tasks/M1-01.md).
-2. Implement [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) for
+1. Implement [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) for
    verified backup and recovery with automation disabled on restore.
-3. Review the original UX files once supplied. School deployment remains a
+2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

@@ -15,7 +15,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 **M1 implementation** [M1-01 safety session](tasks/M1-01.md) ·
 [M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/pull/28) ·
 [M1-03 playback authorization](https://github.com/janjedrzejak/ZAP-Radio/pull/29) ·
-[M1-04 runtime reconciliation](https://github.com/janjedrzejak/ZAP-Radio/issues/9).
+[M1-04 runtime reconciliation](https://github.com/janjedrzejak/ZAP-Radio/pull/30) ·
+[M1-05 configuration backup and restore](https://github.com/janjedrzejak/ZAP-Radio/issues/10).
 
 ## M0-01 · Establish personal GitHub repository
 
