@@ -77,7 +77,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 96 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 98 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
@@ -85,6 +85,10 @@ PyInstaller 6.19.0 and uv 0.11.26.
   exports, legacy migrations, failures at the file boundary and preserved STOP
   after restart. Qt integration exercises STOP during background backup and
   refuses replacement when simulated output shutdown cannot be confirmed.
+- A Windows preview hung when the picker defaulted to a directory protected by
+  NTFS. Staging now makes one directory creation attempt, reports a denied
+  destination, and lets the operator retry from Documents. The regression test
+  reproduced the repeated directory creation attempts with the previous code.
 - Timetable tests cover v2 migration, date-scoped replacement and closure,
   copying weekdays, SQL overlap enforcement and transactional rollback.
 - Hosted Windows CI passed for timetable storage. [M1-02 CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47217277657)

@@ -60,6 +60,8 @@ database starts with an empty timetable and preserves the existing safety state.
   incremental SQLite snapshot of committed changes, including changes in a live
   WAL. On persistent contention it returns an error. It stages the copy beside
   its final destination and publishes it without replacing an existing backup.
+  Staging uses a single exclusive directory creation. A denied NTFS write
+  returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
 - Accept standalone SQLite archives for schemas v1 through v3. In a private
   staging directory, compare the SQLite schema with the shipped migrations and

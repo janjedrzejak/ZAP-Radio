@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
-from PySide6.QtCore import Property, QDate, QObject, Qt, QThreadPool, Signal, Slot
+from PySide6.QtCore import Property, QDate, QObject, QStandardPaths, Qt, QThreadPool, Signal, Slot
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from zap_radio.database.recovery import ConfigurationRecovery, RecoveryError, RecoveryProblem
@@ -17,6 +17,7 @@ _PROBLEM_MESSAGES = {
         "Pliki danych są zajęte. Zamknij programy, które je otwierają, i spróbuj ponownie."
     ),
 }
+_BACKUP_FOLDER_UNAVAILABLE = "Nie można zapisać kopii w wybranym folderze. Wybierz inny folder."
 
 
 class RecoveryControls(QObject):
@@ -74,6 +75,14 @@ class RecoveryControls(QObject):
         chooser.setFileMode(mode)
         chooser.setLabelText(QFileDialog.DialogLabel.Accept, "Wybierz")
         chooser.setLabelText(QFileDialog.DialogLabel.Reject, "Anuluj")
+        for location in (
+            QStandardPaths.StandardLocation.DocumentsLocation,
+            QStandardPaths.StandardLocation.HomeLocation,
+        ):
+            directory = QStandardPaths.writableLocation(location)
+            if directory and Path(directory).is_dir():
+                chooser.setDirectory(directory)
+                break
         if mode == QFileDialog.FileMode.ExistingFile:
             chooser.setNameFilter("Kopie konfiguracji (*.sqlite3)")
         chooser.fileSelected.connect(lambda path: selected(Path(path)))
@@ -97,7 +106,12 @@ class RecoveryControls(QObject):
             try:
                 self._recovery.backup(destination)
             except RecoveryError as error:
-                self._backupFinished.emit(_PROBLEM_MESSAGES[error.problem], True)
+                message = (
+                    _BACKUP_FOLDER_UNAVAILABLE
+                    if error.problem is RecoveryProblem.FILE_UNAVAILABLE
+                    else _PROBLEM_MESSAGES[error.problem]
+                )
+                self._backupFinished.emit(message, True)
             else:
                 self._backupFinished.emit(f"Zapisano kopię konfiguracji\n{destination}", False)
 

@@ -1,8 +1,10 @@
 import os
 import sqlite3
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date
+from pathlib import Path
 from threading import Barrier
 
 import pytest
@@ -217,6 +219,36 @@ def test_backup_does_not_overwrite_and_invalid_source_does_not_publish(database,
         recovery.backup(target)
     assert failed.value.problem is RecoveryProblem.INVALID_COPY
     assert not target.exists()
+
+
+def test_backup_does_not_retry_directory_creation_when_access_is_denied(
+    database, tmp_path, monkeypatch
+):
+    destination = tmp_path / "denied"
+    destination.mkdir()
+    attempts = []
+    mkdir = os.mkdir
+    access = os.access
+
+    def deny_staging(path, mode=0o777, *, dir_fd=None):
+        if Path(path).parent == destination:
+            attempts.append(path)
+            raise PermissionError("The filesystem denied directory creation")
+        return mkdir(path, mode) if dir_fd is None else mkdir(path, mode, dir_fd=dir_fd)
+
+    def report_writable(path, mode, **kwargs):
+        return True if Path(path) == destination else access(path, mode, **kwargs)
+
+    monkeypatch.setattr(os, "mkdir", deny_staging)
+    monkeypatch.setattr(os, "access", report_writable)
+    monkeypatch.setattr(tempfile, "TMP_MAX", 3)
+
+    with pytest.raises(RecoveryError) as failed:
+        ConfigurationRecovery(database).backup(destination / "configuration.sqlite3")
+
+    assert failed.value.problem is RecoveryProblem.FILE_UNAVAILABLE
+    assert len(attempts) == 1
+    assert not list(destination.iterdir())
 
 
 def test_concurrent_backups_cannot_overwrite_the_same_destination(database, tmp_path, monkeypatch):

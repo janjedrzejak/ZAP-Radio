@@ -14,3 +14,4 @@
 - Move the theme switch to the bottom of the left navigation.
 - Export verified configuration backups and restore them with a rescue copy, preserved STOP and disabled automation.
 - Keep the emergency STOP button within view at the minimum window width.
+- Report denied backup destinations immediately and reopen the folder picker in Documents.

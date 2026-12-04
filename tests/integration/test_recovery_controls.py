@@ -1,13 +1,13 @@
 from threading import Event
 
 import pytest
-from PySide6.QtCore import QLockFile, QMetaObject, QObject, QPointF, Qt, QTimer
+from PySide6.QtCore import QLockFile, QMetaObject, QObject, QPointF, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from zap_radio.core.safety import SafetyService
-from zap_radio.database.recovery import ConfigurationRecovery
+from zap_radio.database.recovery import ConfigurationRecovery, RecoveryError, RecoveryProblem
 from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.main import load_shell, run_instance
@@ -89,6 +89,60 @@ def test_stop_stays_available_in_picker_and_during_backup(qapp, qtbot, tmp_path,
         assert len(list(tmp_path.glob("ZAP-Radio-*.sqlite3"))) == 1
     finally:
         release_copy.set()
+        controls.finish_backup()
+        window.close()
+        safety.finish()
+
+
+def test_backup_reports_denied_folder_and_allows_retry(qapp, qtbot, tmp_path, monkeypatch):
+    profile = tmp_path / "profile"
+    documents = tmp_path / "Documents"
+    documents.mkdir()
+    denied = tmp_path / "denied"
+    denied.mkdir()
+    database = Database(profile / "radio.sqlite3")
+    safety = SafetyService(database)
+    controller = ShellController(safety)
+    recovery = ConfigurationRecovery(database)
+    controls = RecoveryControls(recovery)
+    engine = load_shell(controller, controls)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 5)
+    actual_backup = recovery.backup
+
+    def deny_first_folder(destination):
+        if destination.parent == denied:
+            raise RecoveryError(RecoveryProblem.FILE_UNAVAILABLE)
+        actual_backup(destination)
+
+    monkeypatch.setattr(recovery, "backup", deny_first_folder)
+    monkeypatch.setattr(QStandardPaths, "writableLocation", lambda location: str(documents))
+
+    def choose_folder(directory):
+        click(window, "backupConfigurationButton")
+        (chooser,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        assert chooser.directory().absolutePath() == documents.as_posix()
+        chooser.setDirectory(str(directory))
+        chooser.accept()
+        assert controls.busy
+        qtbot.waitUntil(lambda: not controls.busy, timeout=3000)
+
+    try:
+        choose_folder(denied)
+        assert controls.failed
+        assert (
+            controls.message == "Nie można zapisać kopii w wybranym folderze. Wybierz inny folder."
+        )
+        assert not list(denied.iterdir())
+        choose_folder(documents)
+        assert not controls.failed
+        assert controls.message.startswith("Zapisano kopię konfiguracji")
+        assert len(list(documents.glob("ZAP-Radio-*.sqlite3"))) == 1
+    finally:
         controls.finish_backup()
         window.close()
         safety.finish()

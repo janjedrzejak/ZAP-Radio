@@ -124,7 +124,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Priority** P0
 - **Dependencies** M1-01, M1-02
 - **Acceptance criteria** Restore is atomic at the file boundary, keeps automation disabled, preserves a confirmed STOP and requires review. STOP remains available during backup.
-- **Test requirements** Cover committed WAL changes, concurrent export, legacy, partial, corrupt and future archives, replacement failure and Qt shutdown ordering.
+- **Test requirements** Cover committed WAL changes, concurrent export, a denied destination and retry, legacy, partial, corrupt and future archives, replacement failure and Qt shutdown ordering.
 - **Estimated complexity** M
 - **Definition of Done** Commit recovery tests and operator-facing error behavior.
 

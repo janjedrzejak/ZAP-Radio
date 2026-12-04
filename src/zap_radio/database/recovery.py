@@ -3,11 +3,12 @@
 import os
 import shutil
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from enum import StrEnum
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
+from uuid import uuid4
 
 from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import MIGRATIONS, Database, SchemaError
@@ -24,6 +25,17 @@ class RecoveryError(RuntimeError):
     def __init__(self, problem: RecoveryProblem) -> None:
         super().__init__(problem.value)
         self.problem = problem
+
+
+@contextmanager
+def _staging_directory(parent: Path, prefix: str) -> Iterator[Path]:
+    directory = parent / f"{prefix}{uuid4().hex[:12]}"
+    # tempfile can retry access denied on Windows despite the directory's NTFS permissions.
+    directory.mkdir(mode=0o700)
+    try:
+        yield directory
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 def _read_only(path: Path) -> sqlite3.Connection:
@@ -138,10 +150,8 @@ class ConfigurationRecovery:
                 raise RecoveryError(RecoveryProblem.FILE_UNAVAILABLE)
             if not self._active.is_file():
                 raise RecoveryError(RecoveryProblem.INVALID_COPY)
-            with TemporaryDirectory(
-                prefix=".zap-backup-", dir=destination.parent, ignore_cleanup_errors=True
-            ) as workspace:
-                staged = Path(workspace) / "configuration.sqlite3"
+            with _staging_directory(destination.parent, ".zap-backup-") as workspace:
+                staged = workspace / "configuration.sqlite3"
                 _copy_database(self._active, staged)
                 _stage_configuration(staged, preserve_stop=False)
                 _publish_backup(staged, destination)
@@ -163,10 +173,8 @@ class ConfigurationRecovery:
                 raise RecoveryError(RecoveryProblem.FILE_UNAVAILABLE)
             if _has_sidecars(self._active) or _has_sidecars(self.rescue_path):
                 raise RecoveryError(RecoveryProblem.BUSY)
-            with TemporaryDirectory(
-                prefix=".zap-restore-", dir=self._active.parent, ignore_cleanup_errors=True
-            ) as workspace:
-                staged = Path(workspace) / "configuration.sqlite3"
+            with _staging_directory(self._active.parent, ".zap-restore-") as workspace:
+                staged = workspace / "configuration.sqlite3"
                 _copy_database(source, staged)
                 had_profile = self._active.exists()
                 _stage_configuration(
@@ -175,7 +183,7 @@ class ConfigurationRecovery:
                 if had_profile:
                     if _has_sidecars(self._active):
                         raise RecoveryError(RecoveryProblem.BUSY)
-                    rescued = Path(workspace) / "original.sqlite3"
+                    rescued = workspace / "original.sqlite3"
                     shutil.copyfile(self._active, rescued)
                     with rescued.open("r+b") as backup_file:
                         os.fsync(backup_file.fileno())

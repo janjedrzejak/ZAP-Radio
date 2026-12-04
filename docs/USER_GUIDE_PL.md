@@ -30,6 +30,10 @@ Emisja oraz włączanie automatyzacji są w przygotowaniu.
 2. Wskaż folder, w którym chcesz zachować kopię. Poczekaj na komunikat
    **Zapisano kopię konfiguracji** i sprawdź podaną ścieżkę pliku `.sqlite3`.
 
+Selektor domyślnie otwiera folder **Dokumenty**, jeśli jest dostępny. Gdy
+pojawi się komunikat **Nie można zapisać kopii w wybranym folderze**, wybierz
+**Utwórz kopię** ponownie i wskaż folder, w którym możesz zapisywać pliki.
+
 Kopia obejmuje zapisany harmonogram, wyjątki kalendarza i stan blokady. Pliki
 muzyczne przechowuj osobno. STOP działa także podczas tworzenia kopii.
 
