@@ -93,12 +93,14 @@ ApplicationWindow {
         color: theme.navy
 
         RowLayout {
+            id: headerRow
             anchors.fill: parent
             anchors.leftMargin: 24
             anchors.rightMargin: 24
             spacing: 16
 
             Image {
+                id: headerLogo
                 source: window.schoolLogo
                 visible: status === Image.Ready
                 fillMode: Image.PreserveAspectFit
@@ -108,6 +110,7 @@ ApplicationWindow {
                 Accessible.name: qsTr("Logo Zespołu Szkół Technicznych")
             }
             ColumnLayout {
+                id: headerTitle
                 Layout.fillWidth: true
                 spacing: 3
                 Label { text: "ZAP Radio"; color: "white"; font.pixelSize: 24; font.bold: true }
@@ -116,7 +119,12 @@ ApplicationWindow {
             // Reserve the header space that anchors the established STOP placement.
             Item {
                 Layout.fillWidth: false
-                Layout.preferredWidth: themeSwitch.implicitWidth
+                readonly property real logoSpace: headerLogo.visible
+                    ? headerLogo.Layout.preferredWidth + headerRow.spacing : 0
+                readonly property real contentSpace: logoSpace + headerTitle.implicitWidth
+                    + stopButton.Layout.preferredWidth + 2 * headerRow.spacing
+                Layout.preferredWidth: Math.min(themeSwitch.implicitWidth,
+                    Math.max(0, headerRow.width - contentSpace))
                 Layout.preferredHeight: themeSwitch.implicitHeight
             }
             Button {

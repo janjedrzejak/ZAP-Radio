@@ -1,7 +1,9 @@
 from threading import Event
 
 import pytest
-from PySide6.QtCore import QLockFile, QMetaObject, QObject, Qt, QTimer
+from PySide6.QtCore import QLockFile, QMetaObject, QObject, QPointF, Qt, QTimer
+from PySide6.QtGui import QFont
+from PySide6.QtQuick import QQuickItem
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from zap_radio.core.safety import SafetyService
@@ -19,6 +21,33 @@ def click(window, name):
     assert button.isVisible()
     assert button.isEnabled()
     assert QMetaObject.invokeMethod(button, "clicked")
+
+
+def test_stop_fits_in_a_narrow_recovery_window(qapp, qtbot, tmp_path):
+    font = qapp.font()
+    qapp.setFont(QFont("Segoe UI", 11))
+    database = Database(tmp_path / "radio.sqlite3")
+    safety = SafetyService(database)
+    controller = ShellController(safety)
+    controls = RecoveryControls(ConfigurationRecovery(database))
+    engine = load_shell(controller, controls)
+    (window,) = engine.rootObjects()
+    try:
+        window.setProperty("currentPage", 5)
+        controls._select_restore(tmp_path / ("Backup-" + "x" * 140 + ".sqlite3"))
+        window.resize(840, 540)
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+
+        def stop_is_inside_window():
+            return stop.mapToScene(QPointF()).x() + stop.width() <= window.width()
+
+        qtbot.waitUntil(stop_is_inside_window)
+        click(window, "emergencyStopButton")
+        assert controller.stopSaved
+    finally:
+        window.close()
+        safety.finish()
+        qapp.setFont(font)
 
 
 def test_stop_stays_available_in_picker_and_during_backup(qapp, qtbot, tmp_path, monkeypatch):
