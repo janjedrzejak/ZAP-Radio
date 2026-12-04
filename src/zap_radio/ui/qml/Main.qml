@@ -88,6 +88,38 @@ ApplicationWindow {
         }
     }
 
+    component RecoveryButton: Button {
+        id: action
+        property bool primaryAction: false
+        readonly property bool filled: enabled && primaryAction
+        leftPadding: 16
+        rightPadding: 16
+        topPadding: 8
+        bottomPadding: 8
+        Layout.minimumHeight: 40
+
+        background: Rectangle {
+            radius: 6
+            color: !action.enabled ? theme.surface
+                 : action.filled ? (action.down ? Qt.darker(theme.primary, 1.15)
+                                    : action.hovered ? Qt.lighter(theme.primary, 1.10)
+                                    : theme.primary)
+                 : action.down ? Qt.darker(theme.background, 1.08)
+                 : action.hovered ? theme.background : theme.surface
+            border.width: action.visualFocus ? 2 : 1
+            border.color: action.visualFocus ? (action.filled ? "#FFFFFF" : theme.ink)
+                        : action.filled ? theme.primary : theme.border
+        }
+
+        contentItem: Label {
+            text: action.text
+            color: !action.enabled ? theme.secondaryInk : action.filled ? "#FFFFFF" : theme.ink
+            font: action.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
     header: Rectangle {
         height: 76
         color: theme.navy
@@ -300,13 +332,14 @@ ApplicationWindow {
                         }
                         RowLayout {
                             spacing: 12
-                            Button {
+                            RecoveryButton {
                                 objectName: "backupConfigurationButton"
                                 text: qsTr("Utwórz kopię")
+                                primaryAction: true
                                 enabled: !!window.recovery && !window.recovery.busy
                                 onClicked: window.recovery.chooseBackupFolder()
                             }
-                            Button {
+                            RecoveryButton {
                                 objectName: "chooseRestoreButton"
                                 text: qsTr("Przywróć z kopii")
                                 enabled: !!window.recovery && !window.recovery.busy
@@ -337,14 +370,15 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                             }
                             RowLayout {
-                                Button {
+                                RecoveryButton {
                                     objectName: "cancelRestoreButton"
                                     text: qsTr("Anuluj")
                                     onClicked: window.recovery.cancelRestore()
                                 }
-                                Button {
+                                RecoveryButton {
                                     objectName: "confirmRestoreButton"
                                     text: qsTr("Przywróć i zamknij")
+                                    primaryAction: true
                                     enabled: !!window.recovery && !window.recovery.busy
                                     onClicked: window.recovery.confirmRestore()
                                 }

@@ -8,6 +8,11 @@ status, with explicit messages where controls are still being built. Place the
 theme switch at the bottom of the left navigation and emergency STOP at the top
 right.
 
+Backup and restore actions use the application theme for both the label and
+the button surface. Blue buttons use white text. Secondary buttons use the
+theme's text color on its surface. Test both application themes with light
+and dark system palettes.
+
 Use the original ZST PNG from the school's download page. Keep its aspect
 ratio and load it from local packaging data. Verify school brand approval
 before distributing production artifacts.

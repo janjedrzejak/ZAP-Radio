@@ -15,3 +15,4 @@
 - Export verified configuration backups and restore them with a rescue copy, preserved STOP and disabled automation.
 - Keep the emergency STOP button within view at the minimum window width.
 - Report denied backup destinations immediately and reopen the folder picker in Documents.
+- Keep backup and restore button labels readable in both application themes.

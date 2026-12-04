@@ -123,7 +123,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Technical scope** Export a verified SQLite snapshot in the background. Restore under the profile lock after output shutdown, with one rolling rescue copy.
 - **Priority** P0
 - **Dependencies** M1-01, M1-02
-- **Acceptance criteria** Restore is atomic at the file boundary, keeps automation disabled, preserves a confirmed STOP and requires review. STOP remains available during backup.
+- **Acceptance criteria** Restore is atomic at the file boundary, keeps automation disabled, preserves a confirmed STOP and requires review. STOP remains available during backup. Recovery actions stay readable in both application themes.
 - **Test requirements** Cover committed WAL changes, concurrent export, a denied destination and retry, legacy, partial, corrupt and future archives, replacement failure and Qt shutdown ordering.
 - **Estimated complexity** M
 - **Definition of Done** Commit recovery tests and operator-facing error behavior.

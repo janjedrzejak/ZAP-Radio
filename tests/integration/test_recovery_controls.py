@@ -2,7 +2,7 @@ from threading import Event
 
 import pytest
 from PySide6.QtCore import QLockFile, QMetaObject, QObject, QPointF, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
@@ -21,6 +21,74 @@ def click(window, name):
     assert button.isVisible()
     assert button.isEnabled()
     assert QMetaObject.invokeMethod(button, "clicked")
+
+
+def relative_luminance(color):
+    def linear(channel):
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    return (
+        0.2126 * linear(color.redF())
+        + 0.7152 * linear(color.greenF())
+        + 0.0722 * linear(color.blueF())
+    )
+
+
+@pytest.mark.parametrize("system_dark", [False, True])
+def test_recovery_buttons_keep_contrast_in_both_themes(qapp, qtbot, tmp_path, system_dark):
+    original_palette = qapp.palette()
+    system_palette = QPalette(original_palette)
+    background, foreground = ("#222222", "#FFFFFF") if system_dark else ("#F2F2F2", "#171717")
+    for role in (QPalette.ColorRole.Button, QPalette.ColorRole.Base, QPalette.ColorRole.Window):
+        system_palette.setColor(role, QColor(background))
+    for role in (
+        QPalette.ColorRole.ButtonText,
+        QPalette.ColorRole.WindowText,
+        QPalette.ColorRole.Text,
+    ):
+        system_palette.setColor(role, QColor(foreground))
+
+    database = Database(tmp_path / "radio.sqlite3")
+    safety = SafetyService(database)
+    controls = RecoveryControls(ConfigurationRecovery(database))
+    controller = ShellController(safety)
+    qapp.setPalette(system_palette)
+    try:
+        engine = load_shell(controller, controls)
+        (window,) = engine.rootObjects()
+        try:
+            window.setProperty("currentPage", 5)
+            controls._select_restore(tmp_path / "configuration.sqlite3")
+            switch = window.findChild(QQuickItem, "themeSwitch")
+            buttons = (
+                "backupConfigurationButton",
+                "chooseRestoreButton",
+                "cancelRestoreButton",
+                "confirmRestoreButton",
+            )
+            for dark, window_color in ((False, "#F3F6FA"), (True, "#111E2E")):
+                assert switch.setProperty("checked", dark)
+                qtbot.waitUntil(lambda expected=window_color: window.color() == QColor(expected))
+                for name in buttons:
+                    button = window.findChild(QQuickItem, name)
+                    assert button.isVisible() and button.isEnabled(), (name, dark)
+                    label = button.property("contentItem")
+                    assert label.property("text") == button.property("text")
+                    for pressed in (False, True):
+                        assert button.setProperty("down", pressed)
+                        text_color = label.property("color")
+                        fill = button.property("background").property("color")
+                        assert text_color.alpha() == fill.alpha() == 255
+                        darker, lighter = sorted(
+                            (relative_luminance(text_color), relative_luminance(fill))
+                        )
+                        assert (lighter + 0.05) / (darker + 0.05) >= 4.5, (name, dark, pressed)
+                    assert button.setProperty("down", False)
+        finally:
+            window.close()
+    finally:
+        qapp.setPalette(original_palette)
+        safety.finish()
 
 
 def test_stop_fits_in_a_narrow_recovery_window(qapp, qtbot, tmp_path):
