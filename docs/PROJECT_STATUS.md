@@ -1,15 +1,15 @@
 # Project status
 
-- **Updated** 2026-12-03
+- **Updated** 2026-12-04
 - **Application** 0.1.0-dev
-- **Current stage** M1 in progress. Safety, timetable storage and deterministic authorization are implemented for review.
+- **Current stage** M1 in progress. Runtime reconciliation and the school-day simulation are implemented for review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
 M0 was approved and integrated into `develop`. M1 is in progress, with the
-safety session, timetable storage and evaluator implemented. The runtime
-coordinator, simulation and configuration backup remain open. M2–M7 are planned.
+safety session, timetable storage, evaluator and runtime implemented.
+Configuration backup and restore remain open. M2–M7 are planned.
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
@@ -20,8 +20,9 @@ coordinator, simulation and configuration backup remain open. M2–M7 are planne
 | [M0-05](https://github.com/janjedrzejak/ZAP-Radio/issues/5) | Delivered | Three branches, PR, eight milestones and all 25 implementation issues are verified on GitHub. |
 | [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Implemented for review | [Safety session protocol and acceptance](tasks/M1-01.md). |
 | [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Implemented for review | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) targets the M1-01 branch. |
-| [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Implemented for review | Clock-based authorization, Warsaw DST rules and a capped fade lead. [Review branch](https://github.com/janjedrzejak/ZAP-Radio/compare/feature/m1-02-schedule-store...feature/m1-03-schedule-evaluator) |
-| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9), [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Runtime reconciliation, school day simulation and configuration recovery. |
+| [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Implemented for review | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
+| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Implemented for review | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [Review branch](https://github.com/janjedrzejak/ZAP-Radio/compare/feature/m1-03-schedule-evaluator...feature/m1-04-schedule-runtime) |
+| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Configuration backup and safe restore. |
 
 ## Repository and publication
 
@@ -44,10 +45,10 @@ coordinator, simulation and configuration backup remain open. M2–M7 are planne
   record the adopted decisions. The preview uses a one-folder Windows bundle.
 - The HTML prototype and PDF concept were absent. The preview uses the PRD and the
   original PNG from the school's official download page.
-- The development preview covers desktop navigation and safety. The scheduler
-  evaluator has no runtime audio integration. Playback, schedule editing,
-  normalization, wizard, tray, autostart, installer and configuration backup
-  are later work. Theme changes apply to the current run.
+- The desktop preview reconciles the scheduler using an unavailable audio adapter.
+  The M2 adapter must enforce monotonic deadlines on the real device. Playback,
+  schedule editing, normalization, wizard, tray, autostart, installer and
+  configuration backup are later work. Theme changes apply to the current run.
 - An unconfirmed write inhibits the current process and the next startup latches
   recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
   The service acknowledgement leaves automation off. Operator controls for
@@ -63,7 +64,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 58 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 73 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
@@ -72,6 +73,9 @@ PyInstaller 6.19.0 and uv 0.11.26.
 - Hosted Windows CI passed for timetable storage. [M1-02 CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47217277657)
 - Evaluator tests cover exact boundaries and fade timing, Warsaw DST gaps and
   folds, malformed or unavailable time, and blocked playback with no ready playlist.
+- The runtime tests compare scheduled start, fade and stop events against a
+  timestamped synthetic school day. Qt integration exercises a boundary tick
+  through the real SQLite store and verifies that STOP precedes persistence.
 - The local frozen Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/27/checks)
@@ -83,7 +87,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 ## Next actions
 
 1. Review the safety session and migration in [M1-01](tasks/M1-01.md).
-2. Implement [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) for
-   runtime reconciliation and a simulated school day with a fake audio backend.
+2. Implement [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) for
+   verified backup and recovery with automation disabled on restore.
 3. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

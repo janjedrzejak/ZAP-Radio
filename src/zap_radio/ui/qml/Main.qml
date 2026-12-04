@@ -11,6 +11,19 @@ ApplicationWindow {
     property int currentPage: 0
     property date currentTime: new Date()
 
+    readonly property var silenceDetails: ({
+        "clock_discontinuity": qsTr("Zmiana czasu lub przerwa w pracy. Harmonogram jest sprawdzany ponownie."),
+        "clock_unavailable": qsTr("Nie można odczytać bieżącego czasu."),
+        "invalid_slot_time": qsTr("Harmonogram zawiera niejednoznaczną godzinę."),
+        "occurrence_retired": qsTr("Emisja w tej przerwie została już zakończona."),
+        "outside_slot": qsTr("Poza zaplanowaną przerwą."),
+        "output_stop_failed": qsTr("Nie można potwierdzić zatrzymania odtwarzania."),
+        "output_unavailable": qsTr("Wyjście dźwięku jest niedostępne."),
+        "playlist_unavailable": qsTr("Brak gotowej playlisty dla tej przerwy."),
+        "time_zone_unavailable": qsTr("Dane strefy czasowej są niedostępne."),
+        "timetable_unavailable": qsTr("Nie można potwierdzić zapisanego harmonogramu.")
+    })
+
     readonly property list<string> sections: [
         qsTr("Pulpit"), qsTr("Harmonogram"), qsTr("Biblioteka muzyki"),
         qsTr("Ustawienia dźwięku"), qsTr("Historia emisji"), qsTr("Ustawienia systemu")
@@ -236,8 +249,12 @@ ApplicationWindow {
                         uniformCellSizes: true
                         StatusCard {
                             heading: qsTr("Odtwarzanie")
-                            value: qsTr("Cisza")
-                            detail: qsTr("Emisja muzyki jest w przygotowaniu.")
+                            value: window.controller.scheduleReason === "output_stop_failed"
+                                   ? qsTr("Stan dźwięku nieznany") : qsTr("Cisza")
+                            valueColor: window.controller.scheduleReason === "output_stop_failed"
+                                        ? theme.danger : theme.ink
+                            detail: window.silenceDetails[window.controller.scheduleReason]
+                                    || qsTr("Emisja muzyki jest w przygotowaniu.")
                         }
                         StatusCard {
                             heading: qsTr("Dane lokalne")

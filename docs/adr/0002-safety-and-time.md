@@ -35,8 +35,30 @@ break duration. Authorization also requires the assigned playlist to be ready.
 
 Decisions carry a reason and the current occurrence when applicable. Repeated
 evaluations of the same slot use the same local date and start minute as its
-identity. The runtime coordinator owns periodic evaluation, detection of clock
-discontinuities and application of the decision to audio.
+identity.
 
 [Python zoneinfo](https://docs.python.org/3.12/library/zoneinfo.html) ·
 [tzdata 2026.6](https://pypi.org/project/tzdata/2026.6/)
+
+## Runtime reconciliation
+
+The Qt driver requests a fresh decision at least every scheduled 250 ms pulse
+and at a known start, fade or end when that boundary comes sooner. The
+coordinator samples UTC and a monotonic clock. A missed pulse longer than two
+seconds, a backward UTC sample, a mismatch over half a second between elapsed
+times, or an explicit resume event revokes the active generation. A fresh
+decision can authorize a later occurrence at the next pulse. The pulse also
+detects a gap after the Windows event loop resumes.
+
+The coordinator retains the latest started occurrence for the process. It
+does not restart a retired occurrence or replay an earlier one after a clock
+rewind. A clean process restart may enter the current break once authorization
+is validated again. A new generation replaces the old one only after stopping
+it. A failed stop is retried and prevents any further start while output is
+unconfirmed. Completion callbacks apply only to the active generation.
+
+Every start command carries an absolute monotonic cutoff. The M2 output adapter
+must enforce that cutoff independently of a delayed GUI pulse and reject
+expired or invalidated callbacks. The current desktop uses an unavailable audio
+adapter and no ready playlists. Tests use synthetic audio commands, so their
+timings do not establish physical speaker behavior or Windows sleep acceptance.

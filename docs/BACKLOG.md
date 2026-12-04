@@ -14,7 +14,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 **M1 implementation** [M1-01 safety session](tasks/M1-01.md) ·
 [M1-02 schedule persistence](https://github.com/janjedrzejak/ZAP-Radio/pull/28) ·
-[M1-03 playback authorization](https://github.com/janjedrzejak/ZAP-Radio/issues/8).
+[M1-03 playback authorization](https://github.com/janjedrzejak/ZAP-Radio/pull/29) ·
+[M1-04 runtime reconciliation](https://github.com/janjedrzejak/ZAP-Radio/issues/9).
 
 ## M0-01 · Establish personal GitHub repository
 
@@ -111,7 +112,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Priority** P0
 - **Dependencies** M1-03
 - **Acceptance criteria** Ticks and resume invalidate stale commands; STOP and slot end win; one session per occurrence.
-- **Test requirements** Simulate startup during lesson/break, missed ticks, sleep, time jumps and duplicate events.
+- **Test requirements** Simulate startup during lesson/break, missed ticks, sleep gaps, time jumps and duplicate events. Verify the Qt timer and STOP write ordering with SQLite and a fake output port.
 - **Estimated complexity** L
 - **Definition of Done** Commit timestamped simulation and coordinator acceptance tests.
 

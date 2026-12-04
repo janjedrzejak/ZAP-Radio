@@ -1,17 +1,36 @@
 """Expose the application's safety decisions to QML."""
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
 
 from zap_radio import VERSION
 from zap_radio.core.safety import SafetyService
+from zap_radio.scheduler.evaluator import PlaybackReason
+from zap_radio.scheduler.runtime import RuntimeCoordinator
 
 
 class ShellController(QObject):
     stateChanged = Signal()
 
-    def __init__(self, safety: SafetyService) -> None:
+    def __init__(self, safety: SafetyService, runtime: RuntimeCoordinator | None = None) -> None:
         super().__init__()
         self._safety = safety
+        self._runtime = runtime
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._timer.timeout.connect(self.refresh_runtime)
+
+    def refresh_runtime(self) -> None:
+        if self._runtime is None:
+            return
+        previous = self._runtime.reason
+        if self._runtime.tick() != previous:
+            self.stateChanged.emit()
+        self._timer.start(self._runtime.next_delay_ms())
+
+    def close_runtime(self) -> bool:
+        self._timer.stop()
+        return self._runtime is None or self._runtime.shutdown()
 
     @Property(str, constant=True)
     def version(self) -> str:
@@ -33,7 +52,18 @@ class ShellController(QObject):
     def recoveryRequired(self) -> bool:
         return self._safety.snapshot.recovery_required
 
+    @Property(str, notify=stateChanged)
+    def scheduleReason(self) -> str:
+        reason = (
+            self._runtime.reason
+            if self._runtime is not None
+            else PlaybackReason.AUTOMATION_DISABLED
+        )
+        return reason.value
+
     @Slot()
     def requestStop(self) -> None:
+        if self._runtime is not None:
+            self._runtime.request_stop()
         self._safety.request_stop()
         self.stateChanged.emit()

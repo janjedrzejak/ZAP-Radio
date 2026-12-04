@@ -22,11 +22,11 @@ flowchart LR
   Cache --> Audio
 ```
 
-The current `main` composes the QML shell and a Qt-independent safety service.
-The service reads and writes discrete decisions through a persistence port.
-The timetable storage and pure scheduler evaluator are available to the planned
-runtime coordinator. Keep QML in `ui` and distribution assets in `packaging` and
-`installer`. Add regression and hardware suites as the corresponding features land.
+The current `main` composes the QML shell, safety service, timetable storage and
+Qt-independent runtime coordinator. The Qt timer drives reconciliation, and the
+coordinator uses ports for time, data and audio. The desktop preview composes
+an unavailable output adapter. The test simulation injects a recording adapter.
+Keep QML in `ui` and distribution assets in `packaging` and `installer`.
 
 ## Safety and time
 
@@ -51,8 +51,9 @@ fail closed, with an operator-visible reason. Use system time for calendar
 decisions and monotonic time for durations and fades. Arm a re-evaluation at the
 next relevant boundary and reconcile periodically and on resume/device/calendar
 changes. A detected time discontinuity invalidates the current playback command
-before authorization is recalculated. Treat an unresponsive process or OS as a
-hardware acceptance risk.
+before authorization is recalculated. The coordinator passes a monotonic
+cutoff to the output adapter. The adapter must independently enforce it. Treat
+an unresponsive process or OS as a hardware acceptance risk.
 
 ## Persistence
 
