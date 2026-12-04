@@ -21,7 +21,7 @@ Configuration backup and restore remain open. M2–M7 are planned.
 | [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Implemented for review | [Safety session protocol and acceptance](tasks/M1-01.md). |
 | [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Implemented for review | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) targets the M1-01 branch. |
 | [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Implemented for review | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
-| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Implemented for review | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [Review branch](https://github.com/janjedrzejak/ZAP-Radio/compare/feature/m1-03-schedule-evaluator...feature/m1-04-schedule-runtime) |
+| [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Implemented for review | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) targets M1-03. |
 | [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Configuration backup and safe restore. |
 
 ## Repository and publication
@@ -76,8 +76,9 @@ PyInstaller 6.19.0 and uv 0.11.26.
 - The runtime tests compare scheduled start, fade and stop events against a
   timestamped synthetic school day. Qt integration exercises a boundary tick
   through the real SQLite store and verifies that STOP precedes persistence.
-- The local frozen Windows package returned 0 from smoke startup. This check
+- The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
+  [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)
   [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/27/checks)
 - The final M0 commit passed hosted CI including packaged Windows startup.
   [M0 GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47212234327)
