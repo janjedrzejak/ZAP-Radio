@@ -12,11 +12,15 @@ Pulpit pokazuje dostępność lokalnej bazy i stan blokady.
 
 ## STOP awaryjny
 
-Przycisk **STOP awaryjny** jest widoczny na każdej stronie. Po naciśnięciu
-zobaczysz komunikat o zapisanej blokadzie. Przy kolejnym uruchomieniu blokada
-nadal będzie aktywna. W tej wersji emisja oraz włączanie automatyzacji są
-w przygotowaniu. Jeśli pojawi się błąd zapisu lokalnego, przekaż informację
-osobie odpowiedzialnej za konfigurację.
+Przycisk **STOP awaryjny** jest widoczny na każdej stronie. Komunikat
+**Blokada awaryjna aktywna** potwierdza zapis STOP. Blokada pozostanie aktywna
+po ponownym uruchomieniu programu.
+
+Jeśli pulpit pokazuje **Błąd danych bezpieczeństwa**, aplikacja pozostaje
+wyciszona, a zapis blokady nie jest potwierdzony. Komunikat **Wymagana kontrola
+po restarcie** oznacza, że poprzednie uruchomienie zakończyło się nieprawidłowo.
+W obu przypadkach przekaż informację osobie odpowiedzialnej za konfigurację.
+Emisja oraz włączanie automatyzacji są w przygotowaniu.
 
 ## Przygotowanie komputera do pilotażu
 

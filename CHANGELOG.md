@@ -7,3 +7,4 @@
 - Bootstrap versioned local SQLite storage with disabled automation by default.
 - Add application instance locking, smoke tests and a Windows build validation workflow.
 - Fix an interactive Windows startup crash and exercise instance locking in source and packaged smoke tests.
+- Preserve STOP across schema migration and require recovery after unverified termination or an uncertain safety write.

@@ -1,27 +1,17 @@
-"""Expose the foundation's persisted STOP and observed startup status to QML."""
-
-import sqlite3
+"""Expose the application's safety decisions to QML."""
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from zap_radio import VERSION
-from zap_radio.database.store import Database, SchemaError
+from zap_radio.core.safety import SafetyService
 
 
 class ShellController(QObject):
     stateChanged = Signal()
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, safety: SafetyService) -> None:
         super().__init__()
-        self._database = database
-        self._storage_available = False
-        self._stop_active = False
-        try:
-            database.initialize()
-            self._stop_active = database.emergency_stop_active()
-            self._storage_available = True
-        except (OSError, sqlite3.Error, SchemaError):
-            self._stop_active = True
+        self._safety = safety
 
     @Property(str, constant=True)
     def version(self) -> str:
@@ -29,18 +19,21 @@ class ShellController(QObject):
 
     @Property(bool, notify=stateChanged)
     def storageAvailable(self) -> bool:
-        return self._storage_available
+        return self._safety.snapshot.storage_available
 
     @Property(bool, notify=stateChanged)
     def stopActive(self) -> bool:
-        return self._stop_active
+        return self._safety.snapshot.inhibited
+
+    @Property(bool, notify=stateChanged)
+    def stopSaved(self) -> bool:
+        return self._safety.snapshot.emergency_stop
+
+    @Property(bool, notify=stateChanged)
+    def recoveryRequired(self) -> bool:
+        return self._safety.snapshot.recovery_required
 
     @Slot()
     def requestStop(self) -> None:
-        self._stop_active = True
-        if self._storage_available:
-            try:
-                self._database.engage_emergency_stop()
-            except (OSError, sqlite3.Error, SchemaError):
-                self._storage_available = False
+        self._safety.request_stop()
         self.stateChanged.emit()

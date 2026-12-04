@@ -2,14 +2,14 @@
 
 - **Updated** 2026-12-03
 - **Application** 0.1.0-dev
-- **Current stage** M0 implementation and verification complete. Foundation PR is open for Product Owner review.
+- **Current stage** M1 started after Product Owner approval. M1-01 safety persistence is implemented for review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0 delivery evidence is available on `feature/m0-foundation`. The M0 milestone
-and its issues remain open for review. M1–M7 are planned. M1 implementation
-awaits Product Owner review.
+M0 was approved and integrated into `develop`. M1 is in progress, with the
+safety session implemented first. The timetable, scheduler, simulation and
+configuration backup tasks remain open. M2–M7 are planned.
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
@@ -18,16 +18,18 @@ awaits Product Owner review.
 | [M0-03](https://github.com/janjedrzejak/ZAP-Radio/issues/3) | Delivered | Polish QML shell, official local ZST logo, SQLite v1 and STOP lockout, Qt instance lock. |
 | [M0-04](https://github.com/janjedrzejak/ZAP-Radio/issues/4) | Verified | Locked dependencies, Ruff, QML lint, pytest, frozen startup and successful hosted Windows CI. |
 | [M0-05](https://github.com/janjedrzejak/ZAP-Radio/issues/5) | Delivered | Three branches, PR, eight milestones and all 25 implementation issues are verified on GitHub. |
-| [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Ready for review | [First M1 implementation task](tasks/M1-01.md). |
+| [M1-01](https://github.com/janjedrzejak/ZAP-Radio/issues/6) | Implemented for review | [Safety session protocol and acceptance](tasks/M1-01.md). |
+| [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7), [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8), [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9), [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Timetable storage, time-based decisions, school day simulation and configuration recovery. |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
-- `main` and `develop` point to the Git hygiene baseline. The foundation has
-  been published on `feature/m0-foundation` and submitted to `develop` for review.
+- `develop` includes the approved foundation merge `24f0389`. The M1 safety
+  change is on `feature/m1-01-safety-state` and targets `develop`.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
-  [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1)
+  [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
+  [M1-01 PR #27](https://github.com/janjedrzejak/ZAP-Radio/pull/27)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -40,14 +42,16 @@ awaits Product Owner review.
   record the adopted decisions. The preview uses a one-folder Windows bundle.
 - The HTML prototype and PDF concept were absent. The preview uses the PRD and the
   original PNG from the school's official download page.
-- The build has no scheduler, player, normalization engine, wizard, tray,
-  autostart, installer or configuration backup. Theme changes apply to the current
-  run. The STOP lockout persists and the UI has no re-arm action in M0.
-- If STOP cannot be written, the current process remains locked and reports a
-  storage error. Cross-restart handling for unconfirmed writes is part of M1-01.
-- No known critical M0 regressions were found in the covered checks. Interactive
-  accessibility, supported resolution acceptance and physical audio remain
-  unverified. [Risk register](RISKS.md)
+- The development preview covers desktop navigation and safety. Scheduler,
+  playback, normalization, wizard, tray, autostart, installer and configuration
+  backup are later work. Theme changes apply to the current run.
+- An unconfirmed write inhibits the current process and the next startup latches
+  recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
+  The service acknowledgement leaves automation off. Operator controls for
+  acknowledgement and enabling automation are later work.
+- SQLite v2 is a forward migration. The existing M0 build rejects v2, so the
+  safety change is tested with isolated profiles. Supported resolution acceptance
+  and physical audio remain unverified. [Risk register](RISKS.md)
 
 ## Latest automated tests
 
@@ -56,26 +60,22 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- pytest passed ten tests with Qt offscreen. Coverage includes atomic STOP,
-  reopening the database, future schema rejection, corruption preservation,
-  migration rollback, QML startup, official logo path, Polish date formatting
-  and injected storage write failure. Additional tests exercise the source
-  entry point and reject a second instance before it opens the database.
-- Interactive testing exposed a startup error in the Qt lock call. Normal and
-  smoke startup now share instance initialization and use an explicit immediate
-  lock attempt.
-- Source and frozen Windows startup with temporary state each returned 0.
-  The QML and logo files in the bundle match the source files.
-- The first hosted `windows-2022` run for foundation commit `9951159` passed
-  dependency install, lint, pytest, bundling and frozen startup. See the PR
-  checks for the current review head. [GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47210466280)
+- All 22 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+  STOP persistence, stale session IDs, SQLite writer contention and real
+  subprocess interruption before and after the STOP commit.
+  It also checks the separate Polish statuses for storage failure and recovery.
+- The local frozen Windows package returned 0 from smoke startup. This check
+  uses a temporary profile and finishes its safety session on clean exit.
+  [M1-01 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/27/checks)
+- The final M0 commit passed hosted CI including packaged Windows startup.
+  [M0 GitHub Actions evidence](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47212234327)
 - No school computer, PA, actual audio output, offline network disconnect or
   clean-machine installer acceptance was exercised.
 
 ## Next actions
 
-1. Review the foundation PR and its CI checks.
-2. Review [M1-01](tasks/M1-01.md) before beginning M1. Confirm failure and
-   recovery rules before adding any audio or re-enable actions.
+1. Review the safety session and migration in [M1-01](tasks/M1-01.md).
+2. Implement [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) for
+   weekly schedules and date-specific exceptions with overlap validation.
 3. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.
