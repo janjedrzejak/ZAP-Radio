@@ -11,6 +11,7 @@ ApplicationWindow {
     required property url schoolLogo
     property int currentPage: 0
     property date currentTime: new Date()
+    readonly property var audioOutput: window.controller.audioOutput
 
     readonly property var silenceDetails: ({
         "clock_discontinuity": qsTr("Zmiana czasu lub przerwa w pracy. Harmonogram jest sprawdzany ponownie."),
@@ -32,10 +33,17 @@ ApplicationWindow {
     readonly property list<string> unavailableMessages: [
         "", qsTr("Edycja przerw i wyjątków kalendarza pojawi się w kolejnej wersji."),
         qsTr("Import utworów i tworzenie list odtwarzania są w przygotowaniu."),
-        qsTr("Wybór wyjścia audio i kalibracja głośności są w przygotowaniu."),
+        "",
         qsTr("Historia będzie dostępna po uruchomieniu emisji."),
         ""
     ]
+    readonly property var outputStatusText: ({
+        "unselected": qsTr("Wybierz urządzenie, które ma obsługiwać ZAP Radio."),
+        "ready": qsTr("Wybrane wyjście jest dostępne."),
+        "missing": qsTr("Wybrane urządzenie jest odłączone lub niedostępne."),
+        "route_error": qsTr("Nie udało się podłączyć wybranego wyjścia dźwięku."),
+        "storage_error": qsTr("Nie można odczytać lub zapisać ustawienia wyjścia dźwięku.")
+    })
 
     width: 1100
     height: 670
@@ -314,10 +322,58 @@ ApplicationWindow {
 
                     Label {
                         visible: window.currentPage > 0 && window.currentPage < 5
+                                 && window.currentPage !== 3
                         text: window.unavailableMessages[window.currentPage]
                         color: theme.secondaryInk
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
+                    }
+
+                    ColumnLayout {
+                        visible: window.currentPage === 3 && !!window.audioOutput
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Label {
+                            text: qsTr("Wyjście dźwięku")
+                            color: theme.ink
+                            font.bold: true
+                            font.pixelSize: 18
+                        }
+                        ComboBox {
+                            id: outputPicker
+                            objectName: "audioOutputPicker"
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: 620
+                            Layout.minimumHeight: 40
+                            enabled: count > 0
+                            model: window.audioOutput ? window.audioOutput.devices : []
+                            textRole: "description"
+                            valueRole: "identifier"
+                            currentIndex: window.audioOutput ? window.audioOutput.selectedIndex : -1
+                            displayText: currentIndex < 0 ? qsTr("Wybierz wyjście") : currentText
+                            Accessible.name: qsTr("Wyjście dźwięku")
+                            palette.button: theme.surface
+                            palette.base: theme.surface
+                            palette.window: theme.surface
+                            palette.mid: theme.border
+                            palette.dark: theme.secondaryInk
+                            palette.highlightedText: "#FFFFFF"
+                            onActivated: function(index) {
+                                window.audioOutput.selectDevice(outputPicker.valueAt(index))
+                            }
+                        }
+                        Label {
+                            objectName: "audioOutputStatus"
+                            text: outputPicker.count === 0 && window.audioOutput?.state === "unselected"
+                                  ? qsTr("System nie zgłasza żadnego wyjścia dźwięku.")
+                                  : window.outputStatusText[window.audioOutput?.state] || ""
+                            color: window.audioOutput?.state === "ready" ? theme.good
+                                   : window.audioOutput?.state === "unselected"
+                                     ? theme.secondaryInk : theme.danger
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
                     }
 
                     ColumnLayout {

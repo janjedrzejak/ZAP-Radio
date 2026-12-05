@@ -7,8 +7,8 @@ The application interface and [operator guide](docs/USER_GUIDE_PL.md) are in Pol
 
 Version `0.1.0-dev` opens the desktop shell, reconciles the school schedule
 and preserves the emergency STOP lockout. System Settings supports configuration
-backup and restore. Tests use a simulated audio backend. Audio playback is planned
-for M2.
+backup and restore. Sound Settings selects and monitors a Windows audio output.
+The routing preview stays muted. Playback and gain control are subsequent M2 work.
 See [project status](docs/PROJECT_STATUS.md) for verified results and delivery gates.
 
 ## Run on a development workstation

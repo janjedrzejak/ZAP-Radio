@@ -89,7 +89,7 @@ def test_restore_keeps_current_stop_and_creates_exact_rescue(database, tmp_path)
     restarted.finish()
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_legacy_backup_is_migrated_without_editing_archive(database, tmp_path, version):
     archive = tmp_path / "legacy.sqlite3"
     with closing(sqlite3.connect(archive)) as connection, connection:

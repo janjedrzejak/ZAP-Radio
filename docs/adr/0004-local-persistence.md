@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended in M1-01 and M1-05.
+**Status** Accepted and extended in M1-01, M1-05 and M2-01.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -54,6 +54,16 @@ the ordered intervals again when reading all tables in one snapshot. Slot playli
 IDs are opaque references until the catalog exists. Creating or migrating a
 database starts with an empty timetable and preserves the existing safety state.
 
+## Audio output selection
+
+Schema v4 adds an optional singleton `audio_output_selection` row. It stores
+the exact Qt endpoint ID as a nonempty BLOB. An absent row means the operator
+has not selected an output. Migrating v1 through v3 creates the empty table
+and preserves existing settings and STOP. An archive can restore a selection
+for an endpoint absent on the current machine. Such a selection remains
+unavailable until the matching endpoint returns or the operator chooses a
+different one.
+
 ## Configuration backup and restore
 
 - Export to a new file in the operator's chosen folder. The worker takes an
@@ -63,7 +73,7 @@ database starts with an empty timetable and preserves the existing safety state.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v3. In a private
+- Accept standalone SQLite archives for schemas v1 through v4. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
