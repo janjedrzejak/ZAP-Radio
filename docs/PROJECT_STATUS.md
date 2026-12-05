@@ -1,16 +1,16 @@
 # Project status
 
-- **Updated** 2026-12-04
+- **Updated** 2026-12-05
 - **Application** 0.1.0-dev
-- **Current stage** M1 in progress. The scheduler and safety preview is integrated into `develop`. Configuration backup and restore are ready for review.
+- **Current stage** M1 complete on `develop`. M2 audio integration is next.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0 was approved and integrated into `develop`. M1-01 through M1-04 were
-approved and integrated into `develop`.
-M1-05 implements configuration backup and restore on its feature branch.
+M0 and all five M1 issues were approved and integrated into `develop`.
+M1 covers scheduler and safety behavior, including configuration recovery.
 M2–M7 are planned.
+[M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
@@ -23,20 +23,20 @@ M2–M7 are planned.
 | [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Integrated | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) |
 | [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Integrated | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
 | [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
-| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Implemented for review | [Recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
+| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Integrated | [PR #32](https://github.com/janjedrzejak/ZAP-Radio/pull/32), [recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
-- `develop` is the integration branch for the M0 foundation, M1-01 through
-  M1-04 and the approved navigation layout correction. `main` is reserved for
+- `develop` is the integration branch for the M0 foundation, all M1 issues
+  and the approved navigation layout correction. `main` is reserved for
   production releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
-- M1-05 targets `develop` from `feature/m1-05-configuration-recovery`.
-  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm1-05-configuration-recovery)
+- Configuration backup and restore were integrated through PR #32.
+  [Recovery PR and CI](https://github.com/janjedrzejak/ZAP-Radio/pull/32/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -92,6 +92,8 @@ PyInstaller 6.19.0 and uv 0.11.26.
 - The four recovery buttons use paired surface and text colors from the
   application theme. A contrast regression test covers both application themes,
   light and dark system palettes, and normal and pressed states.
+- The M1 recovery preview passed hosted Windows lint, tests, build and packaged
+  startup. [M1-05 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47406459558)
 - Timetable tests cover v2 migration, date-scoped replacement and closure,
   copying weekdays, SQL overlap enforcement and transactional rollback.
 - Hosted Windows CI passed for timetable storage. [M1-02 CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47217277657)
@@ -114,9 +116,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review and integrate [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10)
-   before closing M1.
-2. Then start [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
+1. Start [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
    for explicit Windows output selection and monitoring.
-3. Review the original UX files once supplied. School deployment remains a
+2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.
