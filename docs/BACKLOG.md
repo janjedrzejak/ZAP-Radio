@@ -130,6 +130,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M2-01 · Select and monitor a single Windows audio device
 
+- **Status** Integrated into `develop` through [PR #33](https://github.com/janjedrzejak/ZAP-Radio/pull/33).
 - **Business objective** Prevent playback on unintended devices.
 - **Technical scope** Add selection in Sound Settings, persist the exact output ID and monitor it through Qt Multimedia.
 - **Priority** P0
@@ -141,6 +142,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M2-02 · Enforce capped gain, fades and immediate STOP
 
+- **Status** Integrated into `develop` through [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34).
 - **Business objective** Keep playback controlled and silence decisive.
 - **Technical scope** Add a dedicated Qt media loop, one active player generation, monotonic fades, capped gain and mute-first STOP. Resolve sources through a validated catalog port.
 - **Priority** P0
@@ -152,7 +154,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M2-03 · Add limited manual and calibration sessions
 
-- **Status** Implemented for review on `feature/m2-03-operator-audio`. Physical output and PA acceptance remain in M6.
+- **Status** Integrated into `develop` through [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35). Physical output and PA acceptance remain in M6.
 - **Business objective** Support safe operator checks and calibration.
 - **Technical scope** Explicit mode, finite duration, synthetic calibration source and cap enforcement.
 - **Priority** P0

@@ -2,14 +2,15 @@
 
 - **Updated** 2026-12-05
 - **Application** 0.1.0-dev
-- **Current stage** M1 complete on `develop`. M2-01 through M2-03 are implemented on feature branches for review.
+- **Current stage** M2 complete on `develop`. M3-01 is the next implementation issue.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0 and all five M1 issues were approved and integrated into `develop`.
+M0, M1 and M2 were approved and integrated into `develop`.
 M1 covers scheduler and safety behavior, including configuration recovery.
-M2 is in progress. M3–M7 are planned.
+M2 covers explicit output selection, playback control and operator audio checks.
+M3–M7 are planned.
 [M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 [M2 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/3)
 
@@ -25,27 +26,27 @@ M2 is in progress. M3–M7 are planned.
 | [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Integrated | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
 | [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
 | [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Integrated | [PR #32](https://github.com/janjedrzejak/ZAP-Radio/pull/32), [recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
-| [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11) | Implemented for review | [Output routing decision](adr/0001-desktop-stack.md#explicit-windows-audio-output). Actual Windows device selection and restart were verified with the player muted. Removal and default-device changes were simulated. |
-| [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) | Implemented for review | [Media timing decision](adr/0002-safety-and-time.md#runtime-reconciliation). The dedicated media loop enforces gain, fade and generation rules. Qt output state and STOP were measured on Windows with a silent WAV. |
-| [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) | Implemented for review | [Operator audio checks](adr/0002-safety-and-time.md#operator-audio-checks) and [Polish guide](USER_GUIDE_PL.md#kalibracja-głośności-i-próba-ręczna). Five-second calibration, ten-second manual check, SQLite v5 limit, cancellation and STOP. |
+| [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11) | Integrated | [Output routing decision](adr/0001-desktop-stack.md#explicit-windows-audio-output). Actual Windows device selection and restart were verified with the player muted. Removal and default-device changes were simulated. |
+| [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) | Integrated | [Media timing decision](adr/0002-safety-and-time.md#runtime-reconciliation). The dedicated media loop enforces gain, fade and generation rules. Qt output state and STOP were measured on Windows with a silent WAV. |
+| [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) | Integrated | [Operator audio checks](adr/0002-safety-and-time.md#operator-audio-checks) and [Polish guide](USER_GUIDE_PL.md#kalibracja-głośności-i-próba-ręczna). Five-second calibration, ten-second manual check, SQLite v5 limit, cancellation and STOP. |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
-- `develop` is the integration branch for the M0 foundation, all M1 issues
-  and the approved navigation layout correction. `main` is reserved for
-  production releases.
+- `develop` contains the M0 foundation, M1 scheduling and safety, the approved
+  navigation layout correction and M2 audio. `main` is reserved for production
+  releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
 - Configuration backup and restore were integrated through PR #32.
   [Recovery PR and CI](https://github.com/janjedrzejak/ZAP-Radio/pull/32/checks)
-- M2-01 is on `feature/m2-01-audio-device` and targets `develop`.
-  [PR #33](https://github.com/janjedrzejak/ZAP-Radio/pull/33)
-- M2-02 is on `feature/m2-02-controlled-playback` and builds on PR #33.
-  [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34)
-- M2-03 is on `feature/m2-03-operator-audio` and builds on PR #34.
+- M2 was merged into `develop` in dependency order. Each retargeted PR used a
+  base tree identical to its tested feature base. The final feature merge
+  `8715d60` has the same tree as the verified M2-03 feature tip.
+  [PR #33](https://github.com/janjedrzejak/ZAP-Radio/pull/33) ·
+  [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34) ·
   [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35) ·
   [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/35/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
@@ -149,11 +150,8 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review and integrate [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11),
-   [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) and
-   [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) in dependency order.
-2. The next implementation issue is
+1. The next implementation issue is
    [M3-01](https://github.com/janjedrzejak/ZAP-Radio/issues/14) for background
    import and validation of local MP3 and WAV sources.
-3. Review the original UX files once supplied. School deployment remains a
+2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.
