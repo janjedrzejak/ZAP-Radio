@@ -23,3 +23,4 @@
 - Measure two-pass FFmpeg renders and their final PCM output using the pinned Windows tools.
 - Run normalization in the background with bounded retries, atomic publication and a size-limited cache.
 - Select validated tracks for sequential or shuffled playlists, preserve an optional resume cursor and record bounded playback history.
+- Default to the dark theme and keep library and audio fields readable in either theme. Display playlist membership and artists, sort the catalog and persist the order of tracks moved by drag or keyboard.

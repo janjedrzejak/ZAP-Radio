@@ -167,3 +167,17 @@ def test_shuffle_is_repeatable_without_losing_members():
     assert playlist_order(playlist, 0) == order
     assert playlist_order(playlist, 1) != order
     assert sorted(order) == list(range(15))
+
+
+def test_playlist_move_handles_gaps_and_keeps_resume_cursor(tmp_path):
+    service, key = create_library(tmp_path)
+    service.playlists.remove(key, 2)
+    service.playlists.configure(key, shuffle=False, resume=True)
+    service.playlists.write_history(
+        (HistoryEntry(100, "Przerwy", "Utwór 1", "started", (1, 0, key)),), 100
+    )
+    service.playlists.move(key, 3, 1)
+    service.playlists.move(key, 3, 2)
+    (playlist,) = service.playlists.playlists()
+    assert playlist.track_ids == (3, 1)
+    assert playlist.cursor_track == 1

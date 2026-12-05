@@ -3,12 +3,18 @@ import wave
 from array import array
 from unittest.mock import Mock
 
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QUrl
+import pytest
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt, QUrl
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtQml import QQmlExpression, qmlContext
+from PySide6.QtQuick import QQuickItem
+from PySide6.QtTest import QTest
 
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
+from zap_radio.library.sources import FileStamp, Source, fingerprint
 from zap_radio.main import load_shell
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.library import LibraryControls
@@ -75,4 +81,172 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
     finally:
         window.close()
         service.close()
+        safety.finish()
+
+
+@pytest.mark.parametrize("system_dark", [False, True])
+def test_library_and_level_fields_follow_application_theme(qapp, qtbot, tmp_path, system_dark):
+    original_palette = qapp.palette()
+    system_palette = QPalette(original_palette)
+    colors = ("#222222", "#FFFFFF") if system_dark else ("#F2F2F2", "#171717")
+    for role in (QPalette.ColorRole.Button, QPalette.ColorRole.Base, QPalette.ColorRole.Window):
+        system_palette.setColor(role, QColor(colors[0]))
+    for role in (QPalette.ColorRole.ButtonText, QPalette.ColorRole.Text):
+        system_palette.setColor(role, QColor(colors[1]))
+    library, controller, safety = library_shell(tmp_path)
+    qapp.setPalette(system_palette)
+    try:
+        engine = load_shell(controller)
+        (window,) = engine.rootObjects()
+        try:
+            assert window.color() == QColor("#111E2E")
+            switch = window.findChild(QQuickItem, "themeSwitch")
+            assert switch.property("checked")
+            for dark, surface, ink in (
+                (True, "#1C3047", "#F6F9FC"),
+                (False, "#FFFFFF", "#152B43"),
+            ):
+                assert switch.setProperty("checked", dark)
+                qtbot.waitUntil(
+                    lambda expected=surface: window.findChild(
+                        QQuickItem,
+                        "librarySearch",
+                    )
+                    .property("background")
+                    .property("color")
+                    == QColor(expected)
+                )
+                for name in ("newPlaylistName", "librarySearch"):
+                    field = window.findChild(QQuickItem, name)
+                    assert field.property("color") == QColor(ink)
+                    assert field.property("background").property("color") == QColor(surface)
+                for name in (
+                    "libraryPlaylistPicker",
+                    "librarySortPicker",
+                    "loudnessTarget",
+                    "truePeakLimit",
+                ):
+                    field = window.findChild(QQuickItem, name)
+                    assert field.property("contentItem").property("color") == QColor(ink)
+                    assert field.property("background").property("color") == QColor(surface)
+                picker = window.findChild(QQuickItem, "libraryPlaylistPicker")
+                popup_color = QQmlExpression(qmlContext(picker), picker, "popup.background.color")
+                assert popup_color.evaluate()[0] == QColor(surface)
+        finally:
+            window.close()
+    finally:
+        qapp.setPalette(original_palette)
+        safety.finish()
+
+
+def library_shell(tmp_path):
+    database = Database(tmp_path / "state.sqlite3")
+    safety = SafetyService(database)
+    library = LibraryService(database, tmp_path / "tools")
+    playback = PlaylistPlayback(library, Mock(), lambda: False)
+    controls = LibraryControls(library, playback)
+    return library, ShellController(safety, library=controls), safety
+
+
+def visual_item(parent, name):
+    for child in parent.childItems():
+        if child.objectName() == name:
+            return child
+        found = visual_item(child, name)
+        if found is not None:
+            return found
+    return None
+
+
+def test_library_shows_artists_and_memberships_and_saves_dragged_order(qapp, qtbot, tmp_path):
+    library, controller, safety = library_shell(tmp_path)
+    controls = controller.library
+    for title, artist, duration in (
+        ("Zebra", "Bartosz", 75000),
+        ("Jabłko", "Celina", 240000),
+        ("Album", "Alicja", 190000),
+    ):
+        path = tmp_path / f"{title}.wav"
+        path.write_bytes(b"fixture")
+        library.tracks.register(
+            path,
+            Source(
+                path,
+                FileStamp.read(path),
+                fingerprint(path),
+                title,
+                artist,
+                duration,
+            ),
+            "verified",
+        )
+    first = library.playlists.create("Długa przerwa")
+    second = library.playlists.create("Rano")
+    for track_id in (1, 2, 3):
+        library.playlists.add(first, track_id)
+    library.playlists.add(second, 1)
+    library._publish()
+    controls.refresh()
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.resize(1366, 960)
+    started = False
+    try:
+        window.setProperty("currentPage", 2)
+        tracks = window.findChild(QQuickItem, "libraryTracks")
+        picker = window.findChild(QQuickItem, "libraryPlaylistPicker")
+        sort = window.findChild(QQuickItem, "librarySortPicker")
+        arrow = window.findChild(QQuickItem, "librarySortDirection")
+        assert [row["title"] for row in controls.tracks] == ["Album", "Jabłko", "Zebra"]
+        assert QMetaObject.invokeMethod(sort, "activated", Q_ARG(int, 1))
+        assert [row["duration"] for row in controls.tracks] == ["1:15", "3:10", "4:00"]
+        assert QMetaObject.invokeMethod(sort, "activated", Q_ARG(int, 2))
+        assert [row["artist"] for row in controls.tracks] == ["Alicja", "Bartosz", "Celina"]
+        assert sort.setProperty("currentIndex", 2)
+        assert QMetaObject.invokeMethod(arrow, "clicked")
+        assert [row["artist"] for row in controls.tracks] == ["Celina", "Bartosz", "Alicja"]
+        assert QMetaObject.invokeMethod(tracks, "forceLayout")
+        qtbot.waitUntil(lambda: visual_item(tracks, "libraryTrackRow1") is not None)
+        row = visual_item(tracks, "libraryTrackRow1")
+        assert visual_item(row, "libraryTrackArtist").property("text") == "Bartosz"
+        assert visual_item(row, "libraryTrackMemberships").property("text") == (
+            "Playlisty: Długa przerwa, Rano"
+        )
+
+        assert QMetaObject.invokeMethod(picker, "activated", Q_ARG(int, 0))
+        order_button = window.findChild(QQuickItem, "playlistOrderButton")
+        assert QMetaObject.invokeMethod(order_button, "clicked")
+        assert [row["trackId"] for row in controls.playlistTracks] == [1, 2, 3]
+        grips = window.findChild(QQuickItem, "playlistDragArea")
+        qtbot.waitUntil(lambda: grips.isEnabled() and grips.height() >= 230)
+        qtbot.wait(80)
+        library.start()
+        started = True
+        start = grips.mapToScene(QPointF(22, 38)).toPoint()
+        destination = grips.mapToScene(QPointF(22, 210)).toPoint()
+        QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+        assert tracks.property("draggedId") == 1
+        QTest.mouseMove(window, destination, 30)
+        assert tracks.property("dropIndex") == 2
+        QTest.mouseRelease(
+            window,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            destination,
+        )
+
+        def reordered():
+            controls.refresh()
+            assert [row["trackId"] for row in controls.playlistTracks] == [2, 3, 1], (
+                library.playlists.playlists(),
+                controls.status,
+            )
+
+        qtbot.waitUntil(reordered, timeout=5000)
+        persisted = {playlist.id: playlist.track_ids for playlist in library.playlists.playlists()}
+        assert persisted == {first: (2, 3, 1), second: (1,)}
+    finally:
+        window.close()
+        if started:
+            library.close()
         safety.finish()

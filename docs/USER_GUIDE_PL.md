@@ -7,9 +7,9 @@ awaryjną na komputerze.
 ## Pulpit
 
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
-dźwięku, historii i ustawień systemu. Na dole tego paska znajduje się
-przełącznik **Ciemny motyw**. Pulpit pokazuje dostępność lokalnej bazy i stan
-blokady.
+dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
+w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
+Pulpit pokazuje dostępność lokalnej bazy i stan blokady.
 
 ## STOP awaryjny
 
@@ -59,10 +59,18 @@ testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
 3. Wpisz nazwę playlisty i wybierz **Utwórz**, a potem wskaż playlistę z listy.
-   Obok utworu wybierz **Do playlisty**. Możesz wyszukiwać po tytule,
-   wykonawcy i nazwie pliku. **Usuń z biblioteki** usuwa pozycję z katalogu
-   programu bez usuwania pliku muzycznego z dysku.
-4. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
+   Obok utworu wybierz **Do playlisty**. Pod każdym utworem zobaczysz nazwy
+   wszystkich jego playlist. Po wskazaniu skróconej listy kursorem pojawią
+   się pełne nazwy.
+4. W widoku **Wszystkie utwory** możesz wyszukiwać po tytule, wykonawcy
+   i nazwie pliku oraz sortować według tytułu, długości lub wykonawcy.
+   Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
+   **Usuń z biblioteki** usuwa pozycję z katalogu programu bez usuwania
+   pliku muzycznego z dysku.
+5. Wybierz **Kolejność playlisty** i przeciągnij uchwyt obok utworu.
+   Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
+   Zapisana kolejność decyduje o emisji sekwencyjnej.
+6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
    **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
    utworu po ostatnio uruchomionym.
 

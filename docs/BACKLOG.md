@@ -203,6 +203,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M3-04 · Play validated playlists and record history
 
 - **Status** Implemented for review. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.
+- **Review follow-up** Display artist and playlist memberships, sort the catalog by title, duration or artist, and persist sequential order through drag or keyboard.
 - **Business objective** Provide reliable music playback and accountability.
 - **Technical scope** Multiple playlists, sequence/shuffle, skips, optional cursor resume and bounded events.
 - **Priority** P0

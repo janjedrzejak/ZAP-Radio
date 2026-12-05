@@ -62,10 +62,17 @@ ApplicationWindow {
     visible: true
     title: "ZAP Radio"
     color: theme.background
+    palette.window: theme.surface
+    palette.base: theme.surface
+    palette.button: theme.surface
     palette.windowText: theme.ink
     palette.text: theme.ink
     palette.buttonText: theme.ink
+    palette.placeholderText: theme.secondaryInk
+    palette.mid: theme.border
+    palette.dark: theme.secondaryInk
     palette.highlight: theme.primary
+    palette.highlightedText: "white"
 
     Theme { id: theme; dark: themeSwitch.checked }
 
@@ -253,6 +260,7 @@ ApplicationWindow {
                     id: themeSwitch
                     objectName: "themeSwitch"
                     text: qsTr("Ciemny motyw")
+                    checked: true
                     Layout.fillWidth: true
                     Layout.minimumHeight: 36
                 }
@@ -525,6 +533,7 @@ ApplicationWindow {
                             spacing: 8
                             SpinBox {
                                 id: loudnessTarget
+                                objectName: "loudnessTarget"
                                 from: -30
                                 to: -12
                                 value: window.library?.targetLufs ?? -18
@@ -532,6 +541,7 @@ ApplicationWindow {
                             }
                             SpinBox {
                                 id: truePeakLimit
+                                objectName: "truePeakLimit"
                                 from: -9
                                 to: -1
                                 value: window.library?.maximumDbtp ?? -2

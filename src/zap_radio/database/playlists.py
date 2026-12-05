@@ -106,6 +106,36 @@ class PlaylistStore:
                 (key, track_id),
             )
 
+    def move(self, key: str, track_id: int, target_id: int) -> None:
+        """Move a member to the current position of another member."""
+        if track_id == target_id:
+            return
+        with self._transaction() as connection:
+            members = connection.execute(
+                """SELECT track_id, position FROM playlist_tracks
+                    WHERE playlist_id=? ORDER BY position""",
+                (key,),
+            ).fetchall()
+            positions = {member: index for index, (member, _) in enumerate(members)}
+            if track_id not in positions or target_id not in positions:
+                return
+            start, end = sorted((positions[track_id], positions[target_id]))
+            affected = members[start : end + 1]
+            ordered = [member for member, _ in affected if member != track_id]
+            ordered.insert(positions[target_id] - start, track_id)
+            connection.execute(
+                """DELETE FROM playlist_tracks
+                    WHERE playlist_id=? AND position BETWEEN ? AND ?""",
+                (key, affected[0][1], affected[-1][1]),
+            )
+            connection.executemany(
+                "INSERT INTO playlist_tracks(playlist_id,track_id,position) VALUES (?,?,?)",
+                [
+                    (key, member, position)
+                    for member, (_, position) in zip(ordered, affected, strict=True)
+                ],
+            )
+
     def write_history(self, entries: tuple[HistoryEntry, ...], now: int) -> None:
         with self._transaction() as connection:
             connection.executemany(

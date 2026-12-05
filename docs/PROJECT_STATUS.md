@@ -91,6 +91,10 @@ M3 awaits integration. M4–M7 are planned.
   calibrated cap. Changing the output clears its previous cap. Supported
   resolution acceptance and physical audio remain unverified. [Risk register](RISKS.md)
 - The library view supports import, search, removal and playlist membership.
+  Tracks show their artists and assigned playlists. Catalog sorting is
+  independent of the order saved through drag or keyboard in a selected playlist.
+  The window opens in dark mode. Form fields use the application's palette in
+  both themes, independently of the Windows palette.
   Schedule editing and automation onboarding remain M4 tasks. The Windows
   preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
@@ -102,7 +106,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 149 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
+- All 153 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
@@ -156,6 +160,10 @@ PyInstaller 6.19.0 and uv 0.11.26.
   stale work, pinned eviction, playback transitions and STOP were exercised
   with simulated failures or output. The packaged Windows smoke test exited 0
   and invoked the included FFmpeg and FFprobe executables.
+- M3 review tests exercise form contrast in both application themes against
+  light and dark Windows palettes. An offscreen mouse drag updates the selected
+  playlist without changing other memberships. Storage tests cover gaps in
+  existing positions and preserve the resume cursor.
 - The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)
