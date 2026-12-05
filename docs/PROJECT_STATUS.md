@@ -55,7 +55,8 @@ M3 awaits integration. M4–M7 are planned.
   [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35) ·
   [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/35/checks)
 - M3 is on `feature/m3-music-library` and targets `develop`.
-  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm3-music-library)
+  [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/36/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
