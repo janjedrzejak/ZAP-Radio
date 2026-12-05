@@ -46,7 +46,8 @@ M2 is in progress. M3–M7 are planned.
 - M2-02 is on `feature/m2-02-controlled-playback` and builds on PR #33.
   [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34)
 - M2-03 is on `feature/m2-03-operator-audio` and builds on PR #34.
-  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm2-03-operator-audio)
+  [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/35/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
