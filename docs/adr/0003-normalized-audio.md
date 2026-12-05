@@ -36,6 +36,13 @@ on maintenance. The 2 GiB allocation reserves render space up front and
 evicts the least recently used unpinned ready entries. Evicted tracks can be
 rebuilt through the explicit retry action.
 
+The operator progress counts distinct cache jobs. Successful and terminal
+failed jobs count as completed. Pending retries keep the batch and playlist
+edit lock active. The progress panel is shared across screens. Catalog
+status changes update the affected rows in place and preserve sorting and
+selection. The Windows worker runs its media subprocesses below normal
+priority and uses one normalization filter thread.
+
 At playback start the cache checks the source and artifact stamps again and
 pins the artifact until mute and stop complete. Current playback authorization
 also checks those stamps. Track transitions renew the schedule decision for

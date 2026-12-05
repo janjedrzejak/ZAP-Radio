@@ -175,14 +175,56 @@ ApplicationWindow {
             }
             // Reserve the header space that anchors the established STOP placement.
             Item {
+                id: normalizationPanel
+                readonly property bool active: window.library?.normalizationActive ?? false
+                readonly property bool showProgress: active || (window.currentPage === 2
+                    && (window.library?.normalizationTotal ?? 0) > 0)
                 Layout.fillWidth: false
                 readonly property real logoSpace: headerLogo.visible
                     ? headerLogo.Layout.preferredWidth + headerRow.spacing : 0
                 readonly property real contentSpace: logoSpace + headerTitle.implicitWidth
                     + stopButton.Layout.preferredWidth + 2 * headerRow.spacing
-                Layout.preferredWidth: Math.min(themeSwitch.implicitWidth,
+                Layout.preferredWidth: Math.min(showProgress ? 230 : themeSwitch.implicitWidth,
                     Math.max(0, headerRow.width - contentSpace))
-                Layout.preferredHeight: themeSwitch.implicitHeight
+                Layout.preferredHeight: showProgress ? progressColumn.implicitHeight
+                                                     : themeSwitch.implicitHeight
+
+                ColumnLayout {
+                    id: progressColumn
+                    anchors.fill: parent
+                    visible: normalizationPanel.showProgress
+                    spacing: 3
+                    Label {
+                        objectName: "normalizationHeadline"
+                        Layout.fillWidth: true
+                        color: "white"
+                        elide: Text.ElideRight
+                        text: (normalizationPanel.active ? qsTr("Normalizacja %1 z %2")
+                              : qsTr("Zakończono %1 z %2 zadań"))
+                              .arg(window.library?.normalizationCompleted ?? 0)
+                              .arg(window.library?.normalizationTotal ?? 0)
+                    }
+                    ProgressBar {
+                        objectName: "normalizationProgress"
+                        Layout.fillWidth: true
+                        Accessible.name: qsTr("Postęp normalizacji")
+                        from: 0
+                        to: Math.max(1, window.library?.normalizationTotal ?? 0)
+                        value: window.library?.normalizationCompleted ?? 0
+                        indeterminate: normalizationPanel.active && to === 1
+                                       && !!window.library?.normalizationTitle
+                        palette.mid: "#405873"
+                        palette.highlight: "#9CE8BB"
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        color: "#DFE9F4"
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        visible: normalizationPanel.active
+                        text: window.library?.normalizationTitle || qsTr("Oczekiwanie na kolejny utwór")
+                    }
+                }
             }
             Button {
                 id: stopButton

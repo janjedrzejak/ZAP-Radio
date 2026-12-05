@@ -8,6 +8,7 @@ from zap_radio.database.normalization import NormalizationStore
 from zap_radio.database.store import Database
 from zap_radio.library.cache import NormalizationCache
 from zap_radio.library.normalization import Loudness, NormalizationSettings
+from zap_radio.library.service import LibraryService
 from zap_radio.library.sources import FileStamp, Source, fingerprint
 
 
@@ -112,3 +113,29 @@ def test_stale_settings_or_source_never_becomes_playable(cache_fixture):
     assert cache.path_if_current(first, new_settings, record)
     first.path.write_bytes(b"modified source")
     assert cache.path_if_current(first, new_settings, record) is None
+
+
+def test_playlist_edits_stay_locked_during_normalization_retry_delay(tmp_path):
+    database = Database(tmp_path / "profile.sqlite3")
+    database.initialize()
+    library = LibraryService(database, tmp_path / "tools")
+    library._tools.directory.mkdir()
+    for tool in ("ffmpeg", "ffprobe"):
+        library._tools.executable(tool).touch()
+    register(library.tracks, tmp_path / "track.wav", b"fixture")
+    (track,) = library.tracks.tracks()
+    settings = library.normalization.settings()
+    key = settings.key(track.digest)
+    assert library._publish().progress.active
+
+    assert library.normalization.claim(key, 1)
+    library.normalization.failure(key, "timeout", retryable=True, retry_at=11)
+    progress = library._publish().progress
+    assert progress.active and progress.completed == 0 and progress.total == 1
+    assert not library.submit(lambda: None, playlist_edit=True)
+
+    assert library.normalization.claim(key, 11)
+    library.normalization.failure(key, "invalid_loudness", retryable=False, retry_at=11)
+    progress = library._publish().progress
+    assert not progress.active and progress.completed == progress.total == 1
+    assert library.submit(lambda: None, playlist_edit=True)

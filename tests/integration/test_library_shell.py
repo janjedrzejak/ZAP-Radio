@@ -1,6 +1,7 @@
 import math
 import wave
 from array import array
+from threading import Event
 from unittest.mock import Mock
 
 import pytest
@@ -8,7 +9,7 @@ from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt, QUrl
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
@@ -249,4 +250,118 @@ def test_library_shows_artists_and_memberships_and_saves_dragged_order(qapp, qtb
         window.close()
         if started:
             library.close()
+        safety.finish()
+
+
+def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
+    qapp, qtbot, tmp_path, monkeypatch
+):
+    library, controller, safety = library_shell(tmp_path)
+    controls = controller.library
+    playlist_id = library.playlists.create("Przerwy")
+    for number, content in enumerate((b"track 1", b"track 2", b"track 2"), start=1):
+        source = tmp_path / f"Utwór {number}.wav"
+        source.write_bytes(content)
+        library.tracks.register(
+            source,
+            Source(
+                source,
+                FileStamp.read(source),
+                fingerprint(source),
+                source.stem,
+                "",
+                1000,
+            ),
+            "verified",
+        )
+        if number <= 2:
+            library.playlists.add(playlist_id, number)
+    library._publish()
+    controls.refresh()
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.resize(1366, 960)
+    window.setProperty("currentPage", 2)
+    library._tools.directory.mkdir()
+    for tool in ("ffmpeg", "ffprobe"):
+        library._tools.executable(tool).touch()
+    begun = [Event(), Event()]
+    finish = [Event(), Event()]
+
+    def build(track, settings):
+        index = track.id - 1
+        key = settings.key(track.digest)
+        assert library.normalization.claim(key, library.cache.now())
+        begun[index].set()
+        assert finish[index].wait(15)
+        library.normalization.failure(key, "invalid_loudness", False, 0)
+        return True
+
+    monkeypatch.setattr(library.cache, "build", build)
+    resets = QSignalSpy(controls.trackModel.modelReset)
+    changed = QSignalSpy(controls.trackModel.dataChanged)
+    picker = window.findChild(QQuickItem, "libraryPlaylistPicker")
+    assert QMetaObject.invokeMethod(picker, "activated", Q_ARG(int, 0))
+    name = window.findChild(QQuickItem, "newPlaylistName")
+    create = window.findChild(QQuickItem, "createPlaylistButton")
+    order = window.findChild(QQuickItem, "playlistOrderButton")
+    progress = window.findChild(QQuickItem, "normalizationProgress")
+    tracks = window.findChild(QQuickItem, "libraryTracks")
+    name.setProperty("text", "Nowa playlista")
+    assert create.isEnabled()
+    library.start()
+
+    def refresh_until(condition):
+        def verify():
+            controls.refresh()
+            return condition()
+
+        qtbot.waitUntil(verify, timeout=6000)
+
+    try:
+        refresh_until(lambda: begun[0].is_set() and controls.normalizationActive)
+        assert progress.isVisible()
+        assert (progress.property("value"), progress.property("to")) == (0, 2)
+        assert controls.normalizationTitle == "Utwór 1"
+        assert not name.isEnabled() and not create.isEnabled()
+        assert not window.findChild(QQuickItem, "playlistShuffleOption").isEnabled()
+        assert not window.findChild(QQuickItem, "playlistResumeOption").isEnabled()
+        row = visual_item(tracks, "libraryTrackRow1")
+        assert not visual_item(row, "playlistMemberButton").isEnabled()
+        assert not visual_item(row, "removeLibraryTrackButton").isEnabled()
+        assert QMetaObject.invokeMethod(order, "clicked")
+        grips = window.findChild(QQuickItem, "playlistDragArea")
+        assert not grips.property("enabled")
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert stop.isEnabled() and QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop
+        controls.createPlaylist("Odrzucona")
+        controls.setPlaylistMember(playlist_id, 3, True)
+        controls.setPlaylistMember(playlist_id, 1, False)
+        controls.movePlaylistTrack(playlist_id, 2, 1)
+        controls.configurePlaylist(playlist_id, True, True)
+        controls.removeTrack(3)
+
+        finish[0].set()
+        refresh_until(lambda: begun[1].is_set() and controls.normalizationCompleted == 1)
+        assert progress.property("value") == 1 and not create.isEnabled()
+        assert changed.count() > 0
+        assert resets.count() == 0
+
+        finish[1].set()
+        refresh_until(
+            lambda: controls.normalizationCompleted == 2 and not controls.normalizationActive
+        )
+        assert progress.property("value") == 2
+        assert name.isEnabled() and create.isEnabled() and grips.property("enabled")
+        (playlist,) = library.playlists.playlists()
+        assert playlist.track_ids == (1, 2) and not playlist.shuffle and not playlist.resume
+        assert len(library.tracks.tracks()) == 3
+        assert QMetaObject.invokeMethod(create, "clicked")
+        refresh_until(lambda: len(controls.playlists) == 2)
+    finally:
+        for event in finish:
+            event.set()
+        window.close()
+        library.close()
         safety.finish()

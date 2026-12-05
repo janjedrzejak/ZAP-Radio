@@ -58,6 +58,10 @@ testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
 2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
+   Pasek u góry okna pokazuje ukończone zadania i aktualnie przetwarzany utwór.
+   Licznik uwzględnia również zadania zakończone błędem. Podczas normalizacji,
+   także w przerwie przed ponowieniem zadania, edycja playlist jest wstrzymana.
+   Odblokuje się automatycznie po zakończeniu kolejki.
 3. Wpisz nazwę playlisty i wybierz **Utwórz**, a potem wskaż playlistę z listy.
    Obok utworu wybierz **Do playlisty**. Pod każdym utworem zobaczysz nazwy
    wszystkich jego playlist. Po wskazaniu skróconej listy kursorem pojawią

@@ -97,6 +97,10 @@ M4–M7 are planned.
   independent of the order saved through drag or keyboard in a selected playlist.
   The window opens in dark mode. Form fields use the application's palette in
   both themes, independently of the Windows palette.
+- The normalization progress follow-up shows completed cache jobs, leaves STOP
+  available and blocks playlist edits while a batch or retry is pending. The
+  catalog updates status rows without restarting its view, and the media worker
+  uses below-normal subprocess priority on Windows.
   Schedule editing and automation onboarding remain M4 tasks. The Windows
   preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
@@ -108,7 +112,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 153 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
+- All 155 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
@@ -166,6 +170,10 @@ PyInstaller 6.19.0 and uv 0.11.26.
   light and dark Windows palettes. An offscreen mouse drag updates the selected
   playlist without changing other memberships. Storage tests cover gaps in
   existing positions and preserve the resume cursor.
+- The normalization follow-up tests a two-job batch with a duplicate source,
+  verifies progress without a catalog reset, and checks that STOP stays active
+  and editing returns after completion. A retry-delay test verifies that the
+  playlist edit guard also applies between attempts.
 - The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)

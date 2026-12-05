@@ -12,6 +12,8 @@ ColumnLayout {
     property string selectedId: ""
     property bool orderMode: false
     property bool descending: false
+    readonly property bool editsLocked: library?.normalizationActive ?? false
+    onEditsLockedChanged: if (editsLocked) tracks.cancelMove()
     readonly property var selected: (library?.playlists ?? []).find(row => row.playlistId === selectedId)
     onSelectedIdChanged: {
         tracks.cancelMove()
@@ -36,7 +38,6 @@ ColumnLayout {
     readonly property var messages: ({
         "queue_full": qsTr("Kolejka jest pełna. Spróbuj ponownie za chwilę."),
         "importing": qsTr("Importowanie plików…"),
-        "normalizing": qsTr("Normalizacja głośności w toku…"),
         "invalid_edit": qsTr("Nie można zapisać zmiany. Sprawdź nazwę playlisty."),
         "storage_error": qsTr("Błąd zapisu lub odczytu biblioteki."),
         "tools_unavailable": qsTr("Narzędzia do przetwarzania dźwięku są niedostępne.")
@@ -99,6 +100,13 @@ ColumnLayout {
         color: view.theme.ink
         text: view.messages[view.library?.status] || ""
     }
+    Label {
+        Layout.fillWidth: true
+        visible: view.editsLocked
+        wrapMode: Text.Wrap
+        color: view.theme.secondaryInk
+        text: qsTr("Edycja playlist będzie dostępna po zakończeniu normalizacji.")
+    }
 
     GroupBox {
         Layout.fillWidth: true
@@ -113,6 +121,7 @@ ColumnLayout {
                 TextField {
                     id: playlistName
                     objectName: "newPlaylistName"
+                    enabled: !view.editsLocked
                     Layout.fillWidth: true
                     placeholderText: qsTr("Nazwa nowej playlisty")
                     maximumLength: 100
@@ -121,10 +130,10 @@ ColumnLayout {
                 LibraryButton {
                     objectName: "createPlaylistButton"
                     text: qsTr("Utwórz")
-                    enabled: playlistName.text.trim().length > 0
+                    enabled: !view.editsLocked && playlistName.text.trim().length > 0
                     onClicked: {
-                        view.library.createPlaylist(playlistName.text)
-                        playlistName.clear()
+                        if (view.library.createPlaylist(playlistName.text))
+                            playlistName.clear()
                     }
                 }
             }
@@ -144,16 +153,18 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 CheckBox {
+                    objectName: "playlistShuffleOption"
                     text: qsTr("Kolejność losowa")
                     checked: view.selected?.shuffle ?? false
-                    enabled: !!view.selected
+                    enabled: !view.editsLocked && !!view.selected
                     onToggled: view.library.configurePlaylist(view.selectedId, checked,
                                                                view.selected?.resume ?? false)
                 }
                 CheckBox {
+                    objectName: "playlistResumeOption"
                     text: qsTr("Kontynuuj kolejkę przy następnej przerwie")
                     checked: view.selected?.resume ?? false
-                    enabled: !!view.selected
+                    enabled: !view.editsLocked && !!view.selected
                     onToggled: view.library.configurePlaylist(view.selectedId,
                                                                view.selected?.shuffle ?? false, checked)
                 }
@@ -213,7 +224,7 @@ ColumnLayout {
         }
     }
     Label {
-        visible: view.orderMode
+        visible: view.orderMode && !view.editsLocked
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: view.theme.secondaryInk
@@ -239,7 +250,7 @@ ColumnLayout {
         Layout.preferredHeight: Math.min(count * (rowHeight + spacing), 380)
         clip: true
         spacing: 4
-        model: view.orderMode ? view.library?.playlistTracks ?? [] : view.library?.tracks ?? []
+        model: view.orderMode ? view.library?.playlistTracks ?? [] : view.library?.trackModel ?? null
         ScrollBar.vertical: ScrollBar {}
 
         function rowAt(y: real): int {
@@ -248,7 +259,7 @@ ColumnLayout {
                       Math.floor((position - originY) / (rowHeight + spacing))))
         }
         function moveTo(trackId: int, index: int) {
-            if (index >= 0 && index < count)
+            if (view.orderMode && !view.editsLocked && index >= 0 && index < count)
                 view.library.movePlaylistTrack(view.selectedId, trackId, model[index].trackId)
         }
         function cancelMove() {
@@ -266,7 +277,7 @@ ColumnLayout {
             anchors.bottom: parent.bottom
             width: 52
             z: 2
-            enabled: view.orderMode && tracks.count > 1
+            enabled: view.orderMode && !view.editsLocked && tracks.count > 1
             preventStealing: true
             hoverEnabled: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
@@ -322,6 +333,8 @@ ColumnLayout {
             contentItem: RowLayout {
                 LibraryButton {
                     visible: view.orderMode
+                    objectName: "playlistTrackGrip"
+                    enabled: !view.editsLocked && tracks.count > 1
                     text: "↕"
                     opacity: tracks.draggedId === row.modelData.trackId ? 0.5 : 1
                     Accessible.name: qsTr("Przenieś utwór %1").arg(row.modelData.title)
@@ -380,7 +393,8 @@ ColumnLayout {
                     }
                 }
                 LibraryButton {
-                    enabled: !!view.selected
+                    objectName: "playlistMemberButton"
+                    enabled: !view.editsLocked && !!view.selected
                     text: row.inPlaylist ? qsTr("Z playlisty") : qsTr("Do playlisty")
                     Accessible.description: row.modelData.title
                     onClicked: view.library.setPlaylistMember(view.selectedId, row.modelData.trackId,
@@ -388,6 +402,8 @@ ColumnLayout {
                 }
                 LibraryButton {
                     visible: !view.orderMode
+                    objectName: "removeLibraryTrackButton"
+                    enabled: !view.editsLocked
                     text: qsTr("Usuń z biblioteki")
                     Accessible.description: row.modelData.title
                     onClicked: view.library.removeTrack(row.modelData.trackId)

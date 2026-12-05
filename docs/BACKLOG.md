@@ -191,6 +191,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M3-03 · Bound normalization jobs and reproducible cache
 
 - **Status** Integrated into `develop`. Capacity, interrupted jobs, retries and stale results are exercised in cache integration tests.
+- **Operator follow-up** Report batch progress, block playlist mutations through retries, and update track status without resetting the catalog view.
 - **Business objective** Maintain predictable disk use and recover jobs.
 - **Technical scope** Bounded retries, cache keys, atomic publish, cleanup and LRU with active pins.
 - **Priority** P0
