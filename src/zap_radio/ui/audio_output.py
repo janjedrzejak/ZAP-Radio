@@ -4,7 +4,7 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from zap_radio.audio.qt_backend import QtAudioBackend
 from zap_radio.audio.qt_thread import QtAudioThread
-from zap_radio.audio.routing import OutputConfiguration, OutputRouter
+from zap_radio.audio.routing import OutputConfiguration, OutputRouter, OutputState
 
 
 class AudioOutputControls(QObject):
@@ -40,6 +40,9 @@ class AudioOutputControls(QObject):
     @Property(str, notify=stateChanged)
     def state(self) -> str:
         return self._router.state.value
+
+    def ready_identifier(self) -> bytes | None:
+        return self._router.selected_id if self._router.state is OutputState.READY else None
 
     @Slot()
     def refresh(self) -> None:

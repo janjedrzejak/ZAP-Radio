@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-05
 - **Application** 0.1.0-dev
-- **Current stage** M1 complete on `develop`. M2-02 adds controlled playback on top of M2-01.
+- **Current stage** M1 complete on `develop`. M2-01 through M2-03 are implemented on feature branches for review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
@@ -27,6 +27,7 @@ M2 is in progress. M3–M7 are planned.
 | [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Integrated | [PR #32](https://github.com/janjedrzejak/ZAP-Radio/pull/32), [recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
 | [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11) | Implemented for review | [Output routing decision](adr/0001-desktop-stack.md#explicit-windows-audio-output). Actual Windows device selection and restart were verified with the player muted. Removal and default-device changes were simulated. |
 | [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) | Implemented for review | [Media timing decision](adr/0002-safety-and-time.md#runtime-reconciliation). The dedicated media loop enforces gain, fade and generation rules. Qt output state and STOP were measured on Windows with a silent WAV. |
+| [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) | Implemented for review | [Operator audio checks](adr/0002-safety-and-time.md#operator-audio-checks) and [Polish guide](USER_GUIDE_PL.md#kalibracja-głośności-i-próba-ręczna). Five-second calibration, ten-second manual check, SQLite v5 limit, cancellation and STOP. |
 
 ## Repository and publication
 
@@ -43,7 +44,10 @@ M2 is in progress. M3–M7 are planned.
 - M2-01 is on `feature/m2-01-audio-device` and targets `develop`.
   [PR #33](https://github.com/janjedrzejak/ZAP-Radio/pull/33)
 - M2-02 is on `feature/m2-02-controlled-playback` and builds on PR #33.
-  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm2-02-controlled-playback)
+  [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34)
+- M2-03 is on `feature/m2-03-operator-audio` and builds on PR #34.
+  [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/35/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -61,21 +65,22 @@ M2 is in progress. M3–M7 are planned.
 - The HTML prototype and PDF concept were absent. The preview uses the PRD and the
   original PNG from the school's official download page.
 - Sound Settings monitors the selected Windows endpoint through Qt Multimedia.
-  The scheduler now uses a controlled playback port. The preview has no
-  validated source and the gain cap defaults to zero pending commissioning.
-  Theme changes apply to the current run.
+  The scheduler uses a controlled playback port and an empty catalog pending M3.
+  Explicit audio checks play a synthetic PCM signal. Calibration uses a provisional
+  1–10% linear gain range and manual checks use the saved limit. Theme changes
+  apply to the current run.
 - Restore runs after confirmed output shutdown under the instance lock and
-  requires manual restart. It accepts standalone v1 through v4 archives,
+  requires manual restart. It accepts standalone v1 through v5 archives,
   keeps one local rescue copy and latches review. The previous database remains
   in place on a failed replacement. Power-loss durability across file
   replacement and recovery while other software writes the profile are unverified.
 - An unconfirmed write inhibits the current process and the next startup latches
   recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
-  The service acknowledgement leaves automation off. Operator controls for
-  acknowledgement and enabling automation are later work.
-- SQLite v4 is a forward migration that preserves earlier settings and requires
-  explicit device selection. Supported resolution acceptance
-  and physical audio remain unverified. [Risk register](RISKS.md)
+  The explicit lockout acknowledgement leaves automation off. Enabling
+  automation is later work.
+- SQLite v5 preserves the selected output and leaves older profiles without a
+  calibrated cap. Changing the output clears its previous cap. Supported
+  resolution acceptance and physical audio remain unverified. [Risk register](RISKS.md)
 
 ## Latest automated tests
 
@@ -84,7 +89,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 124 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 133 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
@@ -122,6 +127,14 @@ PyInstaller 6.19.0 and uv 0.11.26.
   Qt mute within the same monotonic clock tick and cleared the source in about
   0.55 s. Deadline mute was observed about 31 ms before expiry with the GUI
   loop idle. These are software observations on one machine.
+- M2-03 exercises the operator controls in both themes with simulated transport,
+  checks the synthesized PCM and verifies cutoff while GUI events are blocked.
+  The tests cover STOP persistence, explicit acknowledgement, duplicate starts,
+  manual cancellation, calibration reset and simulated unplug. The Windows
+  package smoke test exited 0. A separate native Windows Qt run used a silent
+  PCM fixture. It reached gain 0.03, observed mute and source clearance about
+  31 ms before the calibration deadline and verified immediate STOP during the
+  capped manual check.
 - The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)
@@ -131,14 +144,16 @@ PyInstaller 6.19.0 and uv 0.11.26.
 - The navigation preview passed hosted Windows lint, tests, build and packaged startup.
   [Preview CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47396537030) ·
   [Develop CI](https://github.com/janjedrzejak/ZAP-Radio/actions/workflows/ci.yml?query=branch%3Adevelop)
-- No school computer, PA, actual audio output, offline network disconnect or
-  clean-machine installer acceptance was exercised.
+- No school computer, acoustic playback, physical unplug, offline network
+  disconnect or clean-machine installer acceptance was exercised.
 
 ## Next actions
 
-1. Review and integrate [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
-   and [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) in dependency order.
-2. Then start [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13)
-   for bounded manual and calibration sessions.
+1. Review and integrate [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11),
+   [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) and
+   [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) in dependency order.
+2. The next implementation issue is
+   [M3-01](https://github.com/janjedrzejak/ZAP-Radio/issues/14) for background
+   import and validation of local MP3 and WAV sources.
 3. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

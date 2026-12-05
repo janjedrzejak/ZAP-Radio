@@ -19,6 +19,15 @@ class GainSettings:
     fade_in_seconds: float = 0.4
 
 
+@dataclass(frozen=True, slots=True)
+class PlaybackGrant:
+    generation: int
+    monotonic_deadline: float
+    source: Path | None
+    levels: GainSettings
+    fade_lead_seconds: float
+
+
 class MediaTransport(Protocol):
     def start_muted(self, generation: int, source: Path) -> None: ...
     def set_gain(self, gain: float) -> None: ...
@@ -43,10 +52,12 @@ class PlaybackEngine:
         transport: MediaTransport,
         monotonic: Callable[[], float],
         report_finished: Callable[[int, bool], None],
+        report_target_gain: Callable[[int], None] | None = None,
     ) -> None:
         self._transport = transport
         self._monotonic = monotonic
         self._report_finished = report_finished
+        self._report_target_gain = report_target_gain
         self._latest_generation = 0
         self._session: _Session | None = None
         self._last_sample: float | None = None
@@ -67,10 +78,17 @@ class PlaybackEngine:
         return now
 
     def start(self, command: PlaybackCommand, source: Path | None, levels: GainSettings) -> None:
-        if command.generation <= self._latest_generation:
+        fade_lead = (command.occurrence.ends_at - command.occurrence.fades_at).total_seconds()
+        self.start_grant(
+            PlaybackGrant(command.generation, command.monotonic_deadline, source, levels, fade_lead)
+        )
+
+    def start_grant(self, grant: PlaybackGrant) -> None:
+        if grant.generation <= self._latest_generation:
             raise PlaybackBackendError("The playback generation has retired")
         self._halt()
-        self._latest_generation = command.generation
+        self._latest_generation = grant.generation
+        source, levels = grant.source, grant.levels
         try:
             local_source = source is not None and source.is_absolute() and source.is_file()
         except OSError:
@@ -82,22 +100,23 @@ class PlaybackEngine:
             and 0 < levels.maximum <= 1
             and isfinite(levels.fade_in_seconds)
             and levels.fade_in_seconds >= 0
+            and isfinite(grant.fade_lead_seconds)
+            and grant.fade_lead_seconds >= 0
         ):
             raise PlaybackBackendError("Playback gain has not been commissioned")
 
-        cutoff = command.monotonic_deadline - CUTOFF_MARGIN_SECONDS
+        cutoff = grant.monotonic_deadline - CUTOFF_MARGIN_SECONDS
         if not isfinite(cutoff) or self._time() >= cutoff:
             raise PlaybackBackendError("The playback deadline has passed")
-        fade_lead = (command.occurrence.ends_at - command.occurrence.fades_at).total_seconds()
         self._session = _Session(
-            command.generation,
+            grant.generation,
             cutoff,
-            cutoff - max(0.0, fade_lead),
+            cutoff - grant.fade_lead_seconds,
             min(levels.requested, levels.maximum),
             levels.fade_in_seconds,
         )
         try:
-            self._transport.start_muted(command.generation, source)
+            self._transport.start_muted(grant.generation, source)
         except RuntimeError as error:
             self._halt()
             raise PlaybackBackendError("The selected output could not start") from error
@@ -161,6 +180,8 @@ class PlaybackEngine:
         if gain != session.last_gain:
             self._transport.set_gain(gain)
             session.last_gain = gain
+            if self._report_target_gain is not None and gain == session.target and gain > 0:
+                self._report_target_gain(session.generation)
 
     def ended(self, generation: int, failed: bool = False) -> None:
         if self._session is not None and self._session.generation == generation:

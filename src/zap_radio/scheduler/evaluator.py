@@ -39,6 +39,8 @@ class PlaybackReason(StrEnum):
     OUTPUT_ENDED = "output_ended"
     OUTPUT_UNAVAILABLE = "output_unavailable"
     OUTPUT_STOP_FAILED = "output_stop_failed"
+    MANUAL = "manual"
+    CALIBRATION = "calibration"
     SHUTDOWN = "shutdown"
 
 

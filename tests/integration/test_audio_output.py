@@ -2,11 +2,13 @@ import sqlite3
 from contextlib import closing
 from unittest.mock import Mock, call
 
+import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Signal
 from PySide6.QtQuick import QQuickItem
 
 from zap_radio.audio import qt_backend
 from zap_radio.audio.qt_backend import QtAudioBackend
+from zap_radio.audio.routing import OutputStorageError
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.recovery import ConfigurationRecovery
@@ -143,6 +145,7 @@ def test_current_backup_restores_opaque_audio_id_without_enabling_automation(tmp
     archive = tmp_path / "archive.sqlite3"
     original = b"usb\x00\xff"
     repository.save(original)
+    repository.save_calibration(original, 7)
     recovery.backup(archive)
     repository.save(b"other")
 
@@ -151,7 +154,40 @@ def test_current_backup_restores_opaque_audio_id_without_enabling_automation(tmp
     safety = SafetyService(database)
     try:
         assert repository.read() == original
+        assert repository.read_calibration(original) == 7
         assert safety.snapshot.recovery_required
         assert not safety.snapshot.automation_allowed
     finally:
         safety.finish()
+
+
+def test_schema_v4_migrates_existing_output_without_calibrating_it(tmp_path):
+    database = Database(tmp_path / "profile.sqlite3")
+    with closing(sqlite3.connect(database.path)) as connection, connection:
+        for migration in MIGRATIONS[:4]:
+            for statement in migration:
+                connection.execute(statement)
+        connection.execute("PRAGMA user_version = 4")
+        connection.execute("INSERT INTO audio_output_selection VALUES (1, ?)", (b"usb",))
+    database.initialize()
+    repository = AudioOutputStore(database)
+    assert repository.read() == b"usb"
+    assert repository.read_calibration(b"usb") is None
+
+
+def test_calibration_is_bounded_and_only_applies_to_the_selected_output(tmp_path):
+    database = Database(tmp_path / "config.sqlite3")
+    database.initialize()
+    repository = AudioOutputStore(database)
+    repository.save(b"usb")
+    with pytest.raises(OutputStorageError):
+        repository.save_calibration(b"usb", 11)
+    repository.save_calibration(b"usb", 3)
+    repository.save(b"usb")
+    assert repository.read_calibration(b"usb") == 3
+    repository.save(b"other")
+    with pytest.raises(OutputStorageError):
+        repository.save_calibration(b"usb", 3)
+    assert repository.read_calibration(b"other") is None
+    repository.save(b"usb")
+    assert repository.read_calibration(b"usb") is None

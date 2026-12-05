@@ -26,6 +26,16 @@ class PlaybackCommand:
     monotonic_deadline: float
 
 
+@dataclass(frozen=True, slots=True)
+class OperatorSession:
+    generation: int
+    mode: PlaybackReason
+    monotonic_deadline: float
+
+
+OPERATOR_DURATIONS = {PlaybackReason.MANUAL: 10, PlaybackReason.CALIBRATION: 5}
+
+
 class PlaybackPort(Protocol):
     """An adapter enforces the monotonic cutoff and rejects stale or expired commands."""
 
@@ -68,7 +78,7 @@ class RuntimeCoordinator:
         self._last_sample: ClockSample | None = None
         self._next_deadline: float | None = None
         self._last_occurrence: tuple[date, int] | None = None
-        self._active: PlaybackCommand | None = None
+        self._active: PlaybackCommand | OperatorSession | None = None
         self._generation = 0
         self._fading = False
         self._stop_required = False
@@ -96,6 +106,61 @@ class RuntimeCoordinator:
     def request_stop(self) -> None:
         self._emergency = True
         self._silence(PlaybackReason.STOP)
+
+    def can_acknowledge_lockout(self) -> bool:
+        return not (self._closed or self._stop_required) and self._active is None
+
+    def acknowledge_lockout(self) -> None:
+        if self.can_acknowledge_lockout() and not self._read_safety().inhibited:
+            self._emergency = False
+
+    @property
+    def operator_session(self) -> OperatorSession | None:
+        return self._active if isinstance(self._active, OperatorSession) else None
+
+    @property
+    def operator_seconds(self) -> int:
+        session = self.operator_session
+        if session is not None and not self._stop_required:
+            try:
+                return max(0, ceil(session.monotonic_deadline - self._monotonic()))
+            except (OSError, OverflowError, TypeError, ValueError):
+                pass
+        return 0
+
+    def start_operator(
+        self, mode: PlaybackReason, begin: Callable[[OperatorSession], None]
+    ) -> bool:
+        duration = OPERATOR_DURATIONS.get(mode)
+        if (
+            duration is None
+            or self._closed
+            or self._emergency
+            or self._stop_required
+            or self._read_safety().inhibited
+            or self._active is not None
+        ):
+            return False
+        sample = self._observe()
+        if isinstance(sample, PlaybackReason):
+            self._silence(sample)
+            return False
+        self._generation += 1
+        session = OperatorSession(self._generation, mode, sample.monotonic + duration)
+        self._active = session
+        self._next_deadline = session.monotonic_deadline
+        self.reason = mode
+        try:
+            begin(session)
+        except PlaybackBackendError:
+            self._silence(PlaybackReason.OUTPUT_UNAVAILABLE)
+            return False
+        return self._active is session
+
+    def cancel_operator(self) -> bool:
+        if self.operator_session is None:
+            return False
+        return self._silence(PlaybackReason.OUTPUT_ENDED) is PlaybackReason.OUTPUT_ENDED
 
     def resume(self) -> None:
         self._last_sample = None
@@ -143,6 +208,17 @@ class RuntimeCoordinator:
         if self._emergency:
             return self._silence(PlaybackReason.STOP)
         safety = self._read_safety()
+        if self.operator_session is not None:
+            session = self.operator_session
+            if safety.inhibited or self._stop_required:
+                return self._silence(PlaybackReason.SAFETY_INHIBIT)
+            sample = self._observe()
+            if isinstance(sample, PlaybackReason):
+                return self._silence(sample)
+            if sample.monotonic >= session.monotonic_deadline:
+                return self._silence(PlaybackReason.OUTPUT_ENDED)
+            self.reason = session.mode
+            return self.reason
         if not safety.automation_allowed:
             self._last_sample = None
             return self._silence(self._evaluator.evaluate(None, safety, frozenset()).reason)

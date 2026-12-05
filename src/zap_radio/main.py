@@ -13,7 +13,6 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
-from zap_radio.audio.playback import GainSettings
 from zap_radio.audio.qt_thread import QtAudioThread
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
@@ -25,6 +24,7 @@ from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.controller import ShellController
+from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -91,10 +91,20 @@ def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False
 
 
 def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
+    with TemporaryDirectory(prefix="zap-radio-audio-") as directory:
+        return _run_shell(app, database, Path(directory) / "test.wav", smoke_test=smoke_test)
+
+
+def _run_shell(
+    app: QApplication, database: Database, tone_path: Path, *, smoke_test: bool = False
+) -> int:
     safety = SafetyService(database)
     store = ScheduleStore(database)
-    audio_backend = QtAudioThread(resolve_source=lambda _playlist_id: None, read_gain=GainSettings)
-    audio_output = AudioOutputControls(audio_backend, AudioOutputStore(database))
+    audio_store = AudioOutputStore(database)
+    audio_backend = QtAudioThread(
+        resolve_source=lambda _playlist_id: None, read_gain=lambda: operator_audio.scheduled_gain()
+    )
+    audio_output = AudioOutputControls(audio_backend, audio_store)
 
     def read_timetable() -> Timetable | None:
         try:
@@ -112,8 +122,17 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         ready_playlists=frozenset,
         audio=audio_backend,
     )
-    controller = ShellController(safety, runtime, audio_output)
+    operator_audio = OperatorAudioControls(
+        runtime,
+        audio_output,
+        audio_store,
+        audio_backend.start_operator,
+        lambda: safety.snapshot.inhibited,
+        tone_path,
+    )
+    controller = ShellController(safety, runtime, audio_output, operator_audio)
     audio_backend.playbackFinished.connect(controller.playback_finished)
+    audio_backend.targetGainReached.connect(operator_audio.target_reached)
     recovery = RecoveryControls(ConfigurationRecovery(database))
     recovery.restoreRequested.connect(app.quit)
     engine = load_shell(controller, recovery)

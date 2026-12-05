@@ -152,11 +152,12 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M2-03 · Add limited manual and calibration sessions
 
+- **Status** Implemented for review on `feature/m2-03-operator-audio`. Physical output and PA acceptance remain in M6.
 - **Business objective** Support safe operator checks and calibration.
 - **Technical scope** Explicit mode, finite duration, synthetic calibration source and cap enforcement.
 - **Priority** P0
 - **Dependencies** M2-02
-- **Acceptance criteria** STOP prevents start while active; expiration mutes and stops.
+- **Acceptance criteria** Only an explicit start issues a time-limited generation. STOP prevents both modes and expiry mutes and stops. A completed calibration can save a capped value for its exact output. Manual checks require a saved value.
 - **Test requirements** Test expiry, cancel, volume caps and unplug during calibration.
 - **Estimated complexity** M
 - **Definition of Done** Commit modes and grant model.
