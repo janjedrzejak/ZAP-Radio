@@ -2,15 +2,16 @@
 
 - **Updated** 2026-12-06
 - **Application** 0.1.0-dev
-- **Current stage** M2 complete on `develop`. M3-01 through M3-04 are implemented on the M3 feature branch for review.
+- **Current stage** M3 complete on `develop`. M4 operator workflows and onboarding are next.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0, M1 and M2 were approved and integrated into `develop`.
+M0 through M3 were approved and integrated into `develop`.
 M1 covers scheduler and safety behavior, including configuration recovery.
 M2 covers explicit output selection, playback control and operator audio checks.
-M3 awaits integration. M4–M7 are planned.
+M3 covers the music library, normalization, validated playlists and playback history.
+M4–M7 are planned.
 [M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 [M2 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/3)
 [M3 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/4)
@@ -30,18 +31,18 @@ M3 awaits integration. M4–M7 are planned.
 | [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11) | Integrated | [Output routing decision](adr/0001-desktop-stack.md#explicit-windows-audio-output). Actual Windows device selection and restart were verified with the player muted. Removal and default-device changes were simulated. |
 | [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) | Integrated | [Media timing decision](adr/0002-safety-and-time.md#runtime-reconciliation). The dedicated media loop enforces gain, fade and generation rules. Qt output state and STOP were measured on Windows with a silent WAV. |
 | [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13) | Integrated | [Operator audio checks](adr/0002-safety-and-time.md#operator-audio-checks) and [Polish guide](USER_GUIDE_PL.md#kalibracja-głośności-i-próba-ręczna). Five-second calibration, ten-second manual check, SQLite v5 limit, cancellation and STOP. |
-| [M3-01](https://github.com/janjedrzejak/ZAP-Radio/issues/14) | Implemented for review | Background MP3/WAV import, metadata, source fingerprints, invalid or missing file detection and read-only source verification. |
-| [M3-02](https://github.com/janjedrzejak/ZAP-Radio/issues/15) | Implemented for review | Pinned Windows FFmpeg/FFprobe, two-pass loudnorm and independent final PCM validation. [Pipeline and provenance](adr/0003-normalized-audio.md) |
-| [M3-03](https://github.com/janjedrzejak/ZAP-Radio/issues/17) | Implemented for review | SQLite retry state, startup recovery, atomic publication, settings invalidation and a 2 GiB cache with active pins. |
-| [M3-04](https://github.com/janjedrzejak/ZAP-Radio/issues/18) | Implemented for review | Validated playlists, sequence and shuffle, optional next-track resume, bounded history and continued scheduling through generation checks. |
+| [M3-01](https://github.com/janjedrzejak/ZAP-Radio/issues/14) | Integrated | Background MP3/WAV import, metadata, source fingerprints, invalid or missing file detection and read-only source verification. |
+| [M3-02](https://github.com/janjedrzejak/ZAP-Radio/issues/15) | Integrated | Pinned Windows FFmpeg/FFprobe, two-pass loudnorm and independent final PCM validation. [Pipeline and provenance](adr/0003-normalized-audio.md) |
+| [M3-03](https://github.com/janjedrzejak/ZAP-Radio/issues/17) | Integrated | SQLite retry state, startup recovery, atomic publication, settings invalidation and a 2 GiB cache with active pins. |
+| [M3-04](https://github.com/janjedrzejak/ZAP-Radio/issues/18) | Integrated | Validated playlists, sequence and shuffle, optional next-track resume, bounded history and continued scheduling through generation checks. |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
 - `develop` contains the M0 foundation, M1 scheduling and safety, the approved
-  navigation layout correction and M2 audio. `main` is reserved for production
-  releases.
+  navigation layout correction, M2 audio and M3 library and normalization.
+  `main` is reserved for production releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
@@ -54,9 +55,10 @@ M3 awaits integration. M4–M7 are planned.
   [PR #34](https://github.com/janjedrzejak/ZAP-Radio/pull/34) ·
   [PR #35](https://github.com/janjedrzejak/ZAP-Radio/pull/35) ·
   [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/35/checks)
-- M3 is on `feature/m3-music-library` and targets `develop`.
+- M3 was merged into `develop` at `589bcee`. The merge tree matches the tested
+  feature tip `5745d65` and includes the approved theme and playlist changes.
   [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36) ·
-  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/36/checks)
+  [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47583654156)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -178,7 +180,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review the four M3 issues and integrate the M3 PR into `develop`. Then
-   proceed to M4 dashboards, operator workflows and onboarding.
+1. Start [M4-01](https://github.com/janjedrzejak/ZAP-Radio/issues/19) with the
+   operator dashboard and accessible navigation.
 2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.
