@@ -24,6 +24,17 @@ programu.
 W obu przypadkach przekaż informację osobie odpowiedzialnej za konfigurację.
 Emisja oraz włączanie automatyzacji są w przygotowaniu.
 
+## Wybór wyjścia dźwięku
+
+W **Ustawieniach dźwięku** rozwiń pole **Wybierz wyjście** i wskaż urządzenie,
+którego ma używać ZAP Radio. Wybór zapisuje się po wybraniu pozycji.
+Komunikat **Wybrane wyjście jest dostępne** potwierdza rozpoznanie urządzenia.
+
+Po odłączeniu aplikacja pokazuje niedostępność wybranego wyjścia. Możesz
+podłączyć je ponownie albo wskazać inne z listy. Zmiana domyślnego wyjścia
+w Windows nie zmienia zapisanego wyboru. W tej wersji wyjście jest wyciszone,
+a odtwarzanie i pomiar głośności są w przygotowaniu.
+
 ## Kopia zapasowa konfiguracji
 
 1. Otwórz **Ustawienia systemu** i wybierz **Utwórz kopię**.
@@ -34,7 +45,7 @@ Selektor domyślnie otwiera folder **Dokumenty**, jeśli jest dostępny. Gdy
 pojawi się komunikat **Nie można zapisać kopii w wybranym folderze**, wybierz
 **Utwórz kopię** ponownie i wskaż folder, w którym możesz zapisywać pliki.
 
-Kopia obejmuje zapisany harmonogram, wyjątki kalendarza i stan blokady. Pliki
+Kopia obejmuje zapisany harmonogram, wyjątki kalendarza, wybór wyjścia i stan blokady. Pliki
 muzyczne przechowuj osobno. STOP działa także podczas tworzenia kopii.
 
 ## Przywracanie konfiguracji

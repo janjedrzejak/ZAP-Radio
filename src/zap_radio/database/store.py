@@ -34,6 +34,12 @@ MIGRATIONS: Final = (
             WHERE automation_enabled = 1""",
     ),
     SCHEDULE_MIGRATION,
+    (
+        """CREATE TABLE audio_output_selection (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            device_id BLOB NOT NULL CHECK (length(device_id) > 0)
+        ) STRICT""",
+    ),
 )
 
 

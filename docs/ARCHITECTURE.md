@@ -22,10 +22,11 @@ flowchart LR
   Cache --> Audio
 ```
 
-The current `main` composes the QML shell, safety service, timetable storage and
-Qt-independent runtime coordinator. The Qt timer drives reconciliation, and the
-coordinator uses ports for time, data and audio. The desktop preview composes
-an unavailable output adapter. The test simulation injects a recording adapter.
+The current `main` composes the QML shell, safety service, timetable storage,
+audio device routing and Qt-independent runtime coordinator. The Qt timer drives
+reconciliation, and the coordinator uses ports for time, data and audio. Its
+output port stays unavailable until gated playback lands. The routing preview
+binds a muted, empty Qt player to an explicitly selected endpoint.
 Keep QML in `ui` and distribution assets in `packaging` and `installer`.
 
 ## Safety and time
@@ -62,13 +63,14 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-Schema v3 stores the singleton safety state, its active session and the local
-timetable. The remaining entities below describe the target model.
+Schema v4 stores the singleton safety state, its active session, the local
+timetable and the optional audio output selection. The remaining entities below
+describe the target model.
 
 | Entity | Relationship and constraints | Index and retention |
 | --- | --- | --- |
 | Safety state | One singleton with STOP, configured automation, recovery latch and active-session ID. STOP and recovery require automation off. | Primary key, retained indefinitely. |
-| Settings and devices | Store typed versioned settings and selected stable output ID; device label is display-only. Enforce calibrated cap and wizard prerequisites. | Unique settings keys and device ID; delete unused aliases on explicit cleanup. |
+| Settings and devices | Store one optional opaque output ID. Use the live device label for display. Calibrated volume and wizard prerequisites are later settings. | Singleton selection row, retained until the operator changes the selection. |
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Link to source revision and settings/format fingerprint. Store metrics, validated cache path, status and failure details. | Unique composite cache key, readiness/LRU indexes. Proposed default cap 2 GiB and eviction of unpinned least-recently-used entries. |
 | Playlists and members | Many-to-many tracks via ordered members. Keep stable positions; deleting a playlist referenced by a slot requires reassignment or disabling the slot. | Unique playlist name and playlist/position; index track reference. |

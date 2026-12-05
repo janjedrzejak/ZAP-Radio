@@ -131,11 +131,11 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M2-01 · Select and monitor a single Windows audio device
 
 - **Business objective** Prevent playback on unintended devices.
-- **Technical scope** Implement Qt Multimedia backend, stable device identifier and monitored output.
+- **Technical scope** Add selection in Sound Settings, persist the exact output ID and monitor it through Qt Multimedia.
 - **Priority** P0
 - **Dependencies** M1-04
-- **Acceptance criteria** Unplug immediately stops; no default audio-device fallback.
-- **Test requirements** Windows device exercise and injectable backend unplug tests.
+- **Acceptance criteria** Missing or changed output mutes, stops and detaches the player before the handler returns. A returning endpoint binds muted. Default-device changes never select another output.
+- **Test requirements** Confirm real Windows enumeration and persistence after restart with mute on. Test simulated unplug, default changes, reconnect, failed persistence and archive compatibility.
 - **Estimated complexity** L
 - **Definition of Done** Commit adapter and record real/simulated evidence separately.
 
