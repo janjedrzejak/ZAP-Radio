@@ -76,11 +76,11 @@ timetable. The remaining entities below describe the target model.
 | Playback sessions and events | Stable slot occurrence or manual session, track reference and measured output transition timestamps. Preserve event snapshot when track is removed. | Index instant and session; proposed history retention 90 days. |
 | Application events | Structured local diagnostics with reason code; scrub media metadata/paths from export. | Index timestamp; proposed 30 days plus rotating text logs with fixed file count and size. |
 
-Migrate forward after taking a validated SQLite online backup. Restore into a
-temporary copy, validate schema and integrity, retain a rescue copy, then replace
-with the application stopped. Keep cache regenerable and restore with automation
-disabled until configuration is approved. A missing, invalid or corrupt database
-must be surfaced. Replacing it is an operator recovery action.
+The configuration worker exports a verified SQLite snapshot. Restore stages and
+validates the archive, preserves a rescue copy, then replaces the database
+after confirmed output shutdown under the instance lock. A restored profile
+starts with automation off and a recovery latch. Keep cache regenerable.
+[Backup and restore protocol](adr/0004-local-persistence.md#configuration-backup-and-restore)
 
 ## Normalization and distribution
 

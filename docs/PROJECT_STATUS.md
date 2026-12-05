@@ -1,15 +1,16 @@
 # Project status
 
-- **Updated** 2026-12-04
+- **Updated** 2026-12-05
 - **Application** 0.1.0-dev
-- **Current stage** M1 in progress. The scheduler and safety preview has been integrated into `develop`.
+- **Current stage** M1 complete on `develop`. M2 audio integration is next.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
 
-M0 was approved and integrated into `develop`. M1-01 through M1-04 were
-approved and integrated into `develop`.
-Configuration backup and restore remain open. M2–M7 are planned.
+M0 and all five M1 issues were approved and integrated into `develop`.
+M1 covers scheduler and safety behavior, including configuration recovery.
+M2–M7 are planned.
+[M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 
 | Issue | Status | Evidence or blocker |
 | --- | --- | --- |
@@ -22,18 +23,20 @@ Configuration backup and restore remain open. M2–M7 are planned.
 | [M1-02](https://github.com/janjedrzejak/ZAP-Radio/issues/7) | Integrated | SQLite v3 timetable and date overrides. [PR #28](https://github.com/janjedrzejak/ZAP-Radio/pull/28) |
 | [M1-03](https://github.com/janjedrzejak/ZAP-Radio/issues/8) | Integrated | Warsaw DST boundaries and fade timing. [PR #29](https://github.com/janjedrzejak/ZAP-Radio/pull/29) |
 | [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
-| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Pending | Configuration backup and safe restore. |
+| [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Integrated | [PR #32](https://github.com/janjedrzejak/ZAP-Radio/pull/32), [recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
 
 ## Repository and publication
 
 - Private repository with verified personal-account administrator access.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
-- `develop` is the integration branch for the M0 foundation, M1-01 through
-  M1-04 and the approved navigation layout correction. `main` is reserved for
+- `develop` is the integration branch for the M0 foundation, all M1 issues
+  and the approved navigation layout correction. `main` is reserved for
   production releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
+- Configuration backup and restore were integrated through PR #32.
+  [Recovery PR and CI](https://github.com/janjedrzejak/ZAP-Radio/pull/32/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -42,7 +45,9 @@ Configuration backup and restore remain open. M2–M7 are planned.
 ## Decisions and known limitations
 
 - The theme switch is at the bottom of the left navigation. A layout comparison
-  confirmed identical STOP coordinates and dimensions at four window sizes.
+  confirmed identical STOP coordinates at the target laptop sizes. At the
+  minimum window width the header reduces its reserve space when STOP would
+  extend beyond the window.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),
   [normalized audio](adr/0003-normalized-audio.md) and [local persistence](adr/0004-local-persistence.md)
   record the adopted decisions. The preview uses a one-folder Windows bundle.
@@ -50,8 +55,13 @@ Configuration backup and restore remain open. M2–M7 are planned.
   original PNG from the school's official download page.
 - The desktop preview reconciles the scheduler using an unavailable audio adapter.
   The M2 adapter must enforce monotonic deadlines on the real device. Playback,
-  schedule editing, normalization, wizard, tray, autostart, installer and
-  configuration backup are later work. Theme changes apply to the current run.
+  schedule editing, normalization, wizard, tray, autostart and installer are
+  later work. Theme changes apply to the current run.
+- Restore runs after confirmed output shutdown under the instance lock and
+  requires manual restart. It accepts standalone v1 through v3 archives,
+  keeps one local rescue copy and latches review. The previous database remains
+  in place on a failed replacement. Power-loss durability across file
+  replacement and recovery while other software writes the profile are unverified.
 - An unconfirmed write inhibits the current process and the next startup latches
   recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
   The service acknowledgement leaves automation off. Operator controls for
@@ -67,10 +77,23 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 74 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 100 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
+- Recovery tests use real SQLite files and cover committed WAL data, competing
+  exports, legacy migrations, failures at the file boundary and preserved STOP
+  after restart. Qt integration exercises STOP during background backup and
+  refuses replacement when simulated output shutdown cannot be confirmed.
+- A Windows preview hung when the picker defaulted to a directory protected by
+  NTFS. Staging now makes one directory creation attempt, reports a denied
+  destination, and lets the operator retry from Documents. The regression test
+  reproduced the repeated directory creation attempts with the previous code.
+- The four recovery buttons use paired surface and text colors from the
+  application theme. A contrast regression test covers both application themes,
+  light and dark system palettes, and normal and pressed states.
+- The M1 recovery preview passed hosted Windows lint, tests, build and packaged
+  startup. [M1-05 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47406459558)
 - Timetable tests cover v2 migration, date-scoped replacement and closure,
   copying weekdays, SQL overlap enforcement and transactional rollback.
 - Hosted Windows CI passed for timetable storage. [M1-02 CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47217277657)
@@ -93,7 +116,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Implement [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) for
-   verified backup and recovery with automation disabled on restore.
+1. Start [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
+   for explicit Windows output selection and monitoring.
 2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

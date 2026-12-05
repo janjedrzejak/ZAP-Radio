@@ -1,12 +1,12 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended in M1-01.
+**Status** Accepted and extended in M1-01 and M1-05.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
-unsupported schema versions and invalid safety state. Use SQLite integrity and
-backup APIs for the planned backup workflow and retain original data if recovery
-fails. Normalized files live outside the database and can be rebuilt locally.
+unsupported schema versions and invalid safety state. The backup workflow uses
+SQLite integrity checks and the online backup API. Normalized files live outside
+the database and can be rebuilt locally.
 
 ## Safety session protocol
 
@@ -53,3 +53,39 @@ limits and overlap constraints during inserts and updates, and the domain valida
 the ordered intervals again when reading all tables in one snapshot. Slot playlist
 IDs are opaque references until the catalog exists. Creating or migrating a
 database starts with an empty timetable and preserves the existing safety state.
+
+## Configuration backup and restore
+
+- Export to a new file in the operator's chosen folder. The worker takes an
+  incremental SQLite snapshot of committed changes, including changes in a live
+  WAL. On persistent contention it returns an error. It stages the copy beside
+  its final destination and publishes it without replacing an existing backup.
+  Staging uses a single exclusive directory creation. A denied NTFS write
+  returns an error to the backup control, which can accept another destination.
+  The application thread remains available for STOP.
+- Accept standalone SQLite archives for schemas v1 through v3. In a private
+  staging directory, compare the SQLite schema with the shipped migrations and
+  check database integrity and foreign keys. Migrate the staged copy and
+  validate the safety and timetable data. The selected archive is read-only.
+  Recovery refuses unresolved journal sidecars and future schema versions.
+- The operator explicitly confirms restore. The shell quits its event loop and
+  verifies that output has stopped before replacing data. All database workers
+  finish first and the profile lock stays held through recovery. Only the staged
+  file receives changes. Both exports and restored files have automation off,
+  require review, and carry no live session ID. Restore preserves a saved STOP
+  in either the current profile or the archive.
+- Publish one rolling rescue copy of the previous profile before replacing the
+  current database with a same-volume file replacement. A failed replacement
+  leaves the original in place. A corrupt original can be preserved byte for
+  byte while the restored profile starts locked for review. If the original is
+  cleanly closed, no app code accesses it between the rescue and replacement.
+  Operators can retain exported copies across upgrades.
+
+Validation covers normal local filesystem behavior and failed file operations
+in tests. Power-loss durability across a filesystem rename and concurrent
+database access by programs outside the profile lock are outside the verified
+recovery contract. The rollback journal format keeps a backup self-contained.
+
+[SQLite Online Backup API](https://www.sqlite.org/backup.html) ·
+[SQLite integrity and foreign-key checks](https://www.sqlite.org/pragma.html#pragma_integrity_check) ·
+[Python file replacement](https://docs.python.org/3.12/library/os.html#os.replace)

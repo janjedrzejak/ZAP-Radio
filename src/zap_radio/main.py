@@ -14,22 +14,28 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
 from zap_radio.core.safety import SafetyService
+from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
 from zap_radio.scheduler.runtime import RuntimeCoordinator, UnavailablePlayback
 from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.controller import ShellController
+from zap_radio.ui.recovery import RecoveryControls
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 
 
-def load_shell(controller: ShellController) -> QQmlApplicationEngine:
+def load_shell(
+    controller: ShellController, recovery: RecoveryControls | None = None
+) -> QQmlApplicationEngine:
     QQuickStyle.setStyle("Basic")
     engine = QQmlApplicationEngine()
     logo_path = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
     logo_url = QUrl.fromLocalFile(str(logo_path)) if logo_path.is_file() else QUrl()
-    engine.setInitialProperties({"controller": controller, "schoolLogo": logo_url})
+    engine.setInitialProperties(
+        {"controller": controller, "recovery": recovery, "schoolLogo": logo_url}
+    )
     engine.load(QUrl.fromLocalFile(str(PACKAGE_DIR / "ui" / "qml" / "Main.qml")))
     return engine
 
@@ -101,7 +107,9 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         audio=UnavailablePlayback(),
     )
     controller = ShellController(safety, runtime)
-    engine = load_shell(controller)
+    recovery = RecoveryControls(ConfigurationRecovery(database))
+    recovery.restoreRequested.connect(app.quit)
+    engine = load_shell(controller, recovery)
     if not engine.rootObjects():
         return 1
     if smoke_test:
@@ -113,8 +121,12 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         exit_code = app.exec()
     finally:
         output_stopped = controller.close_runtime()
+        recovery.finish_backup()
     if exit_code == 0 and output_stopped:
         safety.finish()
+    if exit_code == 0 and recovery.restore_source is not None:
+        engine.rootObjects()[0].setProperty("visible", False)
+        return recovery.finish_restore(output_stopped=output_stopped)
     if smoke_test and (not output_stopped or not safety.snapshot.storage_available):
         return 3
     return exit_code

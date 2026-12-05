@@ -5,8 +5,10 @@ The application interface and [operator guide](docs/USER_GUIDE_PL.md) are in Pol
 
 ## Development preview
 
-Version `0.1.0-dev` opens the desktop shell, initializes local SQLite storage, and
-records the emergency STOP lockout. Audio and scheduling are scheduled for later milestones.
+Version `0.1.0-dev` opens the desktop shell, reconciles the school schedule
+and preserves the emergency STOP lockout. System Settings supports configuration
+backup and restore. Tests use a simulated audio backend. Audio playback is planned
+for M2.
 See [project status](docs/PROJECT_STATUS.md) for verified results and delivery gates.
 
 ## Run on a development workstation
