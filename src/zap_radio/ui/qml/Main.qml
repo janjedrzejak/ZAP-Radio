@@ -13,6 +13,8 @@ ApplicationWindow {
     property date currentTime: new Date()
     readonly property var audioOutput: window.controller.audioOutput
     readonly property var operatorAudio: window.controller.operatorAudio
+    readonly property var library: window.controller.library
+    readonly property Theme appTheme: theme
     readonly property var operatorMode: ({
         "manual": qsTr("Próba ręczna"),
         "calibration": qsTr("Kalibracja")
@@ -45,13 +47,6 @@ ApplicationWindow {
         qsTr("Pulpit"), qsTr("Harmonogram"), qsTr("Biblioteka muzyki"),
         qsTr("Ustawienia dźwięku"), qsTr("Historia emisji"), qsTr("Ustawienia systemu")
     ]
-    readonly property list<string> unavailableMessages: [
-        "", qsTr("Edycja przerw i wyjątków kalendarza pojawi się w kolejnej wersji."),
-        qsTr("Import utworów i tworzenie list odtwarzania są w przygotowaniu."),
-        "",
-        qsTr("Historia będzie dostępna po uruchomieniu emisji."),
-        ""
-    ]
     readonly property var outputStatusText: ({
         "unselected": qsTr("Wybierz urządzenie, które ma obsługiwać ZAP Radio."),
         "ready": qsTr("Wybrane wyjście jest dostępne."),
@@ -67,10 +62,17 @@ ApplicationWindow {
     visible: true
     title: "ZAP Radio"
     color: theme.background
+    palette.window: theme.surface
+    palette.base: theme.surface
+    palette.button: theme.surface
     palette.windowText: theme.ink
     palette.text: theme.ink
     palette.buttonText: theme.ink
+    palette.placeholderText: theme.secondaryInk
+    palette.mid: theme.border
+    palette.dark: theme.secondaryInk
     palette.highlight: theme.primary
+    palette.highlightedText: "white"
 
     Theme { id: theme; dark: themeSwitch.checked }
 
@@ -258,6 +260,7 @@ ApplicationWindow {
                     id: themeSwitch
                     objectName: "themeSwitch"
                     text: qsTr("Ciemny motyw")
+                    checked: true
                     Layout.fillWidth: true
                     Layout.minimumHeight: 36
                 }
@@ -303,6 +306,7 @@ ApplicationWindow {
                         value: !window.controller.storageAvailable ? qsTr("Błąd danych bezpieczeństwa")
                                : window.controller.stopSaved ? qsTr("Blokada awaryjna aktywna")
                                : window.controller.recoveryRequired ? qsTr("Wymagana kontrola po restarcie")
+                               : window.controller.automationAllowed ? qsTr("Automatyzacja włączona")
                                : qsTr("Automatyzacja wyłączona")
                         valueColor: window.controller.stopActive ? theme.danger : theme.ink
                         detail: !window.controller.storageAvailable
@@ -331,13 +335,15 @@ ApplicationWindow {
                             heading: qsTr("Odtwarzanie")
                             value: window.controller.scheduleReason === "output_stop_failed"
                                    ? qsTr("Stan dźwięku nieznany")
+                                   : window.library?.playingTrack ? qsTr("Emisja zaplanowana")
                                    : window.operatorMode[window.operatorAudio?.mode] || qsTr("Cisza")
                             valueColor: window.controller.scheduleReason === "output_stop_failed"
                                         ? theme.danger : theme.ink
                             detail: (window.operatorAudio?.remainingSeconds ?? 0) > 0
                                     ? qsTr("Do końca próby: %1 s").arg(window.operatorAudio.remainingSeconds)
-                                    : window.silenceDetails[window.controller.scheduleReason]
-                                      || qsTr("Emisja muzyki jest w przygotowaniu.")
+                                    : window.library?.playingTrack
+                                      || window.silenceDetails[window.controller.scheduleReason]
+                                      || qsTr("Gotowe utwory: %1").arg(window.library?.readyCount ?? 0)
                         }
                         StatusCard {
                             heading: qsTr("Dane lokalne")
@@ -348,12 +354,25 @@ ApplicationWindow {
                     }
 
                     Label {
-                        visible: window.currentPage > 0 && window.currentPage < 5
-                                 && window.currentPage !== 3
-                        text: window.unavailableMessages[window.currentPage]
+                        visible: window.currentPage === 1
+                        text: qsTr("Edycja przerw i wyjątków kalendarza pojawi się w kolejnej wersji.")
                         color: theme.secondaryInk
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
+                    }
+
+                    MusicLibrary {
+                        visible: window.currentPage === 2 && !!window.library
+                        Layout.fillWidth: true
+                        library: window.library
+                        theme: window.appTheme
+                    }
+
+                    EmissionHistory {
+                        visible: window.currentPage === 4 && !!window.library
+                        Layout.fillWidth: true
+                        library: window.library
+                        theme: window.appTheme
                     }
 
                     ColumnLayout {
@@ -488,6 +507,50 @@ ApplicationWindow {
                                 color: theme.ink
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: window.currentPage === 3 && !!window.library
+                        Layout.fillWidth: true
+                        Label {
+                            text: qsTr("Normalizacja głośności")
+                            color: theme.ink
+                            font.bold: true
+                            font.pixelSize: 18
+                        }
+                        Label {
+                            text: qsTr("Zapisane ustawienia: %1 LUFS, maks. %2 dBTP.")
+                                  .arg(window.library?.targetLufs ?? -18)
+                                  .arg(window.library?.maximumDbtp ?? -2)
+                            color: theme.secondaryInk
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            SpinBox {
+                                id: loudnessTarget
+                                objectName: "loudnessTarget"
+                                from: -30
+                                to: -12
+                                value: window.library?.targetLufs ?? -18
+                                Accessible.name: qsTr("Docelowa głośność w LUFS")
+                            }
+                            SpinBox {
+                                id: truePeakLimit
+                                objectName: "truePeakLimit"
+                                from: -9
+                                to: -1
+                                value: window.library?.maximumDbtp ?? -2
+                                Accessible.name: qsTr("Maksymalny poziom szczytowy w dBTP")
+                            }
+                            ActionButton {
+                                text: qsTr("Zapisz ustawienia normalizacji")
+                                onClicked: window.library.setNormalization(loudnessTarget.value,
+                                                                          truePeakLimit.value)
                             }
                         }
                     }

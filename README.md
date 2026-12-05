@@ -8,8 +8,11 @@ The application interface and [operator guide](docs/USER_GUIDE_PL.md) are in Pol
 Version `0.1.0-dev` opens the desktop shell, reconciles the school schedule
 and preserves the emergency STOP lockout. System Settings supports configuration
 backup and restore. Sound Settings selects and monitors a Windows audio output.
-The playback engine implements gain caps, fades and mute-first STOP. The
-development preview stays silent until validated sources and configured gain are available.
+The playback engine implements gain caps, fades and mute-first STOP. The music
+library imports local MP3/WAV, normalizes them in the background and supports
+playlists and playback history. Scheduled playback requires current verified
+PCM and a commissioned output. The automation onboarding controls are planned
+for M4.
 See [project status](docs/PROJECT_STATUS.md) for verified results and delivery gates.
 
 ## Run on a development workstation
@@ -19,6 +22,7 @@ transitive dependencies for the preview. Commands run from the repository root.
 
 ```powershell
 uv sync --locked --extra dev --extra build
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-ffmpeg.ps1
 uv run --locked python -m zap_radio
 ```
 

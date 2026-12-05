@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v5. In a private
+- Accept standalone SQLite archives for schemas v1 through v8. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -98,6 +98,11 @@ restored profile requires review before output checks can begin.
   byte while the restored profile starts locked for review. If the original is
   cleanly closed, no app code accesses it between the rescue and replacement.
   Operators can retain exported copies across upgrades.
+
+Schema v6 adds the local catalog, v7 adds the normalization settings and
+job metadata, and v8 adds playlists and bounded playback history. A profile
+copy includes those records and local source paths. Rebuildable PCM files are
+outside the snapshot and are revalidated or recreated on the destination.
 
 Validation covers normal local filesystem behavior and failed file operations
 in tests. Power-loss durability across a filesystem rename and concurrent

@@ -7,6 +7,7 @@ from zap_radio.core.safety import SafetyService
 from zap_radio.scheduler.evaluator import PlaybackReason
 from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.ui.audio_output import AudioOutputControls
+from zap_radio.ui.library import LibraryControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 
 
@@ -19,12 +20,14 @@ class ShellController(QObject):
         runtime: RuntimeCoordinator | None = None,
         audio_output: AudioOutputControls | None = None,
         operator_audio: OperatorAudioControls | None = None,
+        library: LibraryControls | None = None,
     ) -> None:
         super().__init__()
         self._safety = safety
         self._runtime = runtime
         self._audio_output = audio_output
         self._operator_audio = operator_audio
+        self._library = library
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -38,6 +41,8 @@ class ShellController(QObject):
             self.stateChanged.emit()
         if self._operator_audio is not None:
             self._operator_audio.refresh()
+        if self._library is not None:
+            self._library.refresh()
         self._timer.start(self._runtime.next_delay_ms())
 
     def close_runtime(self) -> bool:
@@ -56,6 +61,10 @@ class ShellController(QObject):
     def operatorAudio(self) -> OperatorAudioControls | None:
         return self._operator_audio
 
+    @Property(QObject, constant=True)
+    def library(self) -> LibraryControls | None:
+        return self._library
+
     @Property(bool, notify=stateChanged)
     def storageAvailable(self) -> bool:
         return self._safety.snapshot.storage_available
@@ -67,6 +76,10 @@ class ShellController(QObject):
     @Property(bool, notify=stateChanged)
     def stopSaved(self) -> bool:
         return self._safety.snapshot.emergency_stop
+
+    @Property(bool, notify=stateChanged)
+    def automationAllowed(self) -> bool:
+        return self._safety.snapshot.automation_allowed
 
     @Property(bool, notify=stateChanged)
     def recoveryRequired(self) -> bool:
@@ -99,8 +112,15 @@ class ShellController(QObject):
             self._runtime.playback_ended(generation, failed=failed)
             if self._operator_audio is not None:
                 self._operator_audio.refresh()
+            if self._library is not None:
+                self._library.refresh()
             if self._runtime.reason != previous:
                 self.stateChanged.emit()
+
+    @Slot(int)
+    def playback_started(self, generation: int) -> None:
+        if self._library is not None:
+            self._library.playback_started(generation)
 
     @Slot()
     def requestStop(self) -> None:

@@ -7,9 +7,9 @@ awaryjną na komputerze.
 ## Pulpit
 
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
-dźwięku, historii i ustawień systemu. Na dole tego paska znajduje się
-przełącznik **Ciemny motyw**. Pulpit pokazuje dostępność lokalnej bazy i stan
-blokady.
+dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
+w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
+Pulpit pokazuje dostępność lokalnej bazy i stan blokady.
 
 ## STOP awaryjny
 
@@ -49,7 +49,35 @@ wykonaj dla niego kalibrację od początku.
 
 Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy także
 od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
-testowy. Automatyczna emisja muzyki i normalizacja są w przygotowaniu.
+testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
+
+## Biblioteka muzyki i playlisty
+
+1. W **Bibliotece muzyki** wybierz **Importuj pliki** lub **Importuj folder**.
+   Aplikacja sprawdzi pliki MP3 i WAV w tle. Import folderu obejmuje podfoldery.
+2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
+   odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
+   aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
+3. Wpisz nazwę playlisty i wybierz **Utwórz**, a potem wskaż playlistę z listy.
+   Obok utworu wybierz **Do playlisty**. Pod każdym utworem zobaczysz nazwy
+   wszystkich jego playlist. Po wskazaniu skróconej listy kursorem pojawią
+   się pełne nazwy.
+4. W widoku **Wszystkie utwory** możesz wyszukiwać po tytule, wykonawcy
+   i nazwie pliku oraz sortować według tytułu, długości lub wykonawcy.
+   Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
+   **Usuń z biblioteki** usuwa pozycję z katalogu programu bez usuwania
+   pliku muzycznego z dysku.
+5. Wybierz **Kolejność playlisty** i przeciągnij uchwyt obok utworu.
+   Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
+   Zapisana kolejność decyduje o emisji sekwencyjnej.
+6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
+   **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
+   utworu po ostatnio uruchomionym.
+
+W **Ustawieniach dźwięku** możesz zmienić docelową głośność i limit wartości
+szczytowej. Domyślne wartości to −18 LUFS i −2 dBTP. Po zapisaniu ustawień
+utwory przyjmą nowy status i zostaną przeliczone w tle. **Historia emisji**
+pokazuje zdarzenia odtwarzania zaplanowanych playlist.
 
 ## Kopia zapasowa konfiguracji
 

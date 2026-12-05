@@ -16,6 +16,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       QT_QUICK_BACKEND: software
+      ZAP_RADIO_REQUIRE_FFMPEG: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,12 +29,14 @@ jobs:
         run: uv python install 3.12.13 --no-bin
       - name: Install locked dependencies
         run: uv sync --locked --extra dev --extra build
+      - name: Stage pinned FFmpeg and FFprobe
+        run: ./scripts/install-ffmpeg.ps1
       - name: Check Python lint
         run: uv run --locked ruff check .
       - name: Check Python formatting
         run: uv run --locked ruff format --check .
       - name: Check QML lint
-        run: uv run --locked pyside6-qmllint --max-warnings 0 src/zap_radio/ui/qml/Main.qml src/zap_radio/ui/qml/Theme.qml
+        run: uv run --locked pyside6-qmllint --max-warnings 0 (Get-ChildItem src/zap_radio/ui/qml/*.qml).FullName
       - name: Run unit and integration tests
         run: uv run --locked --extra dev pytest
       - name: Build Windows bundle

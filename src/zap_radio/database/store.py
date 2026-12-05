@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Final
 
 from zap_radio.core.safety import SafetySnapshot, SafetyStorageError
+from zap_radio.database.library_schema import CACHE_MIGRATION, CATALOG_MIGRATION, PLAYLIST_MIGRATION
 from zap_radio.database.schedule_schema import SCHEDULE_MIGRATION
 
 
@@ -44,6 +45,9 @@ MIGRATIONS: Final = (
         """ALTER TABLE audio_output_selection ADD COLUMN calibrated_percent INTEGER
             CHECK (calibrated_percent BETWEEN 1 AND 10)""",
     ),
+    CATALOG_MIGRATION,
+    CACHE_MIGRATION,
+    PLAYLIST_MIGRATION,
 )
 
 

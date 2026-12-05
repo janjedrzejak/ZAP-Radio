@@ -19,3 +19,8 @@
 - Save and monitor one explicitly selected audio output. Mute and detach it on loss without falling back to the Windows default.
 - Control one playback generation with a gain cap, monotonic fades and mute-first STOP on a dedicated media thread.
 - Add timed manual and calibration checks with locally generated audio, a per-output gain limit and explicit lockout acknowledgement.
+- Catalog and verify local MP3 and WAV without modifying source files.
+- Measure two-pass FFmpeg renders and their final PCM output using the pinned Windows tools.
+- Run normalization in the background with bounded retries, atomic publication and a size-limited cache.
+- Select validated tracks for sequential or shuffled playlists, preserve an optional resume cursor and record bounded playback history.
+- Default to the dark theme and keep library and audio fields readable in either theme. Display playlist membership and artists, sort the catalog and persist the order of tracks moved by drag or keyboard.
