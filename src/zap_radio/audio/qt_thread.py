@@ -20,6 +20,7 @@ class _AudioWorker(QObject):
     outputsChanged = Signal()
     bindingLost = Signal()
     playbackFinished = Signal(int, bool)
+    playbackStarted = Signal(int)
     targetGainReached = Signal(int)
 
     def __init__(self) -> None:
@@ -38,6 +39,7 @@ class _AudioWorker(QObject):
         self.backend.outputsChanged.connect(self.outputsChanged)
         self.backend.bindingLost.connect(self._route_lost)
         self.backend.playbackStarted.connect(self.engine.started)
+        self.backend.playbackStarted.connect(self.playbackStarted)
         self.backend.playbackEnded.connect(self._media_ended)
 
     @Slot(object)
@@ -95,6 +97,7 @@ class QtAudioThread(QObject):
     outputsChanged = Signal()
     bindingLost = Signal()
     playbackFinished = Signal(int, bool)
+    playbackStarted = Signal(int)
     targetGainReached = Signal(int)
     _execute = Signal(object)
 
@@ -115,6 +118,7 @@ class QtAudioThread(QObject):
         self._worker.outputsChanged.connect(self.outputsChanged)
         self._worker.bindingLost.connect(self.bindingLost)
         self._worker.playbackFinished.connect(self.playbackFinished)
+        self._worker.playbackStarted.connect(self.playbackStarted)
         self._worker.targetGainReached.connect(self.targetGainReached)
         self._thread.start()
         try:
@@ -146,10 +150,17 @@ class QtAudioThread(QObject):
     def start(self, command: PlaybackCommand) -> None:
         try:
             source = self._resolve_source(command.occurrence.slot.playlist_id)
+        except (OSError, RuntimeError, ValueError) as error:
+            self._call(self._worker.engine.close)
+            raise PlaybackBackendError("Could not validate playback source") from error
+        self.start_source(command, source)
+
+    def start_source(self, command: PlaybackCommand, source: Path | None) -> None:
+        try:
             levels = self._read_gain()
         except (OSError, RuntimeError, ValueError) as error:
             self._call(self._worker.engine.close)
-            raise PlaybackBackendError("Could not validate playback source or gain") from error
+            raise PlaybackBackendError("Could not validate playback gain") from error
         self._call(self._worker.engine.start, command, source, levels)
 
     def fade_out(self, command: PlaybackCommand) -> None:

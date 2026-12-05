@@ -67,6 +67,8 @@ class RuntimeCoordinator:
         read_timetable: Callable[[], Timetable | None],
         ready_playlists: Callable[[], Set[str]],
         audio: PlaybackPort,
+        continue_track: Callable[[int, bool], bool] = lambda _generation, _failed: False,
+        current_track_valid: Callable[[], bool] = lambda: True,
     ) -> None:
         self._clock = clock
         self._monotonic = monotonic
@@ -75,6 +77,8 @@ class RuntimeCoordinator:
         self._read_timetable = read_timetable
         self._ready_playlists = ready_playlists
         self._audio = audio
+        self._continue_track = continue_track
+        self._current_track_valid = current_track_valid
         self._last_sample: ClockSample | None = None
         self._next_deadline: float | None = None
         self._last_occurrence: tuple[date, int] | None = None
@@ -170,10 +174,17 @@ class RuntimeCoordinator:
 
     def playback_ended(self, generation: int, *, failed: bool = False) -> None:
         if self._active is not None and self._active.generation == generation:
+            command = self._active
             reason = PlaybackReason.OUTPUT_UNAVAILABLE if failed else PlaybackReason.OUTPUT_ENDED
             if self._emergency:
                 reason = PlaybackReason.STOP
-            self._silence(reason)
+            continuation = (
+                isinstance(command, PlaybackCommand)
+                and not (self._closed or self._emergency or self._stop_required or self._fading)
+                and self._continue_track(generation, failed)
+            )
+            if self._silence(reason) is reason and continuation:
+                self.tick(continuing=command.occurrence)
 
     def shutdown(self) -> bool:
         self._closed = True
@@ -202,7 +213,7 @@ class RuntimeCoordinator:
                 return PlaybackReason.CLOCK_DISCONTINUITY
         return sample
 
-    def tick(self) -> PlaybackReason:
+    def tick(self, *, continuing: Occurrence | None = None) -> PlaybackReason:
         if self._closed:
             return self._silence(PlaybackReason.SHUTDOWN)
         if self._emergency:
@@ -257,6 +268,9 @@ class RuntimeCoordinator:
                 self._next_deadline = sample.deadline(decision.recheck_at)
             return reason
 
+        if self._active is not None and not self._current_track_valid():
+            return self._silence(PlaybackReason.PLAYLIST_UNAVAILABLE)
+
         replacing = self._active is not None and self._active.occurrence != occurrence
         if (
             replacing
@@ -264,7 +278,14 @@ class RuntimeCoordinator:
         ):
             return self.reason
         if self._active is None:
-            if self._last_occurrence is not None and occurrence.identity <= self._last_occurrence:
+            can_continue = (
+                occurrence == continuing and decision.reason is PlaybackReason.SCHEDULED_PLAYBACK
+            )
+            if (
+                self._last_occurrence is not None
+                and occurrence.identity <= self._last_occurrence
+                and not can_continue
+            ):
                 return self._silence(PlaybackReason.OCCURRENCE_RETIRED)
             self._generation += 1
             command = PlaybackCommand(

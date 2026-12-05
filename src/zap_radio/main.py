@@ -1,5 +1,6 @@
 """Windows desktop entry point and application composition."""
 
+import os
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,16 +15,20 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
 from zap_radio.audio.qt_thread import QtAudioThread
+from zap_radio.audio.tools import MediaToolError, MediaTools, tool_directory
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import Database
+from zap_radio.library.playlists import PlaylistPlayback
+from zap_radio.library.service import LibraryService
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
 from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.controller import ShellController
+from zap_radio.ui.library import LibraryControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
 
@@ -105,6 +110,12 @@ def _run_shell(
         resolve_source=lambda _playlist_id: None, read_gain=lambda: operator_audio.scheduled_gain()
     )
     audio_output = AudioOutputControls(audio_backend, audio_store)
+    library = LibraryService(database, tool_directory())
+
+    def output_ready() -> bool:
+        return audio_output.ready_identifier() is not None and operator_audio.calibratedPercent > 0
+
+    music = PlaylistPlayback(library, audio_backend, output_ready)
 
     def read_timetable() -> Timetable | None:
         try:
@@ -119,8 +130,10 @@ def _run_shell(
         evaluator=ScheduleEvaluator(clock),
         read_safety=lambda: safety.snapshot,
         read_timetable=read_timetable,
-        ready_playlists=frozenset,
-        audio=audio_backend,
+        ready_playlists=lambda: library.ready_playlists if output_ready() else frozenset(),
+        audio=music,
+        continue_track=music.ended,
+        current_track_valid=music.current_track_valid,
     )
     operator_audio = OperatorAudioControls(
         runtime,
@@ -130,7 +143,9 @@ def _run_shell(
         lambda: safety.snapshot.inhibited,
         tone_path,
     )
-    controller = ShellController(safety, runtime, audio_output, operator_audio)
+    library_controls = LibraryControls(library, music)
+    controller = ShellController(safety, runtime, audio_output, operator_audio, library_controls)
+    audio_backend.playbackStarted.connect(controller.playback_started)
     audio_backend.playbackFinished.connect(controller.playback_finished)
     audio_backend.targetGainReached.connect(operator_audio.target_reached)
     recovery = RecoveryControls(ConfigurationRecovery(database))
@@ -141,11 +156,18 @@ def _run_shell(
         audio_backend.close()
         return 1
     if smoke_test:
-        if not controller.storageAvailable or not audio_backend.is_available():
+        if (
+            not controller.storageAvailable
+            or not audio_backend.is_available()
+            or not _verify_smoke_tools()
+        ):
             audio_output.close()
             audio_backend.close()
             return 3
         QTimer.singleShot(0, app.quit)
+    library_running = not smoke_test and controller.storageAvailable
+    if library_running:
+        library.start()
     controller.refresh_runtime()
     try:
         exit_code = app.exec()
@@ -155,6 +177,8 @@ def _run_shell(
             audio_output.close()
         finally:
             output_stopped = audio_backend.close() and output_stopped
+            if library_running:
+                library.close()
             recovery.finish_backup()
     if exit_code == 0 and output_stopped:
         safety.finish()
@@ -164,3 +188,15 @@ def _run_shell(
     if smoke_test and (not output_stopped or not safety.snapshot.storage_available):
         return 3
     return exit_code
+
+
+def _verify_smoke_tools() -> bool:
+    if not getattr(sys, "frozen", False) and os.environ.get("ZAP_RADIO_REQUIRE_FFMPEG") != "1":
+        return True
+    tools = MediaTools(tool_directory())
+    try:
+        for name in ("ffmpeg", "ffprobe"):
+            tools.run(name, ["-version"], timeout=5)
+    except MediaToolError:
+        return False
+    return True

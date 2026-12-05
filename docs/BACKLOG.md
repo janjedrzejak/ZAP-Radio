@@ -166,6 +166,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M3-01 · Import and verify source files in the background
 
+- **Status** Implemented for review on `feature/m3-music-library`.
 - **Business objective** Make local MP3/WAV usable without changing source files.
 - **Technical scope** File/folder import, fingerprints, metadata, corruption and missing-file status.
 - **Priority** P0
@@ -177,6 +178,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M3-02 · Normalize audio with FFmpeg and validate final peaks
 
+- **Status** Implemented for review. Pinned Windows tools and synthetic-corpus results are documented in [ADR 0003](adr/0003-normalized-audio.md).
 - **Business objective** Make tracks play at consistent perceived loudness.
 - **Technical scope** Pin audited FFmpeg/FFprobe and implement measured two-pass loudnorm with final measurement.
 - **Priority** P0
@@ -188,6 +190,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M3-03 · Bound normalization jobs and reproducible cache
 
+- **Status** Implemented for review. Capacity, interrupted jobs, retries and stale results are exercised in cache integration tests.
 - **Business objective** Maintain predictable disk use and recover jobs.
 - **Technical scope** Bounded retries, cache keys, atomic publish, cleanup and LRU with active pins.
 - **Priority** P0
@@ -199,6 +202,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M3-04 · Play validated playlists and record history
 
+- **Status** Implemented for review. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.
 - **Business objective** Provide reliable music playback and accountability.
 - **Technical scope** Multiple playlists, sequence/shuffle, skips, optional cursor resume and bounded events.
 - **Priority** P0
