@@ -1,0 +1,161 @@
+"""Own Qt Multimedia and playback deadlines in a dedicated event loop."""
+
+from collections.abc import Callable
+from concurrent.futures import Future
+from functools import partial
+from pathlib import Path
+from time import monotonic
+
+from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
+
+from zap_radio.audio.playback import GainSettings, PlaybackEngine
+from zap_radio.audio.qt_backend import QtAudioBackend
+from zap_radio.audio.routing import OutputDevice
+from zap_radio.scheduler.runtime import PlaybackBackendError, PlaybackCommand
+
+MEDIA_TICK_MS = 20
+
+
+class _AudioWorker(QObject):
+    outputsChanged = Signal()
+    bindingLost = Signal()
+    playbackFinished = Signal(int, bool)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.timer = QTimer(self)
+        self.timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self.timer.setInterval(MEDIA_TICK_MS)
+        self.timer.timeout.connect(self.tick)
+
+    def initialize(self, clock: Callable[[], float]) -> None:
+        self.backend = QtAudioBackend()
+        self.backend.setParent(self)
+        self.engine = PlaybackEngine(self.backend, clock, self.playbackFinished.emit)
+        self.backend.outputsChanged.connect(self.outputsChanged)
+        self.backend.bindingLost.connect(self._route_lost)
+        self.backend.playbackStarted.connect(self.engine.started)
+        self.backend.playbackEnded.connect(self._media_ended)
+
+    @Slot(object)
+    def execute(self, payload: tuple[Callable[[], object], Future[object]]) -> None:
+        action, result = payload
+        try:
+            result.set_result(action())
+        except Exception as error:
+            result.set_exception(error)
+        finally:
+            if hasattr(self, "engine"):
+                self._update_timer()
+
+    @Slot()
+    def tick(self) -> None:
+        self.engine.tick()
+        self._update_timer()
+
+    @Slot()
+    def _route_lost(self) -> None:
+        self.engine.route_lost()
+        self._update_timer()
+        self.bindingLost.emit()
+
+    @Slot(int, bool)
+    def _media_ended(self, generation: int, failed: bool) -> None:
+        self.engine.ended(generation, failed)
+        self._update_timer()
+
+    def _update_timer(self) -> None:
+        if self.engine.needs_service:
+            if not self.timer.isActive():
+                self.timer.start()
+        else:
+            self.timer.stop()
+
+    def detach(self) -> None:
+        self.engine.route_lost()
+        self.backend.silence_and_detach()
+
+    def shutdown(self) -> None:
+        try:
+            self.engine.close()
+        finally:
+            self.backend.silence_and_detach()
+
+
+class QtAudioThread(QObject):
+    """Synchronous routing and STOP calls with asynchronous media notifications."""
+
+    outputsChanged = Signal()
+    bindingLost = Signal()
+    playbackFinished = Signal(int, bool)
+    _execute = Signal(object)
+
+    def __init__(
+        self,
+        resolve_source: Callable[[str], Path | None],
+        read_gain: Callable[[], GainSettings],
+        clock: Callable[[], float] = monotonic,
+    ) -> None:
+        super().__init__()
+        self._resolve_source = resolve_source
+        self._read_gain = read_gain
+        self._thread = QThread(self)
+        self._worker = _AudioWorker()
+        self._worker.moveToThread(self._thread)
+        self._thread.finished.connect(self._worker.deleteLater)
+        self._execute.connect(self._worker.execute, Qt.ConnectionType.BlockingQueuedConnection)
+        self._worker.outputsChanged.connect(self.outputsChanged)
+        self._worker.bindingLost.connect(self.bindingLost)
+        self._worker.playbackFinished.connect(self.playbackFinished)
+        self._thread.start()
+        try:
+            self._call(self._worker.initialize, clock)
+        except Exception:
+            self._thread.quit()
+            self._thread.wait()
+            raise
+
+    def _call[T](self, action: Callable[..., T], *args: object) -> T:
+        if not self._thread.isRunning():
+            raise PlaybackBackendError("The audio event loop is not running")
+        result: Future[T] = Future()
+        self._execute.emit((partial(action, *args), result))
+        return result.result()
+
+    def outputs(self) -> tuple[OutputDevice, ...]:
+        return self._call(self._worker.backend.outputs)
+
+    def bind_muted(self, identifier: bytes) -> None:
+        self._call(self._worker.backend.bind_muted, identifier)
+
+    def silence_and_detach(self) -> None:
+        self._call(self._worker.detach)
+
+    def is_available(self) -> bool:
+        return self._call(self._worker.backend.is_available)
+
+    def start(self, command: PlaybackCommand) -> None:
+        try:
+            source = self._resolve_source(command.occurrence.slot.playlist_id)
+            levels = self._read_gain()
+        except (OSError, RuntimeError, ValueError) as error:
+            self._call(self._worker.engine.close)
+            raise PlaybackBackendError("Could not validate playback source or gain") from error
+        self._call(self._worker.engine.start, command, source, levels)
+
+    def fade_out(self, command: PlaybackCommand) -> None:
+        self._call(self._worker.engine.fade_out, command)
+
+    def stop(self, generation: int) -> None:
+        self._call(self._worker.engine.stop, generation)
+
+    def close(self) -> bool:
+        if self._thread.isRunning():
+            try:
+                self._call(self._worker.shutdown)
+            except PlaybackBackendError:
+                return False
+            finally:
+                self._thread.quit()
+                self._thread.wait()
+        return True

@@ -13,14 +13,15 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
-from zap_radio.audio.qt_backend import QtAudioBackend
+from zap_radio.audio.playback import GainSettings
+from zap_radio.audio.qt_thread import QtAudioThread
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
-from zap_radio.scheduler.runtime import RuntimeCoordinator, UnavailablePlayback
+from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.controller import ShellController
@@ -92,7 +93,7 @@ def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False
 def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
     safety = SafetyService(database)
     store = ScheduleStore(database)
-    audio_backend = QtAudioBackend()
+    audio_backend = QtAudioThread(resolve_source=lambda _playlist_id: None, read_gain=GainSettings)
     audio_output = AudioOutputControls(audio_backend, AudioOutputStore(database))
 
     def read_timetable() -> Timetable | None:
@@ -109,18 +110,21 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         read_safety=lambda: safety.snapshot,
         read_timetable=read_timetable,
         ready_playlists=frozenset,
-        audio=UnavailablePlayback(),
+        audio=audio_backend,
     )
     controller = ShellController(safety, runtime, audio_output)
+    audio_backend.playbackFinished.connect(controller.playback_finished)
     recovery = RecoveryControls(ConfigurationRecovery(database))
     recovery.restoreRequested.connect(app.quit)
     engine = load_shell(controller, recovery)
     if not engine.rootObjects():
         audio_output.close()
+        audio_backend.close()
         return 1
     if smoke_test:
         if not controller.storageAvailable or not audio_backend.is_available():
             audio_output.close()
+            audio_backend.close()
             return 3
         QTimer.singleShot(0, app.quit)
     controller.refresh_runtime()
@@ -128,8 +132,11 @@ def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False
         exit_code = app.exec()
     finally:
         output_stopped = controller.close_runtime()
-        audio_output.close()
-        recovery.finish_backup()
+        try:
+            audio_output.close()
+        finally:
+            output_stopped = audio_backend.close() and output_stopped
+            recovery.finish_backup()
     if exit_code == 0 and output_stopped:
         safety.finish()
     if exit_code == 0 and recovery.restore_source is not None:

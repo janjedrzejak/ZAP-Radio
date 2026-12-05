@@ -1,6 +1,6 @@
 # ADR 0001 · Desktop stack and packaging
 
-**Status** Accepted for M0 and extended in M2-01. Distribution validation is due before M5.
+**Status** Accepted for M0 and extended in M2-01 and M2-02. Distribution validation is due before M5.
 
 Python 3.12, PySide6 and Qt Quick provide the desktop shell. Qt Multimedia
 provides Windows output enumeration and selection. SQLite and scheduling rules live
@@ -32,8 +32,15 @@ the output to one `QMediaPlayer` after muting it and setting gain to zero.
 An output loss or unexpected route change mutes, stops, detaches and clears
 the source immediately in the Qt notification handler. A returning selected
 endpoint can be bound again with an empty source and a muted output. The
-preview has no playback authorization path into this player. The next audio
-issue adds gain, deadline and generation controls.
+controller obtains the local file from an injected source resolver. In the
+preview this resolver has an empty catalog.
+
+The device monitor, output and player live on a dedicated Qt event loop.
+The driver retires and detaches the previous player before assigning one to
+a new generation. Notifications from the old player carry its retired ID.
+Every stop sets mute first. Gain then goes to zero and the driver stops the
+player and clears its source. STOP waits for the audio-thread operation before
+the caller persists the lockout.
 
 The Windows packaging smoke checks Qt Multimedia initialization as well as
 application startup. The full Qt Multimedia distribution review remains a
@@ -41,4 +48,5 @@ packaging gate.
 
 [Qt device notifications](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaDevices.html) ·
 [Qt device identifier](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QAudioDevice.html) ·
-[Qt player output attachment](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaPlayer.html)
+[Qt player output attachment](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaPlayer.html) ·
+[Qt worker-object threading](https://doc.qt.io/qtforpython-6/PySide6/QtCore/QThread.html)
