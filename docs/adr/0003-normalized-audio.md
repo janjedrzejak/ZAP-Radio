@@ -1,14 +1,62 @@
 # ADR 0003 · Offline normalization and validated cache
 
-**Status** Accepted approach. Executable versions, tolerances in the source test
-corpus and candidate format are validated in M3.
+**Status** Implemented in M3. Acoustic calibration and distribution approval
+are separate gates.
 
 Normalize into a separate cache using FFmpeg two-pass loudnorm and validate the
 delivered file with a third measurement. Prefer linear processing, allow only
 validated artifacts and never fall back to source playback. Initial settings
 are −18 LUFS, ±1 LU and maximum −2 dBTP. Actual PA calibration is separate.
-Key cache entries by a source fingerprint and settings/pipeline fingerprint.
-Bound capacity, pin active entries, publish atomically and retain rejection reasons.
-Use one Qt playback stream and the calibrated gain cap.
+## Pipeline
+
+The worker reads only local MP3 and WAV. It records SHA-256, file size and
+timestamps, probes metadata and performs an error-intolerant full decode.
+Source files stay read-only. Source limits are 1 GiB and 30 minutes per track.
+The worker rechecks the fingerprint after rendering.
+
+Both passes start from stereo 48 kHz audio. The second pass requests linear
+gain where possible and permits loudnorm's dynamic mode when the peak budget
+requires it. It writes stereo 48 kHz signed 16-bit PCM with metadata stripped.
+The nominal processing peak is 0.2 dB below the configured maximum. An
+independent measurement of the actual delivered PCM must remain within
+1 LU and meet the maximum true peak. The worker rejects unmeasurable,
+truncated and out-of-tolerance renders. Targets may be set to −30 through
+−12 LUFS and maximum true peak to −9 through −1 dBTP.
+
+## Cache and playback
+
+The cache key combines SHA-256, normalization settings, the tool build and
+the PCM pipeline version. SQLite v7 stores the pending, working, ready and
+failed states and validated metering. Background jobs retry transient
+failures up to three attempts and recover interrupted attempts on startup.
+An operator can recheck failures. A staged file is flushed and renamed in the
+same directory. Publication uses a conditional transaction against the
+source revision and active settings. Orphan and partial files are removed
+on maintenance. The 2 GiB allocation reserves render space up front and
+evicts the least recently used unpinned ready entries. Evicted tracks can be
+rebuilt through the explicit retry action.
+
+At playback start the cache checks the source and artifact stamps again and
+pins the artifact until mute and stop complete. Current playback authorization
+also checks those stamps. Track transitions renew the schedule decision for
+the same break and allocate a new generation only after confirmed shutdown
+of the previous one. No transition starts in the fade-out interval. The
+playback port uses the commissioned output and gain cap from M2. SQLite v8
+stores playlist membership, an optional next-track resume cursor and up to
+5,000 playback events for 90 days.
+
+## Tool provenance
+
+- Provider build `n8.1.4-3-gdda796fddf-20261205`, Windows x64, LGPL shared.
+  [Upstream archive](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-05-12-43/ffmpeg-n8.1.4-3-gdda796fddf-win64-lgpl-shared-8.1.zip)
+- Verified archive SHA-256
+  `c23b5bc8b4da3f48779d358ea01f670d42ab00e13905cc439209c57b62017618`.
+  The staging script rejects different bytes. The preview bundles the
+  original FFmpeg executables, DLLs and upstream license file in their own
+  directory. Runtime invokes the binaries as local child processes.
+- Production redistribution requires the exact corresponding source,
+  upstream build inputs and notices for the selected binary artifacts and
+  the independently bundled Qt libraries. M5/M7 own that evidence. The
+  CI bundle is a build validation artifact. [FFmpeg license guidance](https://ffmpeg.org/legal.html)
 
 [FFmpeg loudnorm documentation](https://ffmpeg.org/ffmpeg-filters.html#loudnorm)
