@@ -99,6 +99,13 @@ class QtAudioBackend(QObject):
             raise PlaybackBackendError("No selected audio output is bound")
         return output
 
+    def require_output(self, identifier: bytes) -> None:
+        if self._identifier != identifier:
+            raise PlaybackBackendError("The authorized audio output is no longer bound")
+        self._bound_output()
+        if identifier not in self._devices():
+            raise PlaybackBackendError("The authorized audio output disappeared")
+
     def start_muted(self, generation: int, source: Path) -> None:
         output = self._bound_output()
         if self._identifier not in self._devices():

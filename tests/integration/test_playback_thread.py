@@ -5,7 +5,7 @@ from time import monotonic
 from PySide6.QtCore import QObject, Signal
 
 from zap_radio.audio import qt_thread
-from zap_radio.audio.playback import GainSettings
+from zap_radio.audio.playback import GainSettings, PlaybackGrant
 from zap_radio.audio.qt_thread import QtAudioThread
 from zap_radio.scheduler.evaluator import Occurrence
 from zap_radio.scheduler.runtime import PlaybackCommand
@@ -36,6 +36,9 @@ class RecordedTransport(QObject):
 
     def silence_and_detach(self):
         self.trace.append(("detach", get_ident()))
+
+    def require_output(self, identifier):
+        assert identifier == b"selected"
 
 
 def command(generation, cutoff):
@@ -90,5 +93,23 @@ def test_explicit_stop_waits_for_the_media_thread_and_rejects_late_callback(
         audio._call(backend.playbackStarted.emit, 1)
         audio._call(backend.playbackEnded.emit, 1, False)
         assert backend.trace == trace
+    finally:
+        assert audio.close()
+
+
+def test_operator_grant_cuts_output_with_gui_loop_blocked(qapp, tmp_path, monkeypatch):
+    source = tmp_path / "test.wav"
+    source.touch()
+    monkeypatch.setattr(qt_thread, "QtAudioBackend", RecordedTransport)
+    audio = QtAudioThread(lambda playlist: None, GainSettings)
+    backend = audio._worker.backend
+    try:
+        deadline = monotonic() + 0.6
+        grant = PlaybackGrant(1, deadline, source, GainSettings(0.9, 0.06, 0.0), 0.15)
+        audio.start_operator(b"selected", grant)
+        assert backend.stopped.wait(1.5)
+        gains = [value for action, value in backend.trace if action == "gain"]
+        assert len(gains) >= 2 and max(gains) == 0.06 and gains[-1] < gains[0]
+        assert next(value for action, value in backend.trace if action == "stop") < deadline
     finally:
         assert audio.close()

@@ -21,8 +21,10 @@ Jeśli pulpit pokazuje **Błąd danych bezpieczeństwa**, aplikacja pozostaje
 wyciszona, a zapis blokady nie jest potwierdzony. Komunikat **Wymagana kontrola
 po restarcie** pojawia się po przywróceniu kopii lub nieoczekiwanym zamknięciu
 programu.
-W obu przypadkach przekaż informację osobie odpowiedzialnej za konfigurację.
-Emisja oraz włączanie automatyzacji są w przygotowaniu.
+Po zapisanym STOP lub przywróceniu kopii sprawdź ustawienia i wybierz
+**Zwolnij blokadę**, jeśli można bezpiecznie wznowić próby dźwięku.
+Automatyzacja pozostanie wyłączona. Błąd danych bezpieczeństwa zgłoś
+osobie odpowiedzialnej za konfigurację.
 
 ## Wybór wyjścia dźwięku
 
@@ -32,8 +34,22 @@ Komunikat **Wybrane wyjście jest dostępne** potwierdza rozpoznanie urządzenia
 
 Po odłączeniu aplikacja pokazuje niedostępność wybranego wyjścia. Możesz
 podłączyć je ponownie albo wskazać inne z listy. Zmiana domyślnego wyjścia
-w Windows nie zmienia zapisanego wyboru. W tej wersji wyjście jest wyciszone,
-a odtwarzanie i pomiar głośności są w przygotowaniu.
+w Windows nie zmienia zapisanego wyboru. Po wybraniu innego urządzenia
+wykonaj dla niego kalibrację od początku.
+
+## Kalibracja głośności i próba ręczna
+
+1. W **Ustawieniach dźwięku** wybierz wyjście i ustaw niski **Poziom próbny**.
+2. Wybierz **Odtwórz sygnał (5 s)**. Aplikacja pokaże odliczanie. Możesz
+   w każdej chwili kliknąć **Zakończ próbę** lub **STOP awaryjny**.
+3. Gdy próba się zakończy i poziom jest odpowiedni, wybierz **Zapisz limit**.
+   Jeśli chcesz zmienić poziom, odtwórz sygnał ponownie przed zapisem.
+4. Wybierz **Próba ręczna (10 s)**, aby ponownie sprawdzić to samo wyjście
+   przy zapisanym limicie.
+
+Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy także
+od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
+testowy. Automatyczna emisja muzyki i normalizacja są w przygotowaniu.
 
 ## Kopia zapasowa konfiguracji
 
@@ -45,7 +61,7 @@ Selektor domyślnie otwiera folder **Dokumenty**, jeśli jest dostępny. Gdy
 pojawi się komunikat **Nie można zapisać kopii w wybranym folderze**, wybierz
 **Utwórz kopię** ponownie i wskaż folder, w którym możesz zapisywać pliki.
 
-Kopia obejmuje zapisany harmonogram, wyjątki kalendarza, wybór wyjścia i stan blokady. Pliki
+Kopia obejmuje harmonogram, wyjątki kalendarza, wybór wyjścia, jego zapisany limit i stan blokady. Pliki
 muzyczne przechowuj osobno. STOP działa także podczas tworzenia kopii.
 
 ## Przywracanie konfiguracji

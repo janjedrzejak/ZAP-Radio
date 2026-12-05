@@ -8,7 +8,7 @@ from time import monotonic
 
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 
-from zap_radio.audio.playback import GainSettings, PlaybackEngine
+from zap_radio.audio.playback import GainSettings, PlaybackEngine, PlaybackGrant
 from zap_radio.audio.qt_backend import QtAudioBackend
 from zap_radio.audio.routing import OutputDevice
 from zap_radio.scheduler.runtime import PlaybackBackendError, PlaybackCommand
@@ -20,6 +20,7 @@ class _AudioWorker(QObject):
     outputsChanged = Signal()
     bindingLost = Signal()
     playbackFinished = Signal(int, bool)
+    targetGainReached = Signal(int)
 
     def __init__(self) -> None:
         super().__init__()
@@ -31,7 +32,9 @@ class _AudioWorker(QObject):
     def initialize(self, clock: Callable[[], float]) -> None:
         self.backend = QtAudioBackend()
         self.backend.setParent(self)
-        self.engine = PlaybackEngine(self.backend, clock, self.playbackFinished.emit)
+        self.engine = PlaybackEngine(
+            self.backend, clock, self.playbackFinished.emit, self.targetGainReached.emit
+        )
         self.backend.outputsChanged.connect(self.outputsChanged)
         self.backend.bindingLost.connect(self._route_lost)
         self.backend.playbackStarted.connect(self.engine.started)
@@ -75,6 +78,10 @@ class _AudioWorker(QObject):
         self.engine.route_lost()
         self.backend.silence_and_detach()
 
+    def start_operator(self, identifier: bytes, grant: PlaybackGrant) -> None:
+        self.backend.require_output(identifier)
+        self.engine.start_grant(grant)
+
     def shutdown(self) -> None:
         try:
             self.engine.close()
@@ -88,6 +95,7 @@ class QtAudioThread(QObject):
     outputsChanged = Signal()
     bindingLost = Signal()
     playbackFinished = Signal(int, bool)
+    targetGainReached = Signal(int)
     _execute = Signal(object)
 
     def __init__(
@@ -107,6 +115,7 @@ class QtAudioThread(QObject):
         self._worker.outputsChanged.connect(self.outputsChanged)
         self._worker.bindingLost.connect(self.bindingLost)
         self._worker.playbackFinished.connect(self.playbackFinished)
+        self._worker.targetGainReached.connect(self.targetGainReached)
         self._thread.start()
         try:
             self._call(self._worker.initialize, clock)
@@ -145,6 +154,9 @@ class QtAudioThread(QObject):
 
     def fade_out(self, command: PlaybackCommand) -> None:
         self._call(self._worker.engine.fade_out, command)
+
+    def start_operator(self, identifier: bytes, grant: PlaybackGrant) -> None:
+        self._call(self._worker.start_operator, identifier, grant)
 
     def stop(self, generation: int) -> None:
         self._call(self._worker.engine.stop, generation)

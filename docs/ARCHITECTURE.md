@@ -65,14 +65,14 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-Schema v4 stores the singleton safety state, its active session, the local
-timetable and the optional audio output selection. The remaining entities below
-describe the target model.
+Schema v5 stores the singleton safety state, its active session, the local
+timetable and the optional audio output selection and calibration limit. The
+remaining entities below describe the target model.
 
 | Entity | Relationship and constraints | Index and retention |
 | --- | --- | --- |
 | Safety state | One singleton with STOP, configured automation, recovery latch and active-session ID. STOP and recovery require automation off. | Primary key, retained indefinitely. |
-| Settings and devices | Store one optional opaque output ID. Use the live device label for display. Calibrated volume and wizard prerequisites are later settings. | Singleton selection row, retained until the operator changes the selection. |
+| Settings and devices | Store one optional opaque output ID and its nullable calibrated gain cap. Use the live device label for display. Wizard prerequisites are later settings. | Singleton selection row. Changing the ID clears the cap. |
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Link to source revision and settings/format fingerprint. Store metrics, validated cache path, status and failure details. | Unique composite cache key, readiness/LRU indexes. Proposed default cap 2 GiB and eviction of unpinned least-recently-used entries. |
 | Playlists and members | Many-to-many tracks via ordered members. Keep stable positions; deleting a playlist referenced by a slot requires reassignment or disabling the slot. | Unique playlist name and playlist/position; index track reference. |

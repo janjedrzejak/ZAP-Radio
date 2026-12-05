@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended in M1-01, M1-05 and M2-01.
+**Status** Accepted and extended in M1-01, M1-05, M2-01 and M2-03.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -30,8 +30,9 @@ run in a single immediate SQLite transaction at startup.
    exit. Runtime updates require the current session ID, so a stale process cannot
    modify a later session's safety state.
 4. An explicit acknowledgement can clear saved STOP and recovery. The same
-   transaction keeps automation disabled. An operator UI and a separate validated
-   automation enable action belong to later tasks. Configuration restore must
+   transaction keeps automation disabled. The operator can acknowledge from the
+   shell after output shutdown is confirmed. A separate validated automation
+   enable action belongs to a later task. Configuration restore must
    preserve existing STOP or latch recovery, and write automation disabled before
    making the restored database available to the application.
 
@@ -64,6 +65,13 @@ for an endpoint absent on the current machine. Such a selection remains
 unavailable until the matching endpoint returns or the operator chooses a
 different one.
 
+Schema v5 adds a nullable `calibrated_percent` to that row. The schema limits
+it to integer percentages from 1 to 10. A v4 selection migrates with a null
+limit and requires calibration. Saving a different output clears the limit in
+the same write. Saving a calibrated value requires the same selected ID in
+the database. The archive retains the value with its output ID and the
+restored profile requires review before output checks can begin.
+
 ## Configuration backup and restore
 
 - Export to a new file in the operator's chosen folder. The worker takes an
@@ -73,7 +81,7 @@ different one.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v4. In a private
+- Accept standalone SQLite archives for schemas v1 through v5. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.

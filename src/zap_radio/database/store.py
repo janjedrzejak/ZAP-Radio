@@ -40,6 +40,10 @@ MIGRATIONS: Final = (
             device_id BLOB NOT NULL CHECK (length(device_id) > 0)
         ) STRICT""",
     ),
+    (
+        """ALTER TABLE audio_output_selection ADD COLUMN calibrated_percent INTEGER
+            CHECK (calibrated_percent BETWEEN 1 AND 10)""",
+    ),
 )
 
 

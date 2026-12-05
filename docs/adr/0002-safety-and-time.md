@@ -63,7 +63,8 @@ targets mute 50 ms before the deadline to allow for normal timer and command
 latency. Fade-in begins when the player reports that the current generation is
 playing. Fade-out uses the slot boundary and never increases gain once it
 begins. The cap and requested gain are fixed for the generation. The preview
-uses an empty catalog and uncommissioned gain.
+uses an empty catalog for scheduled playback. Its gain is zero until a limit
+has been saved for the selected output.
 
 Qt timers can run late under system load or suspension. Driver buffering and
 audible cutoff timing require hardware acceptance. A local Windows test with
@@ -71,3 +72,23 @@ a silent WAV measured Qt output state and clock timing during STOP and deadline
 expiry. It exercised the media loop while the GUI event loop was idle.
 
 [Qt timer accuracy](https://doc.qt.io/qtforpython-6/PySide6/QtCore/QTimer.html)
+
+## Operator audio checks
+
+The operator can request a five-second calibration or a ten-second manual
+check when no generation is active, the selected output is ready, and safety
+permits it. Both use a locally generated, amplitude-limited PCM test signal
+and the same generation counter, fade-in, fade-out and independent audio
+cutoff as scheduled playback. A calibration audition uses the selected value
+between 1% and 10% of linear Qt gain. The operator can save it only after
+the current generation has reached that gain and stopped successfully with
+the same output selected. A manual check requires the saved limit and uses
+it as its gain cap. These percentages are provisional software settings.
+
+An operator check can run with automation disabled. An active check and
+scheduled playback are mutually exclusive. Cancel, STOP, route loss, an
+invalid clock and detected suspension invalidate the active check. STOP
+latches for both modes and its acknowledgement leaves automation disabled.
+The PCM test signal is generated on demand in a temporary directory and
+removed after audio shutdown. School staff acceptance covers the actual
+amplifier path and acoustic level.

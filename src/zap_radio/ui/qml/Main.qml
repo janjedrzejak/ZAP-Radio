@@ -12,6 +12,21 @@ ApplicationWindow {
     property int currentPage: 0
     property date currentTime: new Date()
     readonly property var audioOutput: window.controller.audioOutput
+    readonly property var operatorAudio: window.controller.operatorAudio
+    readonly property var operatorMode: ({
+        "manual": qsTr("Próba ręczna"),
+        "calibration": qsTr("Kalibracja")
+    })
+    readonly property var operatorMessages: ({
+        "unavailable": qsTr("Nie udało się uruchomić próby. Sprawdź blokadę i wyjście dźwięku."),
+        "interrupted": qsTr("Próba została przerwana. Sprawdź wyjście dźwięku."),
+        "cancelled": qsTr("Próba zakończona przez operatora."),
+        "finished": qsTr("Próba ręczna zakończona."),
+        "needs_calibration": qsTr("Zapisz limit kalibracji, aby uruchomić próbę ręczną."),
+        "confirm_limit": qsTr("Próba zakończona. Jeśli poziom był odpowiedni, zapisz limit."),
+        "limit_saved": qsTr("Zapisano limit dla wybranego wyjścia."),
+        "storage_error": qsTr("Nie można odczytać lub zapisać limitu głośności.")
+    })
 
     readonly property var silenceDetails: ({
         "clock_discontinuity": qsTr("Zmiana czasu lub przerwa w pracy. Harmonogram jest sprawdzany ponownie."),
@@ -96,7 +111,7 @@ ApplicationWindow {
         }
     }
 
-    component RecoveryButton: Button {
+    component ActionButton: Button {
         id: action
         property bool primaryAction: false
         readonly property bool filled: enabled && primaryAction
@@ -296,7 +311,16 @@ ApplicationWindow {
                                   ? qsTr("Blokada została zapisana i pozostanie aktywna po ponownym uruchomieniu.")
                                   : window.controller.recoveryRequired
                                     ? qsTr("Sprawdź ustawienia po nieoczekiwanym zamknięciu programu lub przywróceniu kopii.")
-                                  : qsTr("Wersja rozwojowa działa bez odtwarzania dźwięku.")
+                                  : qsTr("Próby dźwięku są dostępne w ustawieniach dźwięku.")
+                    }
+
+                    ActionButton {
+                        objectName: "releaseStopButton"
+                        visible: window.controller.canReleaseStop
+                        enabled: visible
+                        text: qsTr("Zwolnij blokadę")
+                        Accessible.description: qsTr("Pozwala na uruchomienie prób dźwięku")
+                        onClicked: window.controller.releaseStop()
                     }
 
                     RowLayout {
@@ -306,11 +330,14 @@ ApplicationWindow {
                         StatusCard {
                             heading: qsTr("Odtwarzanie")
                             value: window.controller.scheduleReason === "output_stop_failed"
-                                   ? qsTr("Stan dźwięku nieznany") : qsTr("Cisza")
+                                   ? qsTr("Stan dźwięku nieznany")
+                                   : window.operatorMode[window.operatorAudio?.mode] || qsTr("Cisza")
                             valueColor: window.controller.scheduleReason === "output_stop_failed"
                                         ? theme.danger : theme.ink
-                            detail: window.silenceDetails[window.controller.scheduleReason]
-                                    || qsTr("Emisja muzyki jest w przygotowaniu.")
+                            detail: (window.operatorAudio?.remainingSeconds ?? 0) > 0
+                                    ? qsTr("Do końca próby: %1 s").arg(window.operatorAudio.remainingSeconds)
+                                    : window.silenceDetails[window.controller.scheduleReason]
+                                      || qsTr("Emisja muzyki jest w przygotowaniu.")
                         }
                         StatusCard {
                             heading: qsTr("Dane lokalne")
@@ -374,6 +401,95 @@ ApplicationWindow {
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
                         }
+
+                        ColumnLayout {
+                            readonly property bool testActive: !!window.operatorAudio?.mode
+                            readonly property bool canStart: window.audioOutput?.state === "ready"
+                                && !window.controller.stopActive && !testActive
+                            id: soundChecks
+                            visible: !!window.operatorAudio
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Label {
+                                text: qsTr("Kalibracja głośności")
+                                color: theme.ink
+                                font.bold: true
+                                font.pixelSize: 18
+                            }
+                            Label {
+                                text: (window.operatorAudio?.calibratedPercent ?? 0) > 0
+                                      ? qsTr("Zapisany limit wyjścia: %1%").arg(window.operatorAudio.calibratedPercent)
+                                      : qsTr("Brak zapisanego limitu dla tego wyjścia.")
+                                color: theme.secondaryInk
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: qsTr("Ustaw poziom próbny, odsłuchaj krótki sygnał i zapisz odpowiedni limit.")
+                                color: theme.secondaryInk
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                SpinBox {
+                                    id: testPercent
+                                    objectName: "testPercent"
+                                    enabled: soundChecks.canStart
+                                    from: 1
+                                    to: window.operatorAudio?.maximumTestPercent ?? 10
+                                    value: 3
+                                    Accessible.name: qsTr("Poziom próbny w procentach")
+                                    palette.button: theme.surface
+                                    palette.base: theme.surface
+                                    palette.mid: theme.border
+                                    textFromValue: function(value, locale) { return Number(value).toLocaleString(locale, "f", 0) + "%" }
+                                }
+                                ActionButton {
+                                    objectName: "startCalibrationButton"
+                                    enabled: soundChecks.canStart
+                                    primaryAction: true
+                                    text: qsTr("Odtwórz sygnał (5 s)")
+                                    onClicked: window.operatorAudio.startCalibration(testPercent.value)
+                                }
+                                ActionButton {
+                                    objectName: "saveCalibrationButton"
+                                    enabled: soundChecks.canStart
+                                        && window.operatorAudio?.testedPercent === testPercent.value
+                                    text: qsTr("Zapisz limit")
+                                    onClicked: window.operatorAudio.saveCalibration(testPercent.value)
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                ActionButton {
+                                    objectName: "startManualButton"
+                                    enabled: soundChecks.canStart && (window.operatorAudio?.calibratedPercent ?? 0) > 0
+                                    text: qsTr("Próba ręczna (10 s)")
+                                    onClicked: window.operatorAudio.startManual()
+                                }
+                                ActionButton {
+                                    objectName: "cancelAudioCheckButton"
+                                    enabled: soundChecks.testActive
+                                    text: qsTr("Zakończ próbę")
+                                    onClicked: window.operatorAudio.cancel()
+                                }
+                            }
+                            Label {
+                                objectName: "operatorAudioStatus"
+                                visible: text.length > 0
+                                text: soundChecks.testActive
+                                      ? qsTr("%1 · %2 s").arg(window.operatorMode[window.operatorAudio.mode])
+                                            .arg(window.operatorAudio.remainingSeconds)
+                                      : window.operatorMessages[window.operatorAudio?.message] || ""
+                                color: theme.ink
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                        }
                     }
 
                     ColumnLayout {
@@ -388,14 +504,14 @@ ApplicationWindow {
                         }
                         RowLayout {
                             spacing: 12
-                            RecoveryButton {
+                            ActionButton {
                                 objectName: "backupConfigurationButton"
                                 text: qsTr("Utwórz kopię")
                                 primaryAction: true
                                 enabled: !!window.recovery && !window.recovery.busy
                                 onClicked: window.recovery.chooseBackupFolder()
                             }
-                            RecoveryButton {
+                            ActionButton {
                                 objectName: "chooseRestoreButton"
                                 text: qsTr("Przywróć z kopii")
                                 enabled: !!window.recovery && !window.recovery.busy
@@ -426,12 +542,12 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                             }
                             RowLayout {
-                                RecoveryButton {
+                                ActionButton {
                                     objectName: "cancelRestoreButton"
                                     text: qsTr("Anuluj")
                                     onClicked: window.recovery.cancelRestore()
                                 }
-                                RecoveryButton {
+                                ActionButton {
                                     objectName: "confirmRestoreButton"
                                     text: qsTr("Przywróć i zamknij")
                                     primaryAction: true
