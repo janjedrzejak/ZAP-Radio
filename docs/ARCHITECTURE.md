@@ -24,9 +24,11 @@ flowchart LR
 
 The current `main` composes the QML shell, safety service, timetable storage,
 audio device routing and Qt-independent runtime coordinator. The Qt timer drives
-reconciliation, and the coordinator uses ports for time, data and audio. Its
-output port stays unavailable until gated playback lands. The routing preview
-binds a muted, empty Qt player to an explicitly selected endpoint.
+reconciliation, and the coordinator uses ports for time, data and audio.
+The playback port owns Qt Multimedia and a monotonic timer on a dedicated
+event loop. Audio starts muted on one selected endpoint and requires an
+authorized generation, a validated local source and a positive gain cap.
+The preview supplies an empty catalog and zero cap.
 Keep QML in `ui` and distribution assets in `packaging` and `installer`.
 
 ## Safety and time

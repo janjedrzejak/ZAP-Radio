@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-05
 - **Application** 0.1.0-dev
-- **Current stage** M1 complete on `develop`. M2-01 output selection and monitoring are implemented on the feature branch.
+- **Current stage** M1 complete on `develop`. M2-02 adds controlled playback on top of M2-01.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
@@ -26,6 +26,7 @@ M2 is in progress. M3–M7 are planned.
 | [M1-04](https://github.com/janjedrzejak/ZAP-Radio/issues/9) | Integrated | Qt pulses, generation invalidation and a [timestamped simulation](../tests/fixtures/school_day_trace.json). [PR #30](https://github.com/janjedrzejak/ZAP-Radio/pull/30) |
 | [M1-05](https://github.com/janjedrzejak/ZAP-Radio/issues/10) | Integrated | [PR #32](https://github.com/janjedrzejak/ZAP-Radio/pull/32), [recovery protocol](adr/0004-local-persistence.md#configuration-backup-and-restore) and [Polish operator guide](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji). |
 | [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11) | Implemented for review | [Output routing decision](adr/0001-desktop-stack.md#explicit-windows-audio-output). Actual Windows device selection and restart were verified with the player muted. Removal and default-device changes were simulated. |
+| [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) | Implemented for review | [Media timing decision](adr/0002-safety-and-time.md#runtime-reconciliation). The dedicated media loop enforces gain, fade and generation rules. Qt output state and STOP were measured on Windows with a silent WAV. |
 
 ## Repository and publication
 
@@ -40,7 +41,9 @@ M2 is in progress. M3–M7 are planned.
 - Configuration backup and restore were integrated through PR #32.
   [Recovery PR and CI](https://github.com/janjedrzejak/ZAP-Radio/pull/32/checks)
 - M2-01 is on `feature/m2-01-audio-device` and targets `develop`.
-  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm2-01-audio-device)
+  [PR #33](https://github.com/janjedrzejak/ZAP-Radio/pull/33)
+- M2-02 is on `feature/m2-02-controlled-playback` and builds on PR #33.
+  [Review and CI](https://github.com/janjedrzejak/ZAP-Radio/pulls?q=is%3Apr+head%3Afeature%2Fm2-02-controlled-playback)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -58,8 +61,8 @@ M2 is in progress. M3–M7 are planned.
 - The HTML prototype and PDF concept were absent. The preview uses the PRD and the
   original PNG from the school's official download page.
 - Sound Settings monitors the selected Windows endpoint through Qt Multimedia.
-  The player is attached with mute enabled and no media source. The scheduler
-  still uses an unavailable playback port until gain and deadline controls land.
+  The scheduler now uses a controlled playback port. The preview has no
+  validated source and the gain cap defaults to zero pending commissioning.
   Theme changes apply to the current run.
 - Restore runs after confirmed output shutdown under the instance lock and
   requires manual restart. It accepts standalone v1 through v4 archives,
@@ -81,7 +84,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 112 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
+- All 124 pytest tests passed with Qt offscreen. Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
   It also checks the separate Polish statuses for storage failure and recovery.
@@ -113,6 +116,12 @@ PyInstaller 6.19.0 and uv 0.11.26.
   archive compatibility. Physical unplug during playback remains unverified.
 - The local M2-01 Windows package completed its smoke test with exit code 0
   and initialized Qt Multimedia without a media source.
+- M2-02 tests cover gain caps, ramps, stale callbacks, stop retries and cutoff
+  while the GUI event loop is blocked. On the Windows development computer a
+  silent PCM WAV reached a Qt gain of 0.080 under a cap of 0.08. STOP enabled
+  Qt mute within the same monotonic clock tick and cleared the source in about
+  0.55 s. Deadline mute was observed about 31 ms before expiry with the GUI
+  loop idle. These are software observations on one machine.
 - The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)
@@ -127,8 +136,9 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review and integrate [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11).
-2. Then start [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12)
-   for gain caps, fades, deadlines and generation-safe STOP.
+1. Review and integrate [M2-01](https://github.com/janjedrzejak/ZAP-Radio/issues/11)
+   and [M2-02](https://github.com/janjedrzejak/ZAP-Radio/issues/12) in dependency order.
+2. Then start [M2-03](https://github.com/janjedrzejak/ZAP-Radio/issues/13)
+   for bounded manual and calibration sessions.
 3. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

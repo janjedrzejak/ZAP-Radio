@@ -37,19 +37,6 @@ class PlaybackPort(Protocol):
         ...
 
 
-class UnavailablePlayback:
-    """The desktop preview has no audio adapter until M2."""
-
-    def start(self, command: PlaybackCommand) -> None:
-        raise PlaybackBackendError("No output adapter is configured")
-
-    def fade_out(self, command: PlaybackCommand) -> None:
-        raise PlaybackBackendError("No output adapter is configured")
-
-    def stop(self, generation: int) -> None:
-        pass
-
-
 @dataclass(frozen=True, slots=True)
 class ClockSample:
     utc: datetime
@@ -116,9 +103,11 @@ class RuntimeCoordinator:
             PlaybackReason.STOP if self._emergency else PlaybackReason.CLOCK_DISCONTINUITY
         )
 
-    def playback_ended(self, generation: int) -> None:
+    def playback_ended(self, generation: int, *, failed: bool = False) -> None:
         if self._active is not None and self._active.generation == generation:
-            reason = PlaybackReason.STOP if self._emergency else PlaybackReason.OUTPUT_ENDED
+            reason = PlaybackReason.OUTPUT_UNAVAILABLE if failed else PlaybackReason.OUTPUT_ENDED
+            if self._emergency:
+                reason = PlaybackReason.STOP
             self._silence(reason)
 
     def shutdown(self) -> bool:

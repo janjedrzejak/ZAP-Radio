@@ -57,8 +57,17 @@ is validated again. A new generation replaces the old one only after stopping
 it. A failed stop is retried and prevents any further start while output is
 unconfirmed. Completion callbacks apply only to the active generation.
 
-Every start command carries an absolute monotonic cutoff. The M2 output adapter
-must enforce that cutoff independently of a delayed GUI pulse and reject
-expired or invalidated callbacks. The current desktop uses an unavailable audio
-adapter and no ready playlists. Tests use synthetic audio commands, so their
-timings do not establish physical speaker behavior or Windows sleep acceptance.
+Every start command carries an absolute monotonic cutoff. The media loop
+checks the deadline independently of the GUI on a 20 ms precise timer. It
+targets mute 50 ms before the deadline to allow for normal timer and command
+latency. Fade-in begins when the player reports that the current generation is
+playing. Fade-out uses the slot boundary and never increases gain once it
+begins. The cap and requested gain are fixed for the generation. The preview
+uses an empty catalog and uncommissioned gain.
+
+Qt timers can run late under system load or suspension. Driver buffering and
+audible cutoff timing require hardware acceptance. A local Windows test with
+a silent WAV measured Qt output state and clock timing during STOP and deadline
+expiry. It exercised the media loop while the GUI event loop was idle.
+
+[Qt timer accuracy](https://doc.qt.io/qtforpython-6/PySide6/QtCore/QTimer.html)

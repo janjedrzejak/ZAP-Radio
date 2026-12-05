@@ -72,6 +72,14 @@ class ShellController(QObject):
         )
         return reason.value
 
+    @Slot(int, bool)
+    def playback_finished(self, generation: int, failed: bool) -> None:
+        if self._runtime is not None:
+            previous = self._runtime.reason
+            self._runtime.playback_ended(generation, failed=failed)
+            if self._runtime.reason != previous:
+                self.stateChanged.emit()
+
     @Slot()
     def requestStop(self) -> None:
         if self._runtime is not None:

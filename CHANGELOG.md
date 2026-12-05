@@ -17,3 +17,4 @@
 - Report denied backup destinations immediately and reopen the folder picker in Documents.
 - Keep backup and restore button labels readable in both application themes.
 - Save and monitor one explicitly selected audio output. Mute and detach it on loss without falling back to the Windows default.
+- Control one playback generation with a gain cap, monotonic fades and mute-first STOP on a dedicated media thread.

@@ -3,13 +3,16 @@
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from zap_radio.audio.qt_backend import QtAudioBackend
+from zap_radio.audio.qt_thread import QtAudioThread
 from zap_radio.audio.routing import OutputConfiguration, OutputRouter
 
 
 class AudioOutputControls(QObject):
     stateChanged = Signal()
 
-    def __init__(self, backend: QtAudioBackend, configuration: OutputConfiguration) -> None:
+    def __init__(
+        self, backend: QtAudioBackend | QtAudioThread, configuration: OutputConfiguration
+    ) -> None:
         super().__init__()
         self._backend = backend
         self._router = OutputRouter(backend, configuration)

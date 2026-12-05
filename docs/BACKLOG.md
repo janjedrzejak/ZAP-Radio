@@ -142,11 +142,11 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M2-02 · Enforce capped gain, fades and immediate STOP
 
 - **Business objective** Keep playback controlled and silence decisive.
-- **Technical scope** Single player/session generation, monotonic ramp, capped gain and mute-first STOP.
+- **Technical scope** Add a dedicated Qt media loop, one active player generation, monotonic fades, capped gain and mute-first STOP. Resolve sources through a validated catalog port.
 - **Priority** P0
 - **Dependencies** M2-01
 - **Acceptance criteria** No overlap, no playback after deadline, stale callbacks ignored.
-- **Test requirements** Test timing/cap trajectories and Windows volume/STOP observations.
+- **Test requirements** Test gain trajectories, stale callbacks, deadline with a blocked GUI, route loss and mute-first STOP. Observe the actual Qt output with a silent WAV on Windows.
 - **Estimated complexity** L
 - **Definition of Done** Commit audio controller and measured integration results.
 

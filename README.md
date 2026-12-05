@@ -8,7 +8,8 @@ The application interface and [operator guide](docs/USER_GUIDE_PL.md) are in Pol
 Version `0.1.0-dev` opens the desktop shell, reconciles the school schedule
 and preserves the emergency STOP lockout. System Settings supports configuration
 backup and restore. Sound Settings selects and monitors a Windows audio output.
-The routing preview stays muted. Playback and gain control are subsequent M2 work.
+The playback engine implements gain caps, fades and mute-first STOP. The
+development preview stays silent until validated sources and configured gain are available.
 See [project status](docs/PROJECT_STATUS.md) for verified results and delivery gates.
 
 ## Run on a development workstation
