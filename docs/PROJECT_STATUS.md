@@ -59,9 +59,10 @@ M4–M7 are planned.
   feature tip `5745d65` and includes the approved theme and playlist changes.
   [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47583654156)
-- The normalization progress and playlist management follow-up targets `develop` for review.
+- The normalization progress and playlist management follow-up was merged into
+  `develop` at `38c916b`. Its tree matches the tested feature tip `bbd076d`.
   [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
-  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/37/checks)
+  [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47586227798)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
