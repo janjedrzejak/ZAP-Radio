@@ -52,6 +52,12 @@ playback port uses the commissioned output and gain cap from M2. SQLite v8
 stores playlist membership, an optional next-track resume cursor and up to
 5,000 playback events for 90 days.
 
+Renaming a playlist keeps its stable ID, order and timetable references.
+Deleting it removes its memberships and leaves source tracks and past history
+available. Timetable slots with that ID fail closed until reassigned. The UI
+requires explicit confirmation and applies the normalization edit lock to
+rename and delete.
+
 ## Tool provenance
 
 - Provider build `n8.1.4-3-gdda796fddf-20261205`, Windows x64, LGPL shared.

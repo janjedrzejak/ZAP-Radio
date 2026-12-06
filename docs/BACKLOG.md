@@ -205,6 +205,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 - **Status** Integrated into `develop`. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.
 - **Review follow-up** Display artist and playlist memberships, sort the catalog by title, duration or artist, and persist sequential order through drag or keyboard.
+- **Operator follow-up** Rename and remove playlists, show the selected playlist, and display memberships as tags with explicit add and remove labels.
 - **Business objective** Provide reliable music playback and accountability.
 - **Technical scope** Multiple playlists, sequence/shuffle, skips, optional cursor resume and bounded events.
 - **Priority** P0

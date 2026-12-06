@@ -25,3 +25,4 @@
 - Select validated tracks for sequential or shuffled playlists, preserve an optional resume cursor and record bounded playback history.
 - Default to the dark theme and keep library and audio fields readable in either theme. Display playlist membership and artists, sort the catalog and persist the order of tracks moved by drag or keyboard.
 - Show normalization progress across screens, lock playlist edits until the batch finishes and reduce contention between background processing and the catalog UI.
+- Rename and delete playlists in the library. Show the selected playlist and distinguish track memberships with tags and explicit add/remove actions.

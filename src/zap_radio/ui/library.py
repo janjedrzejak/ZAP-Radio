@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
 
 from zap_radio.database.library import Track
+from zap_radio.database.playlists import validate_playlist_name
 from zap_radio.library.normalization import NormalizationSettings
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
@@ -271,6 +272,30 @@ class LibraryControls(QObject):
     def createPlaylist(self, name: str) -> bool:
         return bool(name.strip()) and self._edit_playlist(
             lambda: self._service.playlists.create(name)
+        )
+
+    @Slot(str, str, result=bool)
+    def renamePlaylist(self, key: str, name: str) -> bool:
+        try:
+            name = validate_playlist_name(name)
+        except ValueError:
+            return False
+        if key not in self._snapshot.playlists:
+            return False
+        if any(
+            playlist.id != key and playlist.name.casefold() == name.casefold()
+            for playlist in self._snapshot.playlists.values()
+        ):
+            self._message = "playlist_name_in_use"
+            self.stateChanged.emit()
+            return False
+        return self._edit_playlist(lambda: self._service.playlists.rename(key, name))
+
+    @Slot(str, result=bool)
+    def deletePlaylist(self, key: str) -> bool:
+        return key in self._snapshot.playlists and self._edit_playlist(
+            lambda: self._service.playlists.delete(key),
+            invalidate=True,
         )
 
     @Slot(str, bool, bool)

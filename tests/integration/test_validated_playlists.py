@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from zap_radio.core.safety import SafetySnapshot
 from zap_radio.database.playlists import HISTORY_LIMIT, HistoryEntry, Playlist
+from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.library.normalization import Loudness
 from zap_radio.library.playlists import PlaylistPlayback, playlist_order
@@ -9,7 +10,7 @@ from zap_radio.library.service import LibraryService
 from zap_radio.library.sources import FileStamp, Source, fingerprint
 from zap_radio.scheduler.evaluator import PlaybackReason, ScheduleEvaluator
 from zap_radio.scheduler.runtime import RuntimeCoordinator
-from zap_radio.scheduler.timetable import Slot, Timetable
+from zap_radio.scheduler.timetable import Slot, Timetable, Weekday
 
 
 class Clock:
@@ -181,3 +182,44 @@ def test_playlist_move_handles_gaps_and_keeps_resume_cursor(tmp_path):
     (playlist,) = service.playlists.playlists()
     assert playlist.track_ids == (3, 1)
     assert playlist.cursor_track == 1
+
+
+def test_playlist_rename_keeps_schedule_and_delete_makes_the_slot_silent(tmp_path):
+    service, key = create_library(tmp_path)
+    schedule = ScheduleStore(service.tracks.database)
+    slot = Slot("Break", 540, 541, key)
+    schedule.replace_weekday(Weekday.MONDAY, (slot,))
+    service.playlists.configure(key, shuffle=False, resume=True)
+    service.playlists.write_history(
+        (HistoryEntry(100, "Przerwy", "Track", "started", (2, 0, key)),), 100
+    )
+    service.playlists.rename(key, "  Długa przerwa  ")
+    service._publish()
+    playlist = service.snapshot.playlists[key]
+    assert playlist.name == "Długa przerwa"
+    assert playlist.track_ids == (1, 2, 3) and playlist.cursor_track == 2
+    assert service.playlists.history()[0].playlist_name == "Przerwy"
+
+    clock = Clock()
+    output = Output()
+    playback = PlaylistPlayback(service, output, lambda: True)
+    runtime = RuntimeCoordinator(
+        clock=clock,
+        monotonic=lambda: clock.seconds,
+        evaluator=ScheduleEvaluator(clock),
+        read_timetable=schedule.read,
+        audio=playback,
+        read_safety=lambda: SafetySnapshot(automation_configured=True, session_active=True),
+        ready_playlists=lambda: service.ready_playlists,
+        current_track_valid=playback.current_track_valid,
+    )
+    assert runtime.tick() == PlaybackReason.SCHEDULED_PLAYBACK
+    assert playback.playing.playlist.id == key
+    service.playlists.delete(key)
+    service._publish()
+    assert runtime.tick() == PlaybackReason.PLAYLIST_UNAVAILABLE
+    assert output.active is None
+    assert schedule.read().weekdays[Weekday.MONDAY] == (slot,)
+    assert not service.playlists.playlists()
+    assert len(service.tracks.tracks()) == 3
+    assert service.playlists.history()[0].playlist_name == "Przerwy"

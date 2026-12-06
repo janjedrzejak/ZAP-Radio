@@ -150,13 +150,14 @@ def library_shell(tmp_path):
 
 
 def visual_item(parent, name):
+    return next(visual_items(parent, name), None)
+
+
+def visual_items(parent, name):
     for child in parent.childItems():
         if child.objectName() == name:
-            return child
-        found = visual_item(child, name)
-        if found is not None:
-            return found
-    return None
+            yield child
+        yield from visual_items(child, name)
 
 
 def test_library_shows_artists_and_memberships_and_saves_dragged_order(qapp, qtbot, tmp_path):
@@ -210,9 +211,10 @@ def test_library_shows_artists_and_memberships_and_saves_dragged_order(qapp, qtb
         qtbot.waitUntil(lambda: visual_item(tracks, "libraryTrackRow1") is not None)
         row = visual_item(tracks, "libraryTrackRow1")
         assert visual_item(row, "libraryTrackArtist").property("text") == "Bartosz"
-        assert visual_item(row, "libraryTrackMemberships").property("text") == (
-            "Playlisty: Długa przerwa, Rano"
-        )
+        assert [tag.property("text") for tag in visual_items(row, "libraryPlaylistTag")] == [
+            "Długa przerwa",
+            "Rano",
+        ]
 
         assert QMetaObject.invokeMethod(picker, "activated", Q_ARG(int, 0))
         order_button = window.findChild(QQuickItem, "playlistOrderButton")
@@ -326,6 +328,8 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
         assert not name.isEnabled() and not create.isEnabled()
         assert not window.findChild(QQuickItem, "playlistShuffleOption").isEnabled()
         assert not window.findChild(QQuickItem, "playlistResumeOption").isEnabled()
+        assert not window.findChild(QQuickItem, "renamePlaylistButton").isEnabled()
+        assert not window.findChild(QQuickItem, "deletePlaylistButton").isEnabled()
         row = visual_item(tracks, "libraryTrackRow1")
         assert not visual_item(row, "playlistMemberButton").isEnabled()
         assert not visual_item(row, "removeLibraryTrackButton").isEnabled()
@@ -340,6 +344,8 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
         controls.setPlaylistMember(playlist_id, 1, False)
         controls.movePlaylistTrack(playlist_id, 2, 1)
         controls.configurePlaylist(playlist_id, True, True)
+        assert not controls.renamePlaylist(playlist_id, "Zablokowana zmiana")
+        assert not controls.deletePlaylist(playlist_id)
         controls.removeTrack(3)
 
         finish[0].set()
@@ -356,12 +362,112 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
         assert name.isEnabled() and create.isEnabled() and grips.property("enabled")
         (playlist,) = library.playlists.playlists()
         assert playlist.track_ids == (1, 2) and not playlist.shuffle and not playlist.resume
+        assert playlist.name == "Przerwy"
         assert len(library.tracks.tracks()) == 3
         assert QMetaObject.invokeMethod(create, "clicked")
         refresh_until(lambda: len(controls.playlists) == 2)
     finally:
         for event in finish:
             event.set()
+        window.close()
+        library.close()
+        safety.finish()
+
+
+def test_playlist_management_shows_current_name_and_updates_membership_tags(qapp, qtbot, tmp_path):
+    library, controller, safety = library_shell(tmp_path)
+    controls = controller.library
+    playlist_id = library.playlists.create("Przerwa")
+    other_id = library.playlists.create("Rano")
+    for number in (1, 2):
+        source = tmp_path / f"Utwór {number}.wav"
+        source.write_bytes(b"fixture")
+        library.tracks.register(
+            source,
+            Source(
+                source,
+                FileStamp.read(source),
+                fingerprint(source),
+                source.stem,
+                "",
+                1000,
+            ),
+            "verified",
+        )
+    library.playlists.add(playlist_id, 1)
+    library.playlists.add(other_id, 1)
+    controls.refresh()
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.resize(1366, 960)
+    window.setProperty("currentPage", 2)
+    library.start()
+
+    def named(name):
+        return window.findChild(QQuickItem, name)
+
+    def click(name):
+        item = named(name)
+        assert item.isVisible() and item.isEnabled()
+        assert QMetaObject.invokeMethod(item, "clicked")
+
+    def tags_for_first_track():
+        row = visual_item(named("libraryTracks"), "libraryTrackRow1")
+        return (
+            [tag.property("text") for tag in visual_items(row, "libraryPlaylistTag")] if row else []
+        )
+
+    def wait_for(check):
+        def verify():
+            controls.refresh()
+            return check()
+
+        qtbot.waitUntil(verify, timeout=6000)
+
+    try:
+        wait_for(lambda: named("libraryPlaylistPicker").property("count") == 2)
+        assert QMetaObject.invokeMethod(named("libraryPlaylistPicker"), "activated", Q_ARG(int, 0))
+        assert named("selectedPlaylistLabel").property("text") == "Przerwa"
+        wait_for(lambda: tags_for_first_track() == ["Przerwa", "Rano"])
+        tracks = named("libraryTracks")
+        wait_for(lambda: visual_item(tracks, "libraryTrackRow2") is not None)
+        first = visual_item(tracks, "libraryTrackRow1")
+        second = visual_item(tracks, "libraryTrackRow2")
+        assert visual_item(first, "playlistMemberButton").property("text") == "Usuń z playlisty"
+        assert visual_item(second, "playlistMemberButton").property("text") == "Dodaj do playlisty"
+
+        click("renamePlaylistButton")
+        assert named("playlistRenameField").property("text") == "Przerwa"
+        named("playlistRenameField").setProperty("text", " rano ")
+        click("confirmPlaylistAction")
+        assert named("playlistNameError").isVisible()
+        assert "już istnieje" in named("playlistNameError").property("text")
+        assert named("playlistRenameField").isVisible()
+        assert named("selectedPlaylistLabel").property("text") == "Przerwa"
+
+        named("playlistRenameField").setProperty("text", "Wieczór")
+        click("confirmPlaylistAction")
+        wait_for(lambda: named("selectedPlaylistLabel").property("text") == "Wieczór")
+        assert named("libraryPlaylistPicker").property("currentIndex") == 1
+        wait_for(lambda: tags_for_first_track() == ["Rano", "Wieczór"])
+        tag = visual_item(visual_item(tracks, "libraryTrackRow1"), "libraryPlaylistTag")
+        assert tag.property("background").property("radius") > 0
+        assert tag.property("background").property("color") == QColor("#294963")
+        named("themeSwitch").setProperty("checked", False)
+        assert tag.property("background").property("color") == QColor("#E4EFFA")
+
+        click("deletePlaylistButton")
+        click("cancelPlaylistAction")
+        assert named("selectedPlaylistLabel").property("text") == "Wieczór"
+        click("deletePlaylistButton")
+        assert named("emergencyStopButton").isEnabled()
+        click("confirmPlaylistAction")
+        wait_for(lambda: not named("selectedPlaylistLabel").isVisible())
+        wait_for(lambda: tags_for_first_track() == ["Rano"])
+        assert named("libraryPlaylistPicker").property("currentIndex") == -1
+        assert library.playlists.playlists()[0].id == other_id
+        assert len(library.tracks.tracks()) == 2
+    finally:
         window.close()
         library.close()
         safety.finish()
