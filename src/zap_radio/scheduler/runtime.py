@@ -111,6 +111,10 @@ class RuntimeCoordinator:
         self._emergency = True
         self._silence(PlaybackReason.STOP)
 
+    def pause_automation(self) -> None:
+        if isinstance(self._active, PlaybackCommand):
+            self._silence(PlaybackReason.AUTOMATION_DISABLED)
+
     def can_acknowledge_lockout(self) -> bool:
         return not (self._closed or self._stop_required) and self._active is None
 

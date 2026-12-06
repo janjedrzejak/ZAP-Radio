@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
 
@@ -11,6 +12,7 @@ from zap_radio.database.playlists import validate_playlist_name
 from zap_radio.library.normalization import NormalizationSettings
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
+from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE
 from zap_radio.ui.track_list import TrackListModel
 
 
@@ -27,6 +29,8 @@ class LibraryControls(QObject):
         self._playback = playback
         self._snapshot = service.snapshot
         self._playing = None
+        self._playing_generation: int | None = None
+        self._playback_status: tuple[int, int, int, str] | None = None
         self._filter = ""
         self._sort = "title"
         self._descending = False
@@ -44,11 +48,17 @@ class LibraryControls(QObject):
     def refresh(self) -> None:
         snapshot, playing = self._service.snapshot, self._playback.playing
         title = playing.track.title if playing and playing.started else None
-        if snapshot is not self._snapshot or title != self._playing:
+        generation = playing.command.generation if playing is not None else None
+        if (
+            snapshot is not self._snapshot
+            or title != self._playing
+            or generation != self._playing_generation
+        ):
             previous = self._snapshot
             playlists_changed = snapshot.playlists != previous.playlists
             tracks_changed = snapshot.tracks != previous.tracks
             self._snapshot, self._playing = snapshot, title
+            self._playing_generation = generation
             if playlists_changed:
                 self._memberships = self._index_memberships()
                 self.playlistsChanged.emit()
@@ -72,6 +82,32 @@ class LibraryControls(QObject):
         self._playback.started(generation)
         self.refresh()
 
+    @Slot(int, int, int, str)
+    def playback_status(self, generation: int, position: int, duration: int, mode: str) -> None:
+        playing = self._playback.playing
+        if playing is not None and playing.command.generation == generation:
+            self._playback_status = (generation, position, duration, mode)
+            self.stateChanged.emit()
+
+    @Property("QVariantMap", notify=stateChanged)
+    def nowPlaying(self) -> dict:
+        playing = self._playback.playing
+        if playing is None:
+            return {}
+        status = self._playback_status
+        if status is None or status[0] != playing.command.generation:
+            status = (playing.command.generation, 0, 0, "playing" if playing.started else "loading")
+        _, position, duration, mode = status
+        return {
+            "title": playing.track.title,
+            "positionMs": position,
+            "durationMs": duration,
+            "mode": mode,
+        }
+
+    def playlist_names(self) -> dict[str, str]:
+        return {key: playlist.name for key, playlist in self._snapshot.playlists.items()}
+
     def _accepted(self, accepted: bool) -> None:
         self._message = "" if accepted else "queue_full"
         self.stateChanged.emit()
@@ -83,6 +119,7 @@ class LibraryControls(QObject):
             or self._snapshot.error
             or self._snapshot.busy
             or ("tools_unavailable" if not self._service.tools_available else "")
+            or self._snapshot.notice
         )
 
     @Property(str, notify=stateChanged)
@@ -229,7 +266,9 @@ class LibraryControls(QObject):
     def history(self) -> list[dict]:
         return [
             {
-                "when": datetime.fromtimestamp(entry.occurred_at).strftime("%d.%m.%Y %H:%M"),
+                "when": datetime.fromtimestamp(
+                    entry.occurred_at, ZoneInfo(SCHOOL_TIME_ZONE)
+                ).strftime("%d.%m.%Y %H:%M"),
                 "playlist": entry.playlist_name,
                 "title": entry.track_title,
                 "event": entry.event,

@@ -9,7 +9,11 @@ awaryjną na komputerze.
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
 dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
 w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
-Pulpit pokazuje dostępność lokalnej bazy i stan blokady.
+Pulpit pokazuje czas warszawski, bieżącą i następną przerwę,
+dzisiejszy plan, stan odtwarzania i postęp utworu. W sekcji **Stan systemu**
+sprawdzisz wyjście dźwięku, liczbę gotowych utworów i ustawienia normalizacji.
+Między elementami przechodź klawiszem Tab lub Shift+Tab. Przycisk uruchomisz
+Spacją, a STOP możesz wywołać skrótem **Ctrl+Shift+S**.
 
 ## STOP awaryjny
 
@@ -25,6 +29,27 @@ Po zapisanym STOP lub przywróceniu kopii sprawdź ustawienia i wybierz
 **Zwolnij blokadę**, jeśli można bezpiecznie wznowić próby dźwięku.
 Automatyzacja pozostanie wyłączona. Błąd danych bezpieczeństwa zgłoś
 osobie odpowiedzialnej za konfigurację.
+
+## Pierwsze uruchomienie automatyzacji
+
+1. Na **Pulpicie** otwórz **Uruchomienie automatyzacji**. Kreator wskazuje
+   pierwszą czynność, która wymaga uwagi. Po zapisaniu ustawienia użyj
+   **Wróć do uruchomienia automatyzacji**.
+2. Wybierz dostępne wyjście dźwięku. Zaimportuj muzykę, poczekaj na normalizację
+   i utwórz playlistę z gotowymi utworami.
+3. Zapisz co najmniej jedną aktywną przerwę i przypisz każdej aktywnej przerwie
+   playlistę z gotowym utworem. Przeprowadź kalibrację i zapisz limit głośności.
+4. W kreatorze wybierz **Uruchom próbę do sprawdzenia STOP (10 s)**.
+   Gdy usłyszysz sygnał, naciśnij **STOP awaryjny**. Sprawdź, czy sygnał ucichł
+   i pojawiło się potwierdzenie blokady. Następnie wybierz **Zwolnij blokadę**.
+5. Zaznacz zgodę na emisję według zapisanego planu i wybierz **Włącz
+   automatyzację**. Jeśli trwa zaplanowana przerwa, muzyka może zacząć grać
+   od razu.
+
+Na pulpicie możesz użyć **Wstrzymaj automatyzację**. Po STOP, wstrzymaniu
+lub utracie wymaganej konfiguracji ponownie sprawdź stan w kreatorze
+i włącz emisję świadomie. Po nieoczekiwanym zamknięciu lub przywróceniu
+kopii wykonaj ponownie próbę STOP.
 
 ## Wybór wyjścia dźwięku
 
@@ -49,7 +74,22 @@ wykonaj dla niego kalibrację od początku.
 
 Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy także
 od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
-testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
+testowy.
+
+## Harmonogram
+
+1. Otwórz **Harmonogram** i wybierz **Plan tygodniowy** oraz dzień tygodnia.
+2. Wybierz **Dodaj przerwę** lub **Edytuj**. Wpisz nazwę i godziny w formacie
+   `GG:MM`, wybierz playlistę i zapisz. Godzina `24:00` może być końcem
+   przerwy. Przerwy w jednym dniu przypadają na rozłączne przedziały.
+3. Aby skopiować zapisany plan, wskaż dzień źródłowy i dzień w polu
+   **Kopiuj do**. Zaznacz **Zastąp cały plan dnia docelowego** i wybierz
+   **Kopiuj plan**.
+4. Wybierz **Wyjątki według daty**. Wpisz datę w formacie `RRRR-MM-DD`,
+   wskaż kategorię i wybierz **Zapisz wyjątek**. Wyjątek bez przerw zamyka
+   dzień dla emisji. Dodaj przerwy zastępcze, jeśli muzyka ma grać w innych
+   godzinach. Użyj **Usuń wyjątek i przywróć plan tygodniowy**, aby w tej
+   dacie znów obowiązywał plan tygodnia.
 
 ## Biblioteka muzyki i playlisty
 
@@ -85,10 +125,15 @@ zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potw
 Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
 wyciszone do czasu zmiany przypisania.
 
-W **Ustawieniach dźwięku** możesz zmienić docelową głośność i limit wartości
-szczytowej. Domyślne wartości to −18 LUFS i −2 dBTP. Po zapisaniu ustawień
-utwory przyjmą nowy status i zostaną przeliczone w tle. **Historia emisji**
-pokazuje zdarzenia odtwarzania zaplanowanych playlist.
+W **Ustawieniach systemu** rozwiń **Ustawienia zaawansowane**, aby zmienić
+docelową głośność i limit wartości szczytowej. Domyślne wartości to −18 LUFS
+i −2 dBTP. Po zapisaniu utwory zostaną przeliczone w tle.
+
+## Historia emisji
+
+**Historia emisji** pokazuje ostatnie 100 zapisanych zdarzeń w czasie
+warszawskim. Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
+aby zawęzić listę. Filtr dotyczy widocznej historii.
 
 ## Kopia zapasowa konfiguracji
 

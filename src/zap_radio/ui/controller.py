@@ -7,8 +7,11 @@ from zap_radio.core.safety import SafetyService
 from zap_radio.scheduler.evaluator import PlaybackReason
 from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.ui.audio_output import AudioOutputControls
+from zap_radio.ui.commissioning import CommissioningControls
+from zap_radio.ui.dashboard import DashboardControls
 from zap_radio.ui.library import LibraryControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
+from zap_radio.ui.schedule import ScheduleControls
 
 
 class ShellController(QObject):
@@ -21,6 +24,9 @@ class ShellController(QObject):
         audio_output: AudioOutputControls | None = None,
         operator_audio: OperatorAudioControls | None = None,
         library: LibraryControls | None = None,
+        dashboard: DashboardControls | None = None,
+        schedule: ScheduleControls | None = None,
+        commissioning: CommissioningControls | None = None,
     ) -> None:
         super().__init__()
         self._safety = safety
@@ -28,6 +34,11 @@ class ShellController(QObject):
         self._audio_output = audio_output
         self._operator_audio = operator_audio
         self._library = library
+        self._dashboard = dashboard
+        self._schedule = schedule
+        self._commissioning = commissioning
+        if commissioning is not None:
+            commissioning.changed.connect(self.stateChanged)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -36,6 +47,8 @@ class ShellController(QObject):
     def refresh_runtime(self) -> None:
         if self._runtime is None:
             return
+        if self._commissioning is not None:
+            self._commissioning.refresh()
         previous = self._runtime.reason
         if self._runtime.tick() != previous:
             self.stateChanged.emit()
@@ -43,6 +56,8 @@ class ShellController(QObject):
             self._operator_audio.refresh()
         if self._library is not None:
             self._library.refresh()
+        if self._dashboard is not None:
+            self._dashboard.refresh()
         self._timer.start(self._runtime.next_delay_ms())
 
     def close_runtime(self) -> bool:
@@ -65,6 +80,18 @@ class ShellController(QObject):
     def library(self) -> LibraryControls | None:
         return self._library
 
+    @Property(QObject, constant=True)
+    def dashboard(self) -> DashboardControls | None:
+        return self._dashboard
+
+    @Property(QObject, constant=True)
+    def schedule(self) -> ScheduleControls | None:
+        return self._schedule
+
+    @Property(QObject, constant=True)
+    def commissioning(self) -> CommissioningControls | None:
+        return self._commissioning
+
     @Property(bool, notify=stateChanged)
     def storageAvailable(self) -> bool:
         return self._safety.snapshot.storage_available
@@ -79,7 +106,12 @@ class ShellController(QObject):
 
     @Property(bool, notify=stateChanged)
     def automationAllowed(self) -> bool:
-        return self._safety.snapshot.automation_allowed
+        snapshot = (
+            self._commissioning.runtime_safety()
+            if self._commissioning is not None
+            else self._safety.snapshot
+        )
+        return snapshot.automation_allowed
 
     @Property(bool, notify=stateChanged)
     def recoveryRequired(self) -> bool:
@@ -124,11 +156,16 @@ class ShellController(QObject):
 
     @Slot()
     def requestStop(self) -> None:
+        tested = self._commissioning.stop_test_candidate() if self._commissioning else None
         if self._runtime is not None:
             self._runtime.request_stop()
         self._safety.request_stop()
+        if self._commissioning is not None:
+            self._commissioning.confirm_stop_test(tested)
         if self._operator_audio is not None:
             self._operator_audio.lockout()
+        if self._library is not None:
+            self._library.refresh()
         self.stateChanged.emit()
 
     @Slot()
