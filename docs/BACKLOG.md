@@ -242,6 +242,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M4-03 · Require first-run commissioning before automation
 
 - **Status** Implemented and locally verified. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning)
+- **Operator follow-up** Keep the activation button visible and identify an incomplete, running or confirmed STOP trial before opt-in.
 - **Business objective** Prevent uncalibrated or misconfigured auto playback.
 - **Technical scope** Wizard combines output, import, normalization, timetable, calibration, STOP check and opt-in.
 - **Priority** P0

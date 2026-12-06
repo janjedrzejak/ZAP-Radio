@@ -207,6 +207,45 @@ def test_clean_restart_rechecks_opt_in_and_restore_removes_evidence(qapp, tmp_pa
     interrupted.finish()
 
 
+def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
+    qapp, tmp_path, monkeypatch
+):
+    scenario = Scenario(tmp_path, monkeypatch)
+    scenario.prepare(tmp_path)
+    engine = load_shell(scenario.controller)
+    (window,) = engine.rootObjects()
+    try:
+        start = window.findChild(QQuickItem, "commissioningManualTest")
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        instruction = window.findChild(QQuickItem, "commissioningInstruction")
+        enable = window.findChild(QQuickItem, "enableAutomation")
+        assert enable.isVisible() and not enable.isEnabled()
+        assert QMetaObject.invokeMethod(start, "clicked")
+        assert "Przygotowywanie sygnału" in instruction.property("text")
+        assert QMetaObject.invokeMethod(stop, "clicked")
+        assert "Blokada jest aktywna" in instruction.property("text")
+        scenario.controller.releaseStop()
+        assert "próba STOP nie została zaliczona" in instruction.property("text")
+        assert not scenario.safety.snapshot.stop_check_key and not enable.isEnabled()
+
+        assert QMetaObject.invokeMethod(start, "clicked")
+        scenario.operator.target_reached(scenario.runtime.operator_session.generation)
+        scenario.controller.refresh_runtime()
+        assert "naciśnij teraz STOP awaryjny" in instruction.property("text")
+        assert QMetaObject.invokeMethod(stop, "clicked")
+        assert "Próba STOP zaliczona" in instruction.property("text")
+        scenario.controller.releaseStop()
+        consent = window.findChild(QQuickItem, "commissioningConsent")
+        assert consent.isVisible() and consent.isEnabled()
+        assert not enable.isEnabled()
+        consent.setProperty("checked", True)
+        assert enable.isEnabled()
+        assert not scenario.controller.automationAllowed
+    finally:
+        window.close()
+        scenario.close()
+
+
 def test_upgrade_from_v8_disarms_legacy_opt_in(tmp_path):
     database = Database(tmp_path / "legacy.sqlite3")
     with database.transaction() as connection:

@@ -12,14 +12,42 @@ Frame {
     signal collapse()
     readonly property var setup: controller.commissioning
     readonly property var checks: setup?.checks ?? ({})
+    readonly property bool stopSaved: controller.stopSaved
+    readonly property string audioMessage: controller.operatorAudio?.message ?? ""
+    readonly property int testSeconds: controller.operatorAudio?.mode === "manual"
+        ? controller.operatorAudio.remainingSeconds : 0
+    property bool stopSeen: stopSaved
+    property bool enableRejected: false
     readonly property int step: !checks.output ? 0 : !checks.normalization ? 1
                                  : !checks.timetable ? 2 : !checks.calibration ? 3
                                  : !checks.stopCheck ? 4 : 5
-    onStepChanged: confirmed.checked = false
+    onStopSavedChanged: if (stopSaved) stopSeen = true
+    onStepChanged: {
+        confirmed.checked = false
+        enableRejected = false
+    }
     padding: 16
     background: Rectangle { radius: 8; color: wizard.theme.surface; border.color: wizard.theme.border }
 
     component WizardButton: ActionButton { theme: wizard.theme }
+
+    function stopInstruction(): string {
+        if (checks.manual)
+            return qsTr("Próba trwa (%1 s). Jeśli słyszysz sygnał, naciśnij teraz STOP awaryjny w nagłówku.")
+                .arg(testSeconds)
+        if (testSeconds > 1)
+            return qsTr("Przygotowywanie sygnału… Poczekaj na komunikat o trwającej próbie.")
+        if (testSeconds === 1)
+            return qsTr("Próba dobiega końca. Zaczekaj i uruchom ją ponownie.")
+        if (stopSeen)
+            return qsTr("Zwolniono blokadę, ale próba STOP nie została zaliczona. Uruchom próbę i naciśnij STOP podczas sygnału.")
+        if (audioMessage === "interrupted" || audioMessage === "unavailable"
+                || audioMessage === "storage_error")
+            return qsTr("Próba nie ruszyła lub została przerwana. Sprawdź wyjście dźwięku i spróbuj ponownie.")
+        if (audioMessage === "finished")
+            return qsTr("Próba dobiegła końca. Uruchom ją ponownie i naciśnij STOP podczas sygnału.")
+        return qsTr("Uruchom próbę. Gdy pojawi się odliczanie i usłyszysz sygnał, naciśnij STOP awaryjny.")
+    }
 
     contentItem: ColumnLayout {
         spacing: 10
@@ -64,16 +92,19 @@ Frame {
             Layout.fillWidth: true
             color: wizard.theme.ink
             wrapMode: Text.Wrap
-            text: wizard.checks.locked ? qsTr("Sprawdź stan blokady i zwolnij ją, aby kontynuować konfigurację.")
+            text: wizard.stopSaved && wizard.checks.stopCheck
+                ? qsTr("Próba STOP zaliczona. Wybierz „Zwolnij blokadę”, aby udzielić zgody na emisję.")
+                : wizard.stopSaved
+                    ? qsTr("Blokada jest aktywna. Próba STOP wymaga naciśnięcia przycisku podczas sygnału. Zwolnij blokadę, aby ponowić próbę.")
+                : wizard.checks.locked
+                    ? qsTr("Sprawdź stan blokady i zwolnij ją, aby kontynuować konfigurację.")
                 : [
                     qsTr("Wybierz urządzenie, które ma obsługiwać ZAP Radio."),
                     qsTr("Zaimportuj folder lub pliki, poczekaj na normalizację i dodaj gotowy utwór do playlisty."),
                     qsTr("Dodaj co najmniej jedną aktywną przerwę. Każda aktywna przerwa musi mieć playlistę z gotowym utworem."),
                     qsTr("Odsłuchaj krótki sygnał i zapisz bezpieczny limit dla wybranego wyjścia."),
-                    wizard.checks.manual
-                        ? qsTr("Naciśnij STOP awaryjny w nagłówku, gdy sygnał jest słyszalny.")
-                        : qsTr("Uruchom próbę ręczną. Gdy zacznie grać, sprawdź przycisk STOP w nagłówku."),
-                    qsTr("Sprawdź harmonogram i głośność. Jeśli trwa zaplanowana przerwa, muzyka może zacząć grać od razu.")
+                    wizard.stopInstruction(),
+                    qsTr("Zaznacz zgodę i wybierz „Włącz automatyzację”. Jeśli trwa zaplanowana przerwa, muzyka może zacząć grać od razu.")
                 ][wizard.step]
         }
         WizardButton {
@@ -89,24 +120,39 @@ Frame {
             enabled: !(wizard.controller.operatorAudio?.mode.length > 0)
             text: qsTr("Uruchom próbę do sprawdzenia STOP (10 s)")
             primaryAction: true
-            onClicked: wizard.controller.operatorAudio.startManual()
+            onClicked: {
+                wizard.stopSeen = false
+                wizard.controller.operatorAudio.startManual()
+            }
         }
         CheckBox {
             id: confirmed
             objectName: "commissioningConsent"
-            visible: wizard.step === 5 && !!wizard.checks.ready
+            visible: wizard.step === 5
+            enabled: !!wizard.checks.ready
+            onEnabledChanged: if (!enabled) checked = false
             text: qsTr("Zgadzam się na automatyczną emisję według zapisanego planu")
         }
         WizardButton {
             objectName: "enableAutomation"
-            visible: wizard.step === 5 && !!wizard.checks.ready
-            enabled: visible && confirmed.checked
+            enabled: wizard.step === 5 && !!wizard.checks.ready && confirmed.checked
             text: qsTr("Włącz automatyzację")
             primaryAction: true
+            Accessible.description: enabled ? ""
+                : wizard.step === 5 && wizard.checks.ready ? qsTr("Zaznacz zgodę na emisję.")
+                : qsTr("Dokończ czynność wskazaną w kreatorze.")
             onClicked: {
                 wizard.setup.enable(confirmed.checked)
                 confirmed.checked = false
+                wizard.enableRejected = !wizard.setup.checks.enabled
             }
+        }
+        Label {
+            visible: wizard.enableRejected && !wizard.checks.enabled
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: wizard.theme.danger
+            text: qsTr("Automatyzacja pozostała wyłączona. Sprawdź bieżący stan konfiguracji i playlist.")
         }
     }
 }

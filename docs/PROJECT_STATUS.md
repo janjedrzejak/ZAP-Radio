@@ -37,7 +37,7 @@ M4 operator workflows are implemented. M5–M7 are planned.
 | [M3-04](https://github.com/janjedrzejak/ZAP-Radio/issues/18) | Integrated | Validated playlists, sequence and shuffle, optional next-track resume, bounded history and continued scheduling through generation checks. |
 | [M4-01](https://github.com/janjedrzejak/ZAP-Radio/issues/19) | Implemented | Warsaw dashboard, player progress, accessible navigation and screenshots at both target resolutions. [Acceptance](tasks/M4-01-03.md#m4-01-dashboard-and-navigation) |
 | [M4-02](https://github.com/janjedrzejak/ZAP-Radio/issues/20) | Implemented | Weekly plan editing, date exceptions, library feedback, history filters and advanced settings. [Acceptance](tasks/M4-01-03.md#m4-02-operator-views) |
-| [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
+| [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. The wizard shows the reason activation is unavailable and when to press STOP. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
 
 ## Repository and publication
 
@@ -127,6 +127,10 @@ PyInstaller 6.19.0 and uv 0.11.26.
   The uv lock, Ruff lint, Ruff formatting, QML lint and packaged Windows smoke
   startup passed. The M4 screenshots use simulated output and transport status.
   [M4 acceptance and screenshots](tasks/M4-01-03.md)
+- The STOP wizard follow-up passed all 168 tests, Ruff lint and formatting,
+  QML lint and packaged Windows smoke startup. A local Qt run reached the
+  saved level with silent PCM, saved the STOP trial and exposed the consent
+  control after acknowledging the lockout.
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
 - All 157 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,

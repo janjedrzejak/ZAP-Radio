@@ -29,3 +29,4 @@
 - Show the Warsaw clock, effective breaks, current track progress, loudness limit and live health on the operator dashboard. Add a keyboard STOP shortcut.
 - Edit and copy weekly breaks, maintain date exceptions, filter the latest emission events and keep normalization controls under advanced system settings.
 - Require a validated timetable and playlists, a calibrated output, a confirmed STOP trial and deliberate opt-in before automation. Revoke authorization when a prerequisite fails.
+- Keep the commissioning activation button visible and explain when a STOP trial is running, accepted or needs to be retried.

@@ -40,11 +40,14 @@ osobie odpowiedzialnej za konfigurację.
 3. Zapisz co najmniej jedną aktywną przerwę i przypisz każdej aktywnej przerwie
    playlistę z gotowym utworem. Przeprowadź kalibrację i zapisz limit głośności.
 4. W kreatorze wybierz **Uruchom próbę do sprawdzenia STOP (10 s)**.
-   Gdy usłyszysz sygnał, naciśnij **STOP awaryjny**. Sprawdź, czy sygnał ucichł
-   i pojawiło się potwierdzenie blokady. Następnie wybierz **Zwolnij blokadę**.
+   Poczekaj na komunikat **Próba trwa**. Jeśli słyszysz sygnał, naciśnij
+   **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się komunikat
+   **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP został
+   naciśnięty przed rozpoczęciem sygnału lub po zakończeniu próby, ponów ją.
 5. Zaznacz zgodę na emisję według zapisanego planu i wybierz **Włącz
-   automatyzację**. Jeśli trwa zaplanowana przerwa, muzyka może zacząć grać
-   od razu.
+   automatyzację**. Przycisk pozostaje nieaktywny, dopóki kreator wskazuje
+   czynność do wykonania lub pole zgody nie jest zaznaczone. Jeśli trwa
+   zaplanowana przerwa, muzyka może zacząć grać od razu.
 
 Na pulpicie możesz użyć **Wstrzymaj automatyzację**. Po STOP, wstrzymaniu
 lub utracie wymaganej konfiguracji ponownie sprawdź stan w kreatorze
