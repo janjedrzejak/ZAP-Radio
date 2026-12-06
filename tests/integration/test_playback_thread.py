@@ -40,6 +40,9 @@ class RecordedTransport(QObject):
     def require_output(self, identifier):
         assert identifier == b"selected"
 
+    def playback_status(self):
+        return None
+
 
 def command(generation, cutoff):
     begins = datetime(2026, 12, 7, 8, tzinfo=UTC)

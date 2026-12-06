@@ -7,7 +7,7 @@ refer to acceptance unless noted. Work from the highest-priority unblocked issue
 inside the approved milestone. Current execution status and GitHub links belong
 in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-The 25 entries below are published in the private repository under their
+The 25 entries below are published in the GitHub repository under their
 corresponding M0–M7 milestones. Use the issue ID to match the local entry to its
 GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) ·
 [GitHub milestones](https://github.com/janjedrzejak/ZAP-Radio/milestones)
@@ -217,6 +217,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M4-01 · Finish dashboard and accessible navigation
 
+- **Status** Implemented and locally verified. [Acceptance](tasks/M4-01-03.md#m4-01-dashboard-and-navigation)
 - **Business objective** Let operators understand current and upcoming playback at a glance.
 - **Technical scope** Wire runtime status, break, playlist, volume, track progress, schedule, readiness and real health.
 - **Priority** P1
@@ -228,6 +229,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M4-02 · Build schedule, library, history and settings views
 
+- **Status** Implemented and locally verified. [Acceptance](tasks/M4-01-03.md#m4-02-operator-views)
 - **Business objective** Support routine changes without technical tools.
 - **Technical scope** Calendar edits/copy, import/search/removal, playlists, history and advanced settings.
 - **Priority** P1
@@ -239,6 +241,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M4-03 · Require first-run commissioning before automation
 
+- **Status** Implemented and locally verified. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning)
+- **Operator follow-up** Keep the activation button visible and identify an incomplete, running or confirmed STOP trial before opt-in.
 - **Business objective** Prevent uncalibrated or misconfigured auto playback.
 - **Technical scope** Wizard combines output, import, normalization, timetable, calibration, STOP check and opt-in.
 - **Priority** P0

@@ -93,7 +93,8 @@ def _stage_configuration(path: Path, *, preserve_stop: bool) -> None:
             connection.execute(
                 """UPDATE safety_state
                     SET emergency_stop = MAX(emergency_stop, ?), automation_enabled = 0,
-                        active_session = NULL, recovery_required = 1
+                        active_session = NULL, recovery_required = 1,
+                        commissioning_key = NULL, stop_check_key = NULL
                     WHERE id = 1""",
                 (int(preserve_stop),),
             )

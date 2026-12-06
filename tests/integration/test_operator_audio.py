@@ -51,6 +51,9 @@ class Transport(QObject):
     def outputs(self):
         return self.inventory
 
+    def playback_status(self):
+        return None
+
     def require_output(self, identifier):
         if self.selected != identifier:
             raise OutputRouteError("The test device is not connected")

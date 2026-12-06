@@ -31,9 +31,8 @@ The adapter passes a concrete, non-null device to `QAudioOutput`. It attaches
 the output to one `QMediaPlayer` after muting it and setting gain to zero.
 An output loss or unexpected route change mutes, stops, detaches and clears
 the source immediately in the Qt notification handler. A returning selected
-endpoint can be bound again with an empty source and a muted output. The
-controller obtains the local file from an injected source resolver. In the
-preview this resolver has an empty catalog.
+endpoint can be bound again with an empty source and a muted output. Scheduled
+playback passes the current validated cache file to the audio adapter.
 
 The device monitor, output and player live on a dedicated Qt event loop.
 The driver retires and detaches the previous player before assigning one to

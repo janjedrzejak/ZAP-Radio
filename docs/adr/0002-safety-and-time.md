@@ -62,9 +62,8 @@ checks the deadline independently of the GUI on a 20 ms precise timer. It
 targets mute 50 ms before the deadline to allow for normal timer and command
 latency. Fade-in begins when the player reports that the current generation is
 playing. Fade-out uses the slot boundary and never increases gain once it
-begins. The cap and requested gain are fixed for the generation. The preview
-uses an empty catalog for scheduled playback. Its gain is zero until a limit
-has been saved for the selected output.
+begins. The cap and requested gain are fixed for the generation. Scheduled
+playback uses the validated catalog and the saved limit for the selected output.
 
 Qt timers can run late under system load or suspension. Driver buffering and
 audible cutoff timing require hardware acceptance. A local Windows test with
@@ -92,3 +91,23 @@ latches for both modes and its acknowledgement leaves automation disabled.
 The PCM test signal is generated on demand in a temporary directory and
 removed after audio shutdown. School staff acceptance covers the actual
 amplifier path and acoustic level.
+
+## Automation commissioning
+
+The operator first selects an available endpoint, builds playlists with
+validated normalized tracks, saves a timetable with at least one enabled
+slot, and calibrates the endpoint. Pressing global STOP during a manual
+test can record evidence for that endpoint and cap. The current generation
+must have reached the test gain and the runtime must confirm shutdown. The
+operator clears the saved lockout and explicitly opts in through the wizard.
+The enable action checks current source and artifact stamps in the scheduled
+playlists before committing the opt-in.
+
+On clean restart, the application waits silently for the library snapshot and
+compares the live prerequisites with the committed fingerprint. A missing
+device, unavailable schedule, loss of a scheduled playlist's ready tracks, or
+a timetable, normalization or calibrated limit change that invalidates the
+fingerprint silences scheduled output and revokes opt-in. The normal playback
+path continues to check source and cache validity at transitions and runtime
+pulses. After a successful pause or STOP, a new opt-in is required. Recovery
+requires a new STOP trial. A failed safety write inhibits the process.

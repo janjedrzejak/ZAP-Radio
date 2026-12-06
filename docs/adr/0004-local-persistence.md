@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended in M1-01, M1-05, M2-01 and M2-03.
+**Status** Accepted and extended in M1, M2 and M4.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -32,7 +32,7 @@ run in a single immediate SQLite transaction at startup.
 4. An explicit acknowledgement can clear saved STOP and recovery. The same
    transaction keeps automation disabled. The operator can acknowledge from the
    shell after output shutdown is confirmed. A separate validated automation
-   enable action belongs to a later task. Configuration restore must
+   enable action validates commissioning. Configuration restore must
    preserve existing STOP or latch recovery, and write automation disabled before
    making the restored database available to the application.
 
@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v8. In a private
+- Accept standalone SQLite archives for schemas v1 through v9. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -112,3 +112,14 @@ recovery contract. The rollback journal format keeps a backup self-contained.
 [SQLite Online Backup API](https://www.sqlite.org/backup.html) ·
 [SQLite integrity and foreign-key checks](https://www.sqlite.org/pragma.html#pragma_integrity_check) ·
 [Python file replacement](https://docs.python.org/3.12/library/os.html#os.replace)
+
+## Commissioning and automation
+
+Schema v9 extends the safety singleton with the SHA-256 fingerprint of the
+commissioned timetable, normalization recipe and tested output/cap, and a
+separate fingerprint of the output/cap on which STOP was verified. Migration
+disarms any older opt-in. The current session owns both writes. The STOP test
+fingerprint is saved only with the emergency latch engaged and after confirmed
+shutdown. Cleared STOP preserves that evidence so the operator can opt in.
+An interrupted session, backup and restore clear both fingerprints. Clean
+termination preserves the opt-in for revalidation on startup.
