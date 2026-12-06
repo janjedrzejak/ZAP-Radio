@@ -130,6 +130,8 @@ def inspect_source(path: Path, runner: ProcessRunner, *, cancelled=lambda: False
             "-xerror",
             "-err_detect",
             "explode",
+            "-threads",
+            "1",
             *audio_input(path),
             "-map",
             "0:a:0",

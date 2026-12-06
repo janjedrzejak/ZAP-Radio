@@ -58,10 +58,15 @@ testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
 2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
+   Pasek u góry okna pokazuje ukończone zadania i aktualnie przetwarzany utwór.
+   Licznik uwzględnia również zadania zakończone błędem. Podczas normalizacji,
+   także w przerwie przed ponowieniem zadania, edycja playlist jest wstrzymana.
+   Odblokuje się automatycznie po zakończeniu kolejki.
 3. Wpisz nazwę playlisty i wybierz **Utwórz**, a potem wskaż playlistę z listy.
-   Obok utworu wybierz **Do playlisty**. Pod każdym utworem zobaczysz nazwy
-   wszystkich jego playlist. Po wskazaniu skróconej listy kursorem pojawią
-   się pełne nazwy.
+   Etykieta **Wybrana playlista** pokazuje, którą listę edytujesz. Przy utworze
+   wybierz **Dodaj do playlisty** albo **Usuń z playlisty**. Pod tytułem
+   zobaczysz tagi z nazwami playlist. Po wskazaniu kursorem przewijanej
+   lub skróconej listy pojawią się pełne nazwy.
 4. W widoku **Wszystkie utwory** możesz wyszukiwać po tytule, wykonawcy
    i nazwie pliku oraz sortować według tytułu, długości lub wykonawcy.
    Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
@@ -73,6 +78,12 @@ testowy. Kreator włączania automatyzacji pojawi się w kolejnej wersji.
 6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
    **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
    utworu po ostatnio uruchomionym.
+
+Aby zmienić nazwę wybranej playlisty, kliknij **Zmień nazwę**, wpisz nową
+nazwę i wybierz **Zapisz nazwę**. Utwory, kolejność i przypisania w harmonogramie
+zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potwierdź.
+Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
+wyciszone do czasu zmiany przypisania.
 
 W **Ustawieniach dźwięku** możesz zmienić docelową głośność i limit wartości
 szczytowej. Domyślne wartości to −18 LUFS i −2 dBTP. Po zapisaniu ustawień

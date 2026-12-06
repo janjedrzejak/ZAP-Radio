@@ -59,6 +59,9 @@ M4–M7 are planned.
   feature tip `5745d65` and includes the approved theme and playlist changes.
   [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47583654156)
+- The normalization progress and playlist management follow-up targets `develop` for review.
+  [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/37/checks)
 - GitHub rejected protection for both `main` and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
   repository. Both branches report `protected: false`. Repository visibility
@@ -95,8 +98,15 @@ M4–M7 are planned.
 - The library view supports import, search, removal and playlist membership.
   Tracks show their artists and assigned playlists. Catalog sorting is
   independent of the order saved through drag or keyboard in a selected playlist.
+  The selected playlist is labelled explicitly and memberships are shown as
+  tags. Rename preserves the playlist ID. Confirmed deletion retains tracks
+  and history, and affected timetable slots stay silent until reassigned.
   The window opens in dark mode. Form fields use the application's palette in
   both themes, independently of the Windows palette.
+- The normalization progress follow-up shows completed cache jobs, leaves STOP
+  available and blocks playlist edits while a batch or retry is pending. The
+  catalog updates status rows without restarting its view, and the media worker
+  uses below-normal subprocess priority on Windows.
   Schedule editing and automation onboarding remain M4 tasks. The Windows
   preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
@@ -108,7 +118,7 @@ PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
-- All 153 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
+- All 157 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,
   STOP persistence, stale session IDs, SQLite writer contention and real
   subprocess interruption before and after the STOP commit.
@@ -166,6 +176,13 @@ PyInstaller 6.19.0 and uv 0.11.26.
   light and dark Windows palettes. An offscreen mouse drag updates the selected
   playlist without changing other memberships. Storage tests cover gaps in
   existing positions and preserve the resume cursor.
+- The normalization follow-up tests a two-job batch with a duplicate source,
+  verifies progress without a catalog reset, and checks that STOP stays active
+  and editing returns after completion. A retry-delay test verifies that the
+  playlist edit guard also applies between attempts.
+- Playlist management tests cover duplicate names, selection and tag updates,
+  deletion confirmation, preserved tracks and history, and silence for affected
+  timetable slots after deletion.
 - The local M1-04 Windows package returned 0 from smoke startup. This check
   uses a temporary profile and finishes its safety session on clean exit.
   [M1-04 Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/30/checks)

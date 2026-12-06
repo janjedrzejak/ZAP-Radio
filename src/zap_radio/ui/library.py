@@ -1,19 +1,25 @@
 """Expose the background library snapshot and queue operator requests."""
 
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
 
 from zap_radio.database.library import Track
+from zap_radio.database.playlists import validate_playlist_name
 from zap_radio.library.normalization import NormalizationSettings
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
+from zap_radio.ui.track_list import TrackListModel
 
 
 class LibraryControls(QObject):
     stateChanged = Signal()
     orderChanged = Signal()
+    playlistsChanged = Signal()
+    historyChanged = Signal()
+    progressChanged = Signal()
 
     def __init__(self, service: LibraryService, playback: PlaylistPlayback) -> None:
         super().__init__()
@@ -30,17 +36,36 @@ class LibraryControls(QObject):
         self._selected_playlist = ""
         self._memberships = self._index_memberships()
         self._playlist_rows: list[dict] = []
+        self._visible_tracks: list[Track] = []
+        self._track_model = TrackListModel(self)
         self._message = ""
+        self._update_track_model(resort=True)
 
     def refresh(self) -> None:
         snapshot, playing = self._service.snapshot, self._playback.playing
         title = playing.track.title if playing and playing.started else None
         if snapshot is not self._snapshot or title != self._playing:
-            playlists_changed = snapshot.playlists != self._snapshot.playlists
+            previous = self._snapshot
+            playlists_changed = snapshot.playlists != previous.playlists
+            tracks_changed = snapshot.tracks != previous.tracks
             self._snapshot, self._playing = snapshot, title
             if playlists_changed:
                 self._memberships = self._index_memberships()
-            self._refresh_order()
+                self.playlistsChanged.emit()
+            if playlists_changed or tracks_changed:
+                self._refresh_order()
+            if (
+                tracks_changed
+                or playlists_changed
+                or snapshot.settings != previous.settings
+                or snapshot.ready_tracks != previous.ready_tracks
+                or snapshot.records != previous.records
+            ):
+                self._update_track_model(resort=tracks_changed)
+            if snapshot.history != previous.history:
+                self.historyChanged.emit()
+            if snapshot.progress != previous.progress:
+                self.progressChanged.emit()
             self.stateChanged.emit()
 
     def playback_started(self, generation: int) -> None:
@@ -79,6 +104,22 @@ class LibraryControls(QObject):
     @Property(int, notify=stateChanged)
     def maximumDbtp(self) -> int:
         return self._snapshot.settings.maximum_dbtp
+
+    @Property(int, notify=progressChanged)
+    def normalizationCompleted(self) -> int:
+        return self._snapshot.progress.completed
+
+    @Property(int, notify=progressChanged)
+    def normalizationTotal(self) -> int:
+        return self._snapshot.progress.total
+
+    @Property(str, notify=progressChanged)
+    def normalizationTitle(self) -> str:
+        return self._snapshot.progress.current_title
+
+    @Property(bool, notify=progressChanged)
+    def normalizationActive(self) -> bool:
+        return self._snapshot.progress.active
 
     def _index_memberships(self) -> dict[int, list[str]]:
         memberships: dict[int, list[str]] = {}
@@ -120,29 +161,46 @@ class LibraryControls(QObject):
 
     @Slot(str, bool)
     def sortTracks(self, order: str, descending: bool) -> None:
-        if order in ("title", "duration", "artist"):
+        if order in ("title", "duration", "artist") and (order, descending) != (
+            self._sort,
+            self._descending,
+        ):
             self._sort, self._descending = order, descending
-            self.stateChanged.emit()
+            self._update_track_model(resort=True)
 
-    @Property("QVariantList", notify=stateChanged)
+    @Property(QObject, constant=True)
+    def trackModel(self) -> TrackListModel:
+        return self._track_model
+
+    @property
     def tracks(self) -> list[dict]:
+        return self._track_model.rows
+
+    def _sort_tracks(self) -> list[Track]:
         state = self._snapshot
         sort_key = {
             "title": lambda track: self._collator.sortKey(track.title),
             "artist": lambda track: self._collator.sortKey(track.artist),
             "duration": lambda track: track.duration_ms,
         }[self._sort]
-        tracks = sorted(
-            state.tracks.values(),
+        matches = (
+            track
+            for track in state.tracks.values()
+            if not self._filter
+            or self._filter in (f"{track.title} {track.artist} {track.path.name}".casefold())
+        )
+        return sorted(
+            matches,
             key=lambda track: (sort_key(track), self._collator.sortKey(track.title), track.id),
             reverse=self._descending,
         )
+
+    def _update_track_model(self, *, resort: bool) -> None:
+        if resort:
+            self._visible_tracks = self._sort_tracks()
+        state = self._snapshot
         result = []
-        for track in tracks:
-            if self._filter and self._filter not in (
-                f"{track.title} {track.artist} {track.path.name}".casefold()
-            ):
-                continue
+        for track in self._visible_tracks:
             record = state.records.get(state.settings.key(track.digest)) if track.digest else None
             status = track.status
             problem = track.error
@@ -152,9 +210,9 @@ class LibraryControls(QObject):
                 status = record.status if record and record.status != "ready" else "pending"
                 problem = record.error if record else ""
             result.append({**self._describe_track(track), "status": status, "problem": problem})
-        return result
+        self._track_model.replace_rows(result)
 
-    @Property("QVariantList", notify=stateChanged)
+    @Property("QVariantList", notify=playlistsChanged)
     def playlists(self) -> list[dict]:
         return [
             {
@@ -167,7 +225,7 @@ class LibraryControls(QObject):
             for p in self._snapshot.playlists.values()
         ]
 
-    @Property("QVariantList", notify=stateChanged)
+    @Property("QVariantList", notify=historyChanged)
     def history(self) -> list[dict]:
         return [
             {
@@ -181,8 +239,10 @@ class LibraryControls(QObject):
 
     @Slot(str)
     def search(self, text: str) -> None:
-        self._filter = text.strip().casefold()
-        self.stateChanged.emit()
+        query = text.strip().casefold()
+        if query != self._filter:
+            self._filter = query
+            self._update_track_model(resort=True)
 
     @Slot("QVariantList")
     def importFiles(self, urls: list[QUrl]) -> None:
@@ -200,38 +260,60 @@ class LibraryControls(QObject):
 
     @Slot(int)
     def removeTrack(self, track_id: int) -> None:
-        self._accepted(
-            self._service.submit(
-                lambda: self._service.tracks.remove(track_id),
-                invalidate=True,
-            )
+        self._edit_playlist(lambda: self._service.tracks.remove(track_id), invalidate=True)
+
+    def _edit_playlist(self, action: Callable[[], None], *, invalidate: bool = False) -> bool:
+        accepted = self._service.submit(action, invalidate=invalidate, playlist_edit=True)
+        if accepted or not self._service.snapshot.progress.active:
+            self._accepted(accepted)
+        return accepted
+
+    @Slot(str, result=bool)
+    def createPlaylist(self, name: str) -> bool:
+        return bool(name.strip()) and self._edit_playlist(
+            lambda: self._service.playlists.create(name)
         )
 
-    @Slot(str)
-    def createPlaylist(self, name: str) -> None:
-        if name.strip():
-            self._accepted(self._service.submit(lambda: self._service.playlists.create(name)))
+    @Slot(str, str, result=bool)
+    def renamePlaylist(self, key: str, name: str) -> bool:
+        try:
+            name = validate_playlist_name(name)
+        except ValueError:
+            return False
+        if key not in self._snapshot.playlists:
+            return False
+        if any(
+            playlist.id != key and playlist.name.casefold() == name.casefold()
+            for playlist in self._snapshot.playlists.values()
+        ):
+            self._message = "playlist_name_in_use"
+            self.stateChanged.emit()
+            return False
+        return self._edit_playlist(lambda: self._service.playlists.rename(key, name))
+
+    @Slot(str, result=bool)
+    def deletePlaylist(self, key: str) -> bool:
+        return key in self._snapshot.playlists and self._edit_playlist(
+            lambda: self._service.playlists.delete(key),
+            invalidate=True,
+        )
 
     @Slot(str, bool, bool)
     def configurePlaylist(self, key: str, shuffle: bool, resume: bool) -> None:
-        self._accepted(
-            self._service.submit(
-                lambda: self._service.playlists.configure(key, shuffle=shuffle, resume=resume),
-                invalidate=True,
-            )
+        self._edit_playlist(
+            lambda: self._service.playlists.configure(key, shuffle=shuffle, resume=resume),
+            invalidate=True,
         )
 
     @Slot(str, int, bool)
     def setPlaylistMember(self, key: str, track_id: int, included: bool) -> None:
         change = self._service.playlists.add if included else self._service.playlists.remove
-        self._accepted(self._service.submit(lambda: change(key, track_id), invalidate=True))
+        self._edit_playlist(lambda: change(key, track_id), invalidate=True)
 
     @Slot(str, int, int)
     def movePlaylistTrack(self, key: str, track_id: int, target_id: int) -> None:
         if key and track_id != target_id:
-            self._accepted(
-                self._service.submit(lambda: self._service.playlists.move(key, track_id, target_id))
-            )
+            self._edit_playlist(lambda: self._service.playlists.move(key, track_id, target_id))
 
     @Slot(int, int)
     def setNormalization(self, target: int, maximum: int) -> None:

@@ -10,6 +10,13 @@ HISTORY_LIMIT = 5000
 HISTORY_SECONDS = 90 * 86400
 
 
+def validate_playlist_name(name: str) -> str:
+    name = name.strip()
+    if not 1 <= len(name) <= 100:
+        raise ValueError("Invalid playlist name")
+    return name
+
+
 @dataclass(frozen=True, slots=True)
 class Playlist:
     id: str
@@ -66,9 +73,7 @@ class PlaylistStore:
             )
 
     def create(self, name: str) -> str:
-        name = name.strip()
-        if not 1 <= len(name) <= 100:
-            raise ValueError("Invalid playlist name")
+        name = validate_playlist_name(name)
         key = uuid4().hex
         with self._transaction() as connection:
             connection.execute(
@@ -76,6 +81,18 @@ class PlaylistStore:
                 (key, name, name.casefold()),
             )
         return key
+
+    def rename(self, key: str, name: str) -> None:
+        name = validate_playlist_name(name)
+        with self._transaction() as connection:
+            connection.execute(
+                "UPDATE playlists SET name=?,name_key=? WHERE id=?",
+                (name, name.casefold(), key),
+            )
+
+    def delete(self, key: str) -> None:
+        with self._transaction() as connection:
+            connection.execute("DELETE FROM playlists WHERE id=?", (key,))
 
     def configure(self, key: str, *, shuffle: bool, resume: bool) -> None:
         with self._transaction() as connection:

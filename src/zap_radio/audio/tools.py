@@ -46,7 +46,11 @@ class MediaTools:
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                creationflags=(
+                    subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
+                    if os.name == "nt"
+                    else 0
+                ),
             )
         except OSError as error:
             raise MediaToolError("tools_unavailable", retryable=True) from error

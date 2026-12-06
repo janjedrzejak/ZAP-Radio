@@ -20,6 +20,17 @@ from zap_radio.library.normalization import NormalizationSettings, Normalizer
 
 
 @dataclass(frozen=True, slots=True)
+class NormalizationProgress:
+    completed: int = 0
+    total: int = 0
+    current_title: str = ""
+
+    @property
+    def active(self) -> bool:
+        return self.completed < self.total
+
+
+@dataclass(frozen=True, slots=True)
 class LibrarySnapshot:
     tracks: Mapping[int, Track] = field(default_factory=dict)
     playlists: Mapping[str, Playlist] = field(default_factory=dict)
@@ -30,6 +41,7 @@ class LibrarySnapshot:
     history: tuple[HistoryEntry, ...] = ()
     error: str = ""
     busy: str = ""
+    progress: NormalizationProgress = field(default_factory=NormalizationProgress)
 
 
 class LibraryService:
@@ -60,6 +72,7 @@ class LibraryService:
         self._last_scan = 0.0
         self._last_cleanup = 0.0
         self._last_progress = 0.0
+        self._batch: set[str] = set()
 
     @property
     def tools_available(self) -> bool:
@@ -77,14 +90,34 @@ class LibraryService:
         self._stop.set()
         self._thread.join()
 
-    def submit(self, action: Callable[[], None], *, invalidate: bool = False) -> bool:
+    def submit(
+        self, action: Callable[[], None], *, invalidate: bool = False, playlist_edit: bool = False
+    ) -> bool:
         try:
             with self._pending_lock:
+                if playlist_edit and self.snapshot.progress.active:
+                    return False
                 self._commands.put_nowait((action, invalidate))
                 self._pending_changes += int(invalidate)
             return True
         except Full:
             return False
+
+    def _batch_progress(
+        self, settings: NormalizationSettings, keys: set[str], records: Mapping[str, CacheRecord]
+    ) -> NormalizationProgress:
+        if not self.tools_available:
+            self._batch.clear()
+            return NormalizationProgress()
+        pending = {
+            key
+            for key in keys
+            if key not in records or records[key].status in ("pending", "working")
+        }
+        if settings != self.snapshot.settings or (pending and not self.snapshot.progress.active):
+            self._batch.clear()
+        self._batch.update(pending)
+        return NormalizationProgress(len(self._batch) - len(pending), len(self._batch))
 
     def import_paths(self, paths: tuple[Path, ...]) -> bool:
         def action() -> None:
@@ -127,6 +160,11 @@ class LibraryService:
             for track_id, key in keys.items()
             if self.cache.path_if_current(tracks[track_id], settings, records.get(key))
         )
+        progress = self._batch_progress(
+            settings,
+            {key for track_id, key in keys.items() if tracks[track_id].status == "verified"},
+            records,
+        )
         snapshot = LibrarySnapshot(
             tracks,
             playlists,
@@ -138,10 +176,12 @@ class LibraryService:
             settings,
             self.playlists.history(),
             busy=busy,
+            progress=progress,
         )
         if snapshot != self.snapshot:
-            self.snapshot = snapshot
-        return snapshot
+            with self._pending_lock:
+                self.snapshot = snapshot
+        return self.snapshot
 
     def _progress(self) -> None:
         current = monotonic()
@@ -159,7 +199,9 @@ class LibraryService:
             record = state.records.get(key)
             if record and (record.status != "pending" or record.retry_at > self.cache.now()):
                 continue
-            self.snapshot = replace(self.snapshot, busy="normalizing")
+            self.snapshot = replace(
+                self.snapshot, progress=replace(self.snapshot.progress, current_title=track.title)
+            )
             if self.cache.build(track, state.settings):
                 return True
         return False
@@ -200,9 +242,16 @@ class LibraryService:
                 if action is None and not self._stop.is_set() and self._normalize(self.snapshot):
                     self._publish()
             except sqlite3.IntegrityError:
-                self.snapshot = replace(self.snapshot, error="invalid_edit", busy="")
+                if action is None:
+                    initialized = False
+                    self._batch.clear()
+                    self.snapshot = LibrarySnapshot(error="storage_error")
+                else:
+                    self.snapshot = replace(self.snapshot, error="invalid_edit", busy="")
                 self._stop.wait(0.5)
             except (OSError, sqlite3.Error, SchemaError, ValueError):
+                initialized = False
+                self._batch.clear()
                 self.snapshot = LibrarySnapshot(error="storage_error")
                 self._stop.wait(1)
             finally:
