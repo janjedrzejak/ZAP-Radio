@@ -67,6 +67,9 @@ M4 operator workflows are implemented. M5–M7 are planned.
   `develop` at `38c916b`. Its tree matches the tested feature tip `bbd076d`.
   [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47586227798)
+- M4-01–03 are published on `feature/m4-operator-workflows` for review
+  into `develop`. [PR #38](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/38/checks)
 - While the repository was private, GitHub rejected protection for both `main`
   and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
