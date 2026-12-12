@@ -22,6 +22,7 @@ class _AudioWorker(QObject):
     playbackFinished = Signal(int, bool)
     playbackStarted = Signal(int)
     targetGainReached = Signal(int)
+    playbackStatus = Signal(int, int, int, str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -31,6 +32,8 @@ class _AudioWorker(QObject):
         self.timer.timeout.connect(self.tick)
 
     def initialize(self, clock: Callable[[], float]) -> None:
+        self._clock = clock
+        self._last_status_at = float("-inf")
         self.backend = QtAudioBackend()
         self.backend.setParent(self)
         self.engine = PlaybackEngine(
@@ -57,6 +60,12 @@ class _AudioWorker(QObject):
     def tick(self) -> None:
         self.engine.tick()
         self._update_timer()
+        now = self._clock()
+        if now - self._last_status_at >= 0.25:
+            status = self.backend.playback_status()
+            if status is not None:
+                self._last_status_at = now
+                self.playbackStatus.emit(*status)
 
     @Slot()
     def _route_lost(self) -> None:
@@ -99,6 +108,7 @@ class QtAudioThread(QObject):
     playbackFinished = Signal(int, bool)
     playbackStarted = Signal(int)
     targetGainReached = Signal(int)
+    playbackStatus = Signal(int, int, int, str)
     _execute = Signal(object)
 
     def __init__(
@@ -120,6 +130,7 @@ class QtAudioThread(QObject):
         self._worker.playbackFinished.connect(self.playbackFinished)
         self._worker.playbackStarted.connect(self.playbackStarted)
         self._worker.targetGainReached.connect(self.targetGainReached)
+        self._worker.playbackStatus.connect(self.playbackStatus)
         self._thread.start()
         try:
             self._call(self._worker.initialize, clock)

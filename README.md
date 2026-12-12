@@ -10,9 +10,10 @@ and preserves the emergency STOP lockout. System Settings supports configuration
 backup and restore. Sound Settings selects and monitors a Windows audio output.
 The playback engine implements gain caps, fades and mute-first STOP. The music
 library imports local MP3/WAV, normalizes them in the background and supports
-playlists and playback history. Scheduled playback requires current verified
-PCM and a commissioned output. The automation onboarding controls are planned
-for M4.
+playlists and playback history. The dashboard follows the effective Warsaw
+timetable. Operators can edit its weekly plan and date exceptions. Scheduled
+playback requires current verified PCM, a calibrated output, a confirmed STOP
+trial and explicit opt-in through the commissioning wizard.
 See [project status](docs/PROJECT_STATUS.md) for verified results and delivery gates.
 
 ## Run on a development workstation
@@ -45,4 +46,4 @@ covers the build and future installer.
 - [Roadmap](docs/ROADMAP.md), [backlog](docs/BACKLOG.md) and [test plan](docs/TEST_PLAN.md)
 - [Project status](docs/PROJECT_STATUS.md), [risks](docs/RISKS.md) and [contributing](CONTRIBUTING.md)
 
-The project repository is intended to be private. Keep runtime and school data local.
+The repository currently has public visibility. Keep runtime and school data local.

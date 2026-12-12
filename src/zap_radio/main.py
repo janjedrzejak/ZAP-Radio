@@ -19,18 +19,20 @@ from zap_radio.audio.tools import MediaToolError, MediaTools, tool_directory
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.recovery import ConfigurationRecovery
-from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
+from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
 from zap_radio.scheduler.runtime import RuntimeCoordinator
-from zap_radio.scheduler.timetable import Timetable
 from zap_radio.ui.audio_output import AudioOutputControls
+from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.controller import ShellController
+from zap_radio.ui.dashboard import DashboardControls
 from zap_radio.ui.library import LibraryControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
+from zap_radio.ui.schedule import ScheduleControls
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 
@@ -117,19 +119,15 @@ def _run_shell(
 
     music = PlaylistPlayback(library, audio_backend, output_ready)
 
-    def read_timetable() -> Timetable | None:
-        try:
-            return store.read()
-        except ScheduleStorageError:
-            return None
-
     clock = SystemClock()
+    evaluator = ScheduleEvaluator(clock)
+    schedule = ScheduleControls(store, evaluator, lambda: library_controls.playlist_names())
     runtime = RuntimeCoordinator(
         clock=clock,
         monotonic=monotonic,
-        evaluator=ScheduleEvaluator(clock),
-        read_safety=lambda: safety.snapshot,
-        read_timetable=read_timetable,
+        evaluator=evaluator,
+        read_safety=lambda: commissioning.runtime_safety(),
+        read_timetable=lambda: schedule.current,
         ready_playlists=lambda: library.ready_playlists if output_ready() else frozenset(),
         audio=music,
         continue_track=music.ended,
@@ -144,9 +142,27 @@ def _run_shell(
         tone_path,
     )
     library_controls = LibraryControls(library, music)
-    controller = ShellController(safety, runtime, audio_output, operator_audio, library_controls)
+    dashboard = DashboardControls(
+        clock, evaluator, lambda: schedule.current, library_controls.playlist_names
+    )
+    commissioning = CommissioningControls(
+        safety, runtime, clock, evaluator, schedule, audio_output, operator_audio, library
+    )
+    controller = ShellController(
+        safety,
+        runtime,
+        audio_output,
+        operator_audio,
+        library_controls,
+        dashboard,
+        schedule,
+        commissioning,
+    )
+    schedule.edited.connect(controller.refresh_runtime)
+    library_controls.playlistsChanged.connect(schedule.refresh_playlists)
     audio_backend.playbackStarted.connect(controller.playback_started)
     audio_backend.playbackFinished.connect(controller.playback_finished)
+    audio_backend.playbackStatus.connect(library_controls.playback_status)
     audio_backend.targetGainReached.connect(operator_audio.target_reached)
     recovery = RecoveryControls(ConfigurationRecovery(database))
     recovery.restoreRequested.connect(app.quit)

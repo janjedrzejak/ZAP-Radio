@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-06
 - **Application** 0.1.0-dev
-- **Current stage** M3 complete on `develop`. M4 operator workflows and onboarding are next.
+- **Current stage** M3 complete on `develop`. M4-01–03 implemented on the operator workflows feature branch for review.
 - **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
 
 ## Milestones and issues
@@ -11,7 +11,7 @@ M0 through M3 were approved and integrated into `develop`.
 M1 covers scheduler and safety behavior, including configuration recovery.
 M2 covers explicit output selection, playback control and operator audio checks.
 M3 covers the music library, normalization, validated playlists and playback history.
-M4–M7 are planned.
+M4 operator workflows are implemented. M5–M7 are planned.
 [M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 [M2 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/3)
 [M3 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/4)
@@ -35,10 +35,14 @@ M4–M7 are planned.
 | [M3-02](https://github.com/janjedrzejak/ZAP-Radio/issues/15) | Integrated | Pinned Windows FFmpeg/FFprobe, two-pass loudnorm and independent final PCM validation. [Pipeline and provenance](adr/0003-normalized-audio.md) |
 | [M3-03](https://github.com/janjedrzejak/ZAP-Radio/issues/17) | Integrated | SQLite retry state, startup recovery, atomic publication, settings invalidation and a 2 GiB cache with active pins. |
 | [M3-04](https://github.com/janjedrzejak/ZAP-Radio/issues/18) | Integrated | Validated playlists, sequence and shuffle, optional next-track resume, bounded history and continued scheduling through generation checks. |
+| [M4-01](https://github.com/janjedrzejak/ZAP-Radio/issues/19) | Implemented | Warsaw dashboard, player progress, accessible navigation and screenshots at both target resolutions. [Acceptance](tasks/M4-01-03.md#m4-01-dashboard-and-navigation) |
+| [M4-02](https://github.com/janjedrzejak/ZAP-Radio/issues/20) | Implemented | Weekly plan editing, date exceptions, library feedback, history filters and advanced settings. [Acceptance](tasks/M4-01-03.md#m4-02-operator-views) |
+| [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. The wizard shows the reason activation is unavailable and when to press STOP. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
 
 ## Repository and publication
 
-- Private repository with verified personal-account administrator access.
+- GitHub confirmed public visibility and personal-account administrator access on
+  2026-12-06. The Product Owner approved publishing the M4 branch and PR publicly.
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
 - `develop` contains the M0 foundation, M1 scheduling and safety, the approved
   navigation layout correction, M2 audio and M3 library and normalization.
@@ -63,17 +67,19 @@ M4–M7 are planned.
   `develop` at `38c916b`. Its tree matches the tested feature tip `bbd076d`.
   [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47586227798)
-- GitHub rejected protection for both `main` and `develop` with HTTP 403 and
+- M4-01–03 are published on `feature/m4-operator-workflows` for review
+  into `develop`. [PR #38](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
+  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/38/checks)
+- While the repository was private, GitHub rejected protection for both `main`
+  and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
-  repository. Both branches report `protected: false`. Repository visibility
-  remains private. [GitHub branch protection eligibility](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+  repository. Both branches then reported `protected: false`.
+  [GitHub branch protection eligibility](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## Decisions and known limitations
 
-- The theme switch is at the bottom of the left navigation. A layout comparison
-  confirmed identical STOP coordinates at the target laptop sizes. At the
-  minimum window width the header reduces its reserve space when STOP would
-  extend beyond the window.
+- The theme switch is at the bottom of the left navigation. The header anchors
+  STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),
   [normalized audio](adr/0003-normalized-audio.md) and [local persistence](adr/0004-local-persistence.md)
   record the adopted decisions. The preview uses a one-folder Windows bundle.
@@ -85,14 +91,14 @@ M4–M7 are planned.
   1–10% linear gain range and manual checks use the saved limit. Theme changes
   apply to the current run.
 - Restore runs after confirmed output shutdown under the instance lock and
-  requires manual restart. It accepts standalone v1 through v8 archives,
+  requires manual restart. It accepts standalone v1 through v9 archives,
   keeps one local rescue copy and latches review. The previous database remains
   in place on a failed replacement. Power-loss durability across file
   replacement and recovery while other software writes the profile are unverified.
 - An unconfirmed write inhibits the current process and the next startup latches
   recovery. The UI distinguishes confirmed STOP, storage failure and recovery.
-  The explicit lockout acknowledgement leaves automation off. Enabling
-  automation is later work.
+  The explicit lockout acknowledgement leaves automation off. The M4 wizard
+  provides a separate opt-in after checking the current configuration.
 - SQLite v5 preserves the selected output and leaves older profiles without a
   calibrated cap. Changing the output clears its previous cap. Supported
   resolution acceptance and physical audio remain unverified. [Risk register](RISKS.md)
@@ -108,8 +114,7 @@ M4–M7 are planned.
   available and blocks playlist edits while a batch or retry is pending. The
   catalog updates status rows without restarting its view, and the media worker
   uses below-normal subprocess priority on Windows.
-  Schedule editing and automation onboarding remain M4 tasks. The Windows
-  preview bundles the pinned tools. Production redistribution still requires
+  The Windows preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
 
 ## Latest automated tests
@@ -118,6 +123,14 @@ Windows 10 x64 build 19045, Python 3.12.13, SQLite via Python,
 PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
 PyInstaller 6.19.0 and uv 0.11.26.
 
+- M4 passed all 167 pytest tests with Qt offscreen and the pinned FFmpeg tools.
+  The uv lock, Ruff lint, Ruff formatting, QML lint and packaged Windows smoke
+  startup passed. The M4 screenshots use simulated output and transport status.
+  [M4 acceptance and screenshots](tasks/M4-01-03.md)
+- The STOP wizard follow-up passed all 168 tests, Ruff lint and formatting,
+  QML lint and packaged Windows smoke startup. A local Qt run reached the
+  saved level with silent PCM, saved the STOP trial and exposed the consent
+  control after acknowledging the lockout.
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
 - All 157 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,
@@ -198,7 +211,6 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Start [M4-01](https://github.com/janjedrzejak/ZAP-Radio/issues/19) with the
-   operator dashboard and accessible navigation.
+1. Review the M4 changes and confirm operator workflows before M5 delivery.
 2. Review the original UX files once supplied. School deployment remains a
    separate approval at the pilot gate.

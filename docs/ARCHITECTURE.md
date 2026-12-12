@@ -28,7 +28,10 @@ reconciliation, and the coordinator uses ports for time, data and audio.
 The playback port owns Qt Multimedia and a monotonic timer on a dedicated
 event loop. Audio starts muted on one selected endpoint and requires an
 authorized generation, a validated local source and a positive gain cap.
-The preview supplies an empty catalog and zero cap.
+The operator dashboard uses the same Warsaw boundary resolver as playback and
+observes the active generation's media position and duration. Commissioning
+combines the current timetable, the latest library readiness, the selected
+route and its calibration with the persisted opt-in.
 Keep QML in `ui` and distribution assets in `packaging` and `installer`.
 
 ## Safety and time
@@ -65,14 +68,14 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-Schema v8 stores the singleton safety state, its active session, the local
+Schema v9 stores the singleton safety state, its active session, the local
 timetable, the optional audio output selection and calibration limit, the
 source catalog, normalization records, playlists and playback history.
 
 | Entity | Relationship and constraints | Index and retention |
 | --- | --- | --- |
-| Safety state | One singleton with STOP, configured automation, recovery latch and active-session ID. STOP and recovery require automation off. | Primary key, retained indefinitely. |
-| Settings and devices | Store one optional opaque output ID and its nullable calibrated gain cap. Use the live device label for display. Wizard prerequisites are later settings. | Singleton selection row. Changing the ID clears the cap. |
+| Safety state | One singleton with STOP, configured automation, recovery latch, active-session ID, output-bound STOP evidence and a commissioning fingerprint. STOP and recovery require automation off. | Primary key, retained indefinitely. |
+| Settings and devices | Store one optional opaque output ID and its nullable calibrated gain cap. Use the live device label for display. | Singleton selection row. Changing the ID clears the cap. |
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Derive the cache key from the source digest and settings/format fingerprint. Store delivered metrics, file stamp, status and failure details. | Cache key and readiness/LRU index. Default cap 2 GiB and eviction of unpinned least-recently-used entries. |
 | Playlists and members | Many-to-many tracks via ordered members. Keep stable positions; deleting a playlist referenced by a slot requires reassignment or disabling the slot. | Unique playlist name and playlist/position; index track reference. |

@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
+from string import hexdigits
 from typing import Final
 
 from zap_radio.core.safety import SafetySnapshot, SafetyStorageError
@@ -48,6 +49,13 @@ MIGRATIONS: Final = (
     CATALOG_MIGRATION,
     CACHE_MIGRATION,
     PLAYLIST_MIGRATION,
+    (
+        """ALTER TABLE safety_state ADD COLUMN commissioning_key TEXT
+            CHECK (commissioning_key IS NULL OR length(commissioning_key) = 64)""",
+        """ALTER TABLE safety_state ADD COLUMN stop_check_key TEXT
+            CHECK (stop_check_key IS NULL OR length(stop_check_key) = 64)""",
+        "UPDATE safety_state SET automation_enabled = 0",
+    ),
 )
 
 
@@ -92,12 +100,15 @@ class Database:
     @staticmethod
     def _read_snapshot(connection: sqlite3.Connection) -> SafetySnapshot:
         rows = connection.execute(
-            "SELECT id, emergency_stop, automation_enabled, recovery_required, active_session"
+            "SELECT id, emergency_stop, automation_enabled, recovery_required, active_session,"
+            " commissioning_key, stop_check_key"
             " FROM safety_state LIMIT 2"
         ).fetchall()
         if len(rows) != 1:
             raise SchemaError("Missing or invalid safety state")
-        row_id, stop, automation, recovery, active_session = rows[0]
+        row_id, stop, automation, recovery, active_session, commissioning_key, stop_check_key = (
+            rows[0]
+        )
         if (
             row_id != 1
             or (stop, automation) not in ((0, 0), (0, 1), (1, 0))
@@ -106,6 +117,10 @@ class Database:
                 active_session is not None
                 and (not isinstance(active_session, str) or len(active_session) != 32)
             )
+            or any(
+                key is not None and (len(key) != 64 or not all(char in hexdigits for char in key))
+                for key in (commissioning_key, stop_check_key)
+            )
         ):
             raise SchemaError("Missing or invalid safety state")
         return SafetySnapshot(
@@ -113,6 +128,8 @@ class Database:
             automation_configured=bool(automation),
             recovery_required=bool(recovery),
             session_active=active_session is not None,
+            commissioning_key=commissioning_key,
+            stop_check_key=stop_check_key,
         )
 
     @contextmanager
@@ -136,6 +153,10 @@ class Database:
                                              ELSE recovery_required END,
                     automation_enabled = CASE WHEN active_session IS NOT NULL THEN 0
                                               ELSE automation_enabled END,
+                    commissioning_key = CASE WHEN active_session IS NOT NULL THEN NULL
+                                             ELSE commissioning_key END,
+                    stop_check_key = CASE WHEN active_session IS NOT NULL THEN NULL
+                                          ELSE stop_check_key END,
                     active_session = ?
                     WHERE id = 1""",
                 (session_id,),
@@ -145,7 +166,8 @@ class Database:
     def engage_emergency_stop(self, session_id: str) -> SafetySnapshot:
         return self._update_owned_session(
             session_id,
-            """UPDATE safety_state SET emergency_stop = 1, automation_enabled = 0
+            """UPDATE safety_state SET emergency_stop = 1, automation_enabled = 0,
+                commissioning_key = NULL
                 WHERE id = 1 AND active_session = ?""",
         )
 
@@ -153,7 +175,26 @@ class Database:
         return self._update_owned_session(
             session_id,
             """UPDATE safety_state SET emergency_stop = 0, recovery_required = 0,
-                automation_enabled = 0 WHERE id = 1 AND active_session = ?""",
+                automation_enabled = 0, commissioning_key = NULL
+                WHERE id = 1 AND active_session = ?""",
+        )
+
+    def save_stop_check(self, session_id: str, key: str) -> SafetySnapshot:
+        return self._update_owned_session(
+            session_id,
+            """UPDATE safety_state SET stop_check_key = ?
+                WHERE id = 1 AND emergency_stop = 1 AND active_session = ?""",
+            key,
+        )
+
+    def configure_automation(self, session_id: str, key: str | None) -> SafetySnapshot:
+        return self._update_owned_session(
+            session_id,
+            """UPDATE safety_state SET automation_enabled = ?, commissioning_key = ?
+                WHERE id = 1 AND emergency_stop = 0 AND recovery_required = 0
+                    AND active_session = ?""",
+            int(key is not None),
+            key,
         )
 
     def finish_safety_session(self, session_id: str) -> SafetySnapshot:
@@ -162,11 +203,13 @@ class Database:
             "UPDATE safety_state SET active_session = NULL WHERE id = 1 AND active_session = ?",
         )
 
-    def _update_owned_session(self, session_id: str, statement: str) -> SafetySnapshot:
+    def _update_owned_session(
+        self, session_id: str, statement: str, *parameters: object
+    ) -> SafetySnapshot:
         with self._safety_transaction() as connection:
             self.require_current_schema(connection)
             self._read_snapshot(connection)
-            result = connection.execute(statement, (session_id,))
+            result = connection.execute(statement, (*parameters, session_id))
             if result.rowcount != 1:
                 raise SchemaError("Current process does not own the active safety session")
             return self._read_snapshot(connection)

@@ -45,7 +45,10 @@ ColumnLayout {
         "invalid_edit": qsTr("Nie można zapisać zmiany. Sprawdź nazwę playlisty."),
         "playlist_name_in_use": qsTr("Playlista o tej nazwie już istnieje."),
         "storage_error": qsTr("Błąd zapisu lub odczytu biblioteki."),
-        "tools_unavailable": qsTr("Narzędzia do przetwarzania dźwięku są niedostępne.")
+        "tools_unavailable": qsTr("Narzędzia do przetwarzania dźwięku są niedostępne."),
+        "import_complete": qsTr("Import zakończony. Sprawdź stan utworów na liście."),
+        "no_importable_files": qsTr("Nie znaleziono plików MP3 ani WAV do zaimportowania."),
+        "operation_complete": qsTr("Operacja zakończona.")
     })
     spacing: 12
 

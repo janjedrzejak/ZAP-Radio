@@ -17,6 +17,8 @@ class SafetySnapshot:
     storage_available: bool = True
     session_active: bool = False
     stop_pending: bool = False
+    commissioning_key: str | None = None
+    stop_check_key: str | None = None
 
     @property
     def inhibited(self) -> bool:
@@ -38,6 +40,8 @@ class SafetyRepository(Protocol):
     def engage_emergency_stop(self, session_id: str) -> SafetySnapshot: ...
     def acknowledge_safety_lockout(self, session_id: str) -> SafetySnapshot: ...
     def finish_safety_session(self, session_id: str) -> SafetySnapshot: ...
+    def save_stop_check(self, session_id: str, key: str) -> SafetySnapshot: ...
+    def configure_automation(self, session_id: str, key: str | None) -> SafetySnapshot: ...
 
 
 class SafetyService:
@@ -79,6 +83,25 @@ class SafetyService:
             self._snapshot = self._repository.acknowledge_safety_lockout(self._session_id)
         except SafetyStorageError:
             self._snapshot = SafetySnapshot(storage_available=False)
+
+    def confirm_stop_check(self, key: str) -> None:
+        if self._snapshot.session_active and self._snapshot.emergency_stop:
+            try:
+                self._snapshot = self._repository.save_stop_check(self._session_id, key)
+            except SafetyStorageError:
+                self._snapshot = SafetySnapshot(storage_available=False)
+
+    def configure_automation(self, key: str | None) -> bool:
+        if self._snapshot.inhibited:
+            return False
+        if key is None:
+            self._snapshot = replace(self._snapshot, automation_configured=False)
+        try:
+            self._snapshot = self._repository.configure_automation(self._session_id, key)
+        except SafetyStorageError:
+            self._snapshot = SafetySnapshot(storage_available=False)
+            return False
+        return True
 
     def finish(self) -> None:
         """Record normal termination once all application audio has stopped."""

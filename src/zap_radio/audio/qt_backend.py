@@ -64,6 +64,15 @@ class QtAudioBackend(QObject):
     def is_available(self) -> bool:
         return self._player.isAvailable()
 
+    def playback_status(self) -> tuple[int, int, int, str] | None:
+        generation = self._media_generation
+        if generation is None:
+            return None
+        states = QMediaPlayer.PlaybackState
+        state = self._player.playbackState()
+        mode = {states.PlayingState: "playing", states.PausedState: "paused"}.get(state, "loading")
+        return generation, self._player.position(), self._player.duration(), mode
+
     def bind_muted(self, identifier: bytes) -> None:
         self.silence_and_detach()
         device = self._devices().get(identifier)

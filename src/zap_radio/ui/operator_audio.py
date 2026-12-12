@@ -46,6 +46,7 @@ class OperatorAudioControls(QObject):
         self._source: Path | None = None
         self._identifier: bytes | None = None
         self._calibration: Calibration | None = None
+        self._manual_gain_generation: int | None = None
         self._limit = 0
         self._message = ""
         self._seconds = 0
@@ -132,6 +133,7 @@ class OperatorAudioControls(QObject):
         if self._runtime.operator_session is not None:
             return
         self._calibration = None
+        self._manual_gain_generation = None
         identifier = self._output.ready_identifier()
         self._message = "unavailable"
         if identifier is not None and not self._inhibited():
@@ -198,6 +200,22 @@ class OperatorAudioControls(QObject):
     def target_reached(self, generation: int) -> None:
         if self._calibration is not None and self._calibration.generation == generation:
             self._calibration.target_reached = True
+        session = self._runtime.operator_session
+        if (
+            session is not None
+            and session.generation == generation
+            and session.mode is PlaybackReason.MANUAL
+        ):
+            self._manual_gain_generation = generation
+
+    def manual_check_at_gain(self) -> bool:
+        session = self._runtime.operator_session
+        return (
+            session is not None
+            and session.mode is PlaybackReason.MANUAL
+            and session.generation == self._manual_gain_generation
+            and self._runtime.operator_seconds > 1
+        )
 
     def finished(self, generation: int, failed: bool) -> None:
         session = self._runtime.operator_session

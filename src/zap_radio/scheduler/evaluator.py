@@ -1,6 +1,6 @@
 """Deterministic authorization of scheduled playback, with no audio side effects."""
 
-from collections.abc import Set
+from collections.abc import Iterator, Set
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
@@ -95,6 +95,23 @@ class ScheduleEvaluator:
         except (TypeError, ValueError, ZoneInfoNotFoundError):
             self._timezone = None
 
+    def local_time(self, instant: datetime) -> datetime:
+        if self._timezone is None or instant.utcoffset() is None:
+            raise ValueError("The school time is unavailable")
+        return instant.astimezone(self._timezone)
+
+    def occurrences(self, timetable: Timetable, day: date) -> Iterator[Occurrence]:
+        zone = self._timezone
+        if zone is None:
+            raise ValueError("The school time zone is unavailable")
+        for slot in timetable.slots_for(day):
+            if slot.enabled:
+                start = _resolve_boundary(day, slot.start_minute, zone)
+                end = _resolve_boundary(day, slot.end_minute, zone)
+                if start is None or end is None or start >= end:
+                    raise ValueError("The slot does not have uniquely resolved boundaries")
+                yield Occurrence(day, slot, start, end, end - min(self._fade_duration, end - start))
+
     def evaluate(
         self,
         timetable: Timetable | None,
@@ -127,18 +144,11 @@ class ScheduleEvaluator:
         active = None
         next_start = None
         try:
-            for slot in timetable.slots_for(local_date):
-                if not slot.enabled:
-                    continue
-                start = _resolve_boundary(local_date, slot.start_minute, zone)
-                end = _resolve_boundary(local_date, slot.end_minute, zone)
-                if start is None or end is None or start >= end:
-                    return PlaybackDecision(PlaybackReason.INVALID_SLOT_TIME)
-                if start <= instant < end:
-                    fade = end - min(self._fade_duration, end - start)
-                    active = Occurrence(local_date, slot, start, end, fade)
-                elif instant < start and (next_start is None or start < next_start):
-                    next_start = start
+            for occurrence in self.occurrences(timetable, local_date):
+                if occurrence.starts_at <= instant < occurrence.ends_at:
+                    active = occurrence
+                elif instant < occurrence.starts_at and next_start is None:
+                    next_start = occurrence.starts_at
         except (OverflowError, ValueError):
             return PlaybackDecision(PlaybackReason.INVALID_SLOT_TIME)
 

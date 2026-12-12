@@ -42,6 +42,8 @@ class LibrarySnapshot:
     error: str = ""
     busy: str = ""
     progress: NormalizationProgress = field(default_factory=NormalizationProgress)
+    loaded: bool = False
+    notice: str = ""
 
 
 class LibraryService:
@@ -73,6 +75,7 @@ class LibraryService:
         self._last_cleanup = 0.0
         self._last_progress = 0.0
         self._batch: set[str] = set()
+        self._notice = ""
 
     @property
     def tools_available(self) -> bool:
@@ -82,6 +85,21 @@ class LibraryService:
     def ready_playlists(self) -> frozenset[str]:
         with self._pending_lock:
             return frozenset() if self._pending_changes else self.snapshot.ready_playlists
+
+    def validate_playlists(self, requested: frozenset[str]) -> frozenset[str]:
+        state = self.snapshot
+        valid = set()
+        for key in requested & self.ready_playlists:
+            playlist = state.playlists.get(key)
+            if playlist is None:
+                continue
+            for track_id in state.ready_tracks.intersection(playlist.track_ids):
+                track = state.tracks[track_id]
+                record = state.records.get(state.settings.key(track.digest))
+                if self.cache.path_if_current(track, state.settings, record) is not None:
+                    valid.add(key)
+                    break
+        return frozenset(valid) & self.ready_playlists
 
     def start(self) -> None:
         self._thread.start()
@@ -122,7 +140,8 @@ class LibraryService:
     def import_paths(self, paths: tuple[Path, ...]) -> bool:
         def action() -> None:
             self.snapshot = replace(self.snapshot, busy="importing")
-            self.catalog.import_paths(paths, self._progress)
+            checked = self.catalog.import_paths(paths, self._progress)
+            self._notice = "import_complete" if checked else "no_importable_files"
 
         return self.submit(action)
 
@@ -177,6 +196,8 @@ class LibraryService:
             self.playlists.history(),
             busy=busy,
             progress=progress,
+            loaded=True,
+            notice=self._notice,
         )
         if snapshot != self.snapshot:
             with self._pending_lock:
@@ -235,6 +256,7 @@ class LibraryService:
                     initialized = True
                 try:
                     action, invalidate = self._commands.get(timeout=0.75)
+                    self._notice = "operation_complete"
                     action()
                 except Empty:
                     pass

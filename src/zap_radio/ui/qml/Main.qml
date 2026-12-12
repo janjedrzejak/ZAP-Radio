@@ -10,6 +10,7 @@ ApplicationWindow {
     required property var recovery
     required property url schoolLogo
     property int currentPage: 0
+    property bool setupOpen: !!controller.commissioning && !controller.commissioning.previouslyEnabled
     property date currentTime: new Date()
     readonly property var audioOutput: window.controller.audioOutput
     readonly property var operatorAudio: window.controller.operatorAudio
@@ -74,6 +75,9 @@ ApplicationWindow {
     palette.highlight: theme.primary
     palette.highlightedText: "white"
 
+    onCurrentPageChanged: if (scroll.viewport) scroll.viewport.contentY = 0
+    onActiveFocusItemChanged: Qt.callLater(scroll.revealFocus)
+
     Theme { id: theme; dark: themeSwitch.checked }
 
     Timer {
@@ -81,6 +85,11 @@ ApplicationWindow {
         running: true
         repeat: true
         onTriggered: window.currentTime = new Date()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+S"
+        onActivated: window.controller.requestStop()
     }
 
     component StatusCard: Frame {
@@ -113,47 +122,21 @@ ApplicationWindow {
         }
     }
 
-    component ActionButton: Button {
-        id: action
-        property bool primaryAction: false
-        readonly property bool filled: enabled && primaryAction
-        leftPadding: 16
-        rightPadding: 16
-        topPadding: 8
-        bottomPadding: 8
-        Layout.minimumHeight: 40
-
-        background: Rectangle {
-            radius: 6
-            color: !action.enabled ? theme.surface
-                 : action.filled ? (action.down ? Qt.darker(theme.primary, 1.15)
-                                    : action.hovered ? Qt.lighter(theme.primary, 1.10)
-                                    : theme.primary)
-                 : action.down ? Qt.darker(theme.background, 1.08)
-                 : action.hovered ? theme.background : theme.surface
-            border.width: action.visualFocus ? 2 : 1
-            border.color: action.visualFocus ? (action.filled ? "#FFFFFF" : theme.ink)
-                        : action.filled ? theme.primary : theme.border
-        }
-
-        contentItem: Label {
-            text: action.text
-            color: !action.enabled ? theme.secondaryInk : action.filled ? "#FFFFFF" : theme.ink
-            font: action.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
+    component ShellButton: ActionButton { theme: window.appTheme }
 
     header: Rectangle {
+        id: appHeader
         height: 76
         color: theme.navy
 
         RowLayout {
             id: headerRow
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: stopButton.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             anchors.leftMargin: 24
-            anchors.rightMargin: 24
+            anchors.rightMargin: 16
             spacing: 16
 
             Image {
@@ -168,12 +151,12 @@ ApplicationWindow {
             }
             ColumnLayout {
                 id: headerTitle
-                Layout.fillWidth: true
+                Layout.fillWidth: false
                 spacing: 3
                 Label { text: "ZAP Radio"; color: "white"; font.pixelSize: 24; font.bold: true }
                 Label { text: qsTr("Muzyka we właściwym czasie."); color: "#DFE9F4" }
             }
-            // Reserve the header space that anchors the established STOP placement.
+            Item { Layout.fillWidth: true }
             Item {
                 id: normalizationPanel
                 readonly property bool active: window.library?.normalizationActive ?? false
@@ -183,8 +166,8 @@ ApplicationWindow {
                 readonly property real logoSpace: headerLogo.visible
                     ? headerLogo.Layout.preferredWidth + headerRow.spacing : 0
                 readonly property real contentSpace: logoSpace + headerTitle.implicitWidth
-                    + stopButton.Layout.preferredWidth + 2 * headerRow.spacing
-                Layout.preferredWidth: Math.min(showProgress ? 230 : themeSwitch.implicitWidth,
+                    + 2 * headerRow.spacing
+                Layout.preferredWidth: Math.min(showProgress ? 230 : 0,
                     Math.max(0, headerRow.width - contentSpace))
                 Layout.preferredHeight: showProgress ? progressColumn.implicitHeight
                                                      : themeSwitch.implicitHeight
@@ -226,26 +209,28 @@ ApplicationWindow {
                     }
                 }
             }
-            Button {
-                id: stopButton
-                objectName: "emergencyStopButton"
-                text: qsTr("STOP awaryjny")
-                Accessible.description: qsTr("Zapisuje blokadę awaryjną")
-                Layout.fillWidth: false
-                Layout.preferredWidth: 158
-                Layout.preferredHeight: 46
-                font.bold: true
-                palette.button: theme.stopButton
-                palette.buttonText: "white"
-                palette.highlight: "white"
-                background: Rectangle {
-                    color: stopButton.down ? "#891C2A" : theme.stopButton
-                    radius: 6
-                    border.width: stopButton.visualFocus ? 2 : 0
-                    border.color: "white"
-                }
-                onClicked: window.controller.requestStop()
+        }
+        Button {
+            id: stopButton
+            objectName: "emergencyStopButton"
+            anchors.right: appHeader.right
+            anchors.rightMargin: 24
+            anchors.verticalCenter: appHeader.verticalCenter
+            width: 158
+            height: 46
+            text: qsTr("STOP awaryjny")
+            Accessible.description: qsTr("Zatrzymuje emisję i zapisuje blokadę. Skrót Ctrl+Shift+S.")
+            font.bold: true
+            palette.button: theme.stopButton
+            palette.buttonText: "white"
+            palette.highlight: "white"
+            background: Rectangle {
+                color: stopButton.down ? "#891C2A" : theme.stopButton
+                radius: 6
+                border.width: stopButton.visualFocus ? 2 : 0
+                border.color: "white"
             }
+            onClicked: window.controller.requestStop()
         }
     }
 
@@ -271,6 +256,8 @@ ApplicationWindow {
                         required property int index
                         required property string modelData
                         text: modelData
+                        objectName: "navigation" + index
+                        Accessible.description: highlighted ? qsTr("Bieżący ekran") : ""
                         highlighted: window.currentPage === index
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -311,10 +298,28 @@ ApplicationWindow {
 
         ScrollView {
             id: scroll
+            readonly property Flickable viewport: contentItem as Flickable
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: availableWidth
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+            function revealFocus() {
+                if (!viewport)
+                    return
+                const focused = window.activeFocusItem
+                let ancestor = focused
+                while (ancestor && ancestor !== viewport.contentItem)
+                    ancestor = ancestor.parent
+                if (!ancestor || !focused)
+                    return
+                const y = focused.mapToItem(viewport.contentItem, 0, 0).y
+                if (y < viewport.contentY)
+                    viewport.contentY = Math.max(0, y - 10)
+                else if (y + focused.height > viewport.contentY + viewport.height)
+                    viewport.contentY = Math.min(Math.max(0, viewport.contentHeight - viewport.height),
+                        y + focused.height - viewport.height + 10)
+            }
 
             Pane {
                 width: scroll.availableWidth
@@ -323,32 +328,50 @@ ApplicationWindow {
                 contentItem: ColumnLayout {
                     spacing: 18
 
-                    ColumnLayout {
-                        spacing: 4
-                        Label {
-                            text: window.sections[window.currentPage]
-                            color: theme.ink
-                            font.pixelSize: 31
-                            font.bold: true
-                            Accessible.role: Accessible.Heading
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Label {
+                                text: window.sections[window.currentPage]
+                                color: theme.ink
+                                font.pixelSize: 31
+                                font.bold: true
+                                Accessible.role: Accessible.Heading
+                            }
+                            Label {
+                                objectName: "dashboardClock"
+                                visible: window.currentPage === 0
+                                text: window.controller.dashboard
+                                    ? (window.controller.dashboard.data.date
+                                        ? qsTr("%1 · %2 (Warszawa)")
+                                            .arg(Qt.formatDate(window.controller.dashboard.data.date, "dd.MM.yyyy"))
+                                            .arg(window.controller.dashboard.data.time)
+                                        : qsTr("Czas niedostępny"))
+                                    : window.currentTime.toLocaleString(
+                                        Qt.locale("pl_PL"), "dddd, d MMMM yyyy · HH:mm:ss")
+                                color: theme.secondaryInk
+                                font.pixelSize: 15
+                            }
                         }
-                        Label {
-                            objectName: "dashboardClock"
-                            visible: window.currentPage === 0
-                            text: window.currentTime.toLocaleString(
-                                Qt.locale("pl_PL"), "dddd, d MMMM yyyy · HH:mm:ss")
-                            color: theme.secondaryInk
-                            font.pixelSize: 15
+                        ShellButton {
+                            visible: window.currentPage === 0 && !!window.controller.commissioning
+                                     && window.controller.automationAllowed
+                            text: qsTr("Wstrzymaj automatyzację")
+                            onClicked: window.controller.commissioning.pause()
                         }
                     }
 
                     StatusCard {
                         objectName: "safetyStatusCard"
+                        visible: window.currentPage === 0 || window.controller.stopActive
                         heading: qsTr("Stan aplikacji")
                         value: !window.controller.storageAvailable ? qsTr("Błąd danych bezpieczeństwa")
                                : window.controller.stopSaved ? qsTr("Blokada awaryjna aktywna")
                                : window.controller.recoveryRequired ? qsTr("Wymagana kontrola po restarcie")
                                : window.controller.automationAllowed ? qsTr("Automatyzacja włączona")
+                               : window.controller.commissioning?.checks.ready ? qsTr("Automatyzacja wstrzymana")
                                : qsTr("Automatyzacja wyłączona")
                         valueColor: window.controller.stopActive ? theme.danger : theme.ink
                         detail: !window.controller.storageAvailable
@@ -357,10 +380,12 @@ ApplicationWindow {
                                   ? qsTr("Blokada została zapisana i pozostanie aktywna po ponownym uruchomieniu.")
                                   : window.controller.recoveryRequired
                                     ? qsTr("Sprawdź ustawienia po nieoczekiwanym zamknięciu programu lub przywróceniu kopii.")
-                                  : qsTr("Próby dźwięku są dostępne w ustawieniach dźwięku.")
+                                  : window.controller.automationAllowed
+                                    ? qsTr("Emisja przebiega według zapisanego planu.")
+                                    : qsTr("Próby dźwięku są dostępne w ustawieniach dźwięku.")
                     }
 
-                    ActionButton {
+                    ShellButton {
                         objectName: "releaseStopButton"
                         visible: window.controller.canReleaseStop
                         enabled: visible
@@ -369,38 +394,45 @@ ApplicationWindow {
                         onClicked: window.controller.releaseStop()
                     }
 
-                    RowLayout {
-                        visible: window.currentPage === 0
-                        spacing: 16
-                        uniformCellSizes: true
-                        StatusCard {
-                            heading: qsTr("Odtwarzanie")
-                            value: window.controller.scheduleReason === "output_stop_failed"
-                                   ? qsTr("Stan dźwięku nieznany")
-                                   : window.library?.playingTrack ? qsTr("Emisja zaplanowana")
-                                   : window.operatorMode[window.operatorAudio?.mode] || qsTr("Cisza")
-                            valueColor: window.controller.scheduleReason === "output_stop_failed"
-                                        ? theme.danger : theme.ink
-                            detail: (window.operatorAudio?.remainingSeconds ?? 0) > 0
-                                    ? qsTr("Do końca próby: %1 s").arg(window.operatorAudio.remainingSeconds)
-                                    : window.library?.playingTrack
-                                      || window.silenceDetails[window.controller.scheduleReason]
-                                      || qsTr("Gotowe utwory: %1").arg(window.library?.readyCount ?? 0)
-                        }
-                        StatusCard {
-                            heading: qsTr("Dane lokalne")
-                            value: window.controller.storageAvailable ? qsTr("Dostępne") : qsTr("Błąd")
-                            valueColor: window.controller.storageAvailable ? theme.good : theme.danger
-                            detail: qsTr("Ustawienia są przechowywane na tym komputerze.")
+                    ShellButton {
+                        visible: !!window.controller.commissioning && !window.controller.automationAllowed
+                            && ((window.currentPage === 0 && !window.setupOpen)
+                                || (window.currentPage !== 0 && window.setupOpen))
+                        text: window.currentPage === 0 ? qsTr("Uruchomienie automatyzacji")
+                              : qsTr("Wróć do uruchomienia automatyzacji")
+                        onClicked: {
+                            window.setupOpen = true
+                            window.currentPage = 0
                         }
                     }
 
-                    Label {
-                        visible: window.currentPage === 1
-                        text: qsTr("Edycja przerw i wyjątków kalendarza pojawi się w kolejnej wersji.")
-                        color: theme.secondaryInk
-                        wrapMode: Text.Wrap
+                    CommissioningWizard {
+                        visible: window.currentPage === 0 && window.setupOpen
+                            && !window.controller.automationAllowed
                         Layout.fillWidth: true
+                        controller: window.controller
+                        theme: window.appTheme
+                        onOpenPage: function(page) { window.currentPage = page }
+                        onCollapse: window.setupOpen = false
+                    }
+
+                    Dashboard {
+                        visible: window.currentPage === 0
+                        Layout.fillWidth: true
+                        controller: window.controller
+                        theme: window.appTheme
+                        reasonLabels: window.silenceDetails
+                        outputLabels: window.outputStatusText
+                        modeLabels: window.operatorMode
+                    }
+
+                    ScheduleEditor {
+                        visible: window.currentPage === 1 && !!window.controller.schedule
+                        Layout.fillWidth: true
+                        schedule: window.controller.schedule
+                        library: window.library
+                        theme: window.appTheme
+                        today: window.controller.dashboard?.data.date ?? ""
                     }
 
                     MusicLibrary {
@@ -508,14 +540,14 @@ ApplicationWindow {
                                     palette.mid: theme.border
                                     textFromValue: function(value, locale) { return Number(value).toLocaleString(locale, "f", 0) + "%" }
                                 }
-                                ActionButton {
+                                ShellButton {
                                     objectName: "startCalibrationButton"
                                     enabled: soundChecks.canStart
                                     primaryAction: true
                                     text: qsTr("Odtwórz sygnał (5 s)")
                                     onClicked: window.operatorAudio.startCalibration(testPercent.value)
                                 }
-                                ActionButton {
+                                ShellButton {
                                     objectName: "saveCalibrationButton"
                                     enabled: soundChecks.canStart
                                         && window.operatorAudio?.testedPercent === testPercent.value
@@ -526,13 +558,13 @@ ApplicationWindow {
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                ActionButton {
+                                ShellButton {
                                     objectName: "startManualButton"
                                     enabled: soundChecks.canStart && (window.operatorAudio?.calibratedPercent ?? 0) > 0
                                     text: qsTr("Próba ręczna (10 s)")
                                     onClicked: window.operatorAudio.startManual()
                                 }
-                                ActionButton {
+                                ShellButton {
                                     objectName: "cancelAudioCheckButton"
                                     enabled: soundChecks.testActive
                                     text: qsTr("Zakończ próbę")
@@ -553,8 +585,14 @@ ApplicationWindow {
                         }
                     }
 
+                    Switch {
+                        id: advancedSettings
+                        visible: window.currentPage === 5 && !!window.library
+                        text: qsTr("Ustawienia zaawansowane")
+                    }
+
                     ColumnLayout {
-                        visible: window.currentPage === 3 && !!window.library
+                        visible: advancedSettings.visible && advancedSettings.checked
                         Layout.fillWidth: true
                         Label {
                             text: qsTr("Normalizacja głośności")
@@ -589,11 +627,23 @@ ApplicationWindow {
                                 value: window.library?.maximumDbtp ?? -2
                                 Accessible.name: qsTr("Maksymalny poziom szczytowy w dBTP")
                             }
-                            ActionButton {
+                            ShellButton {
                                 text: qsTr("Zapisz ustawienia normalizacji")
+                                enabled: loudnessTarget.value !== window.library?.targetLufs
+                                         || truePeakLimit.value !== window.library?.maximumDbtp
                                 onClicked: window.library.setNormalization(loudnessTarget.value,
                                                                           truePeakLimit.value)
                             }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: window.library?.status === "storage_error"
+                                  ? qsTr("Nie można zapisać ustawień normalizacji.")
+                                  : window.library?.status === "queue_full"
+                                    ? qsTr("Kolejka jest pełna. Spróbuj ponownie za chwilę.") : ""
+                            visible: text.length > 0
+                            color: theme.danger
                         }
                     }
 
@@ -609,14 +659,14 @@ ApplicationWindow {
                         }
                         RowLayout {
                             spacing: 12
-                            ActionButton {
+                            ShellButton {
                                 objectName: "backupConfigurationButton"
                                 text: qsTr("Utwórz kopię")
                                 primaryAction: true
                                 enabled: !!window.recovery && !window.recovery.busy
                                 onClicked: window.recovery.chooseBackupFolder()
                             }
-                            ActionButton {
+                            ShellButton {
                                 objectName: "chooseRestoreButton"
                                 text: qsTr("Przywróć z kopii")
                                 enabled: !!window.recovery && !window.recovery.busy
@@ -647,12 +697,12 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                             }
                             RowLayout {
-                                ActionButton {
+                                ShellButton {
                                     objectName: "cancelRestoreButton"
                                     text: qsTr("Anuluj")
                                     onClicked: window.recovery.cancelRestore()
                                 }
-                                ActionButton {
+                                ShellButton {
                                     objectName: "confirmRestoreButton"
                                     text: qsTr("Przywróć i zamknij")
                                     primaryAction: true
