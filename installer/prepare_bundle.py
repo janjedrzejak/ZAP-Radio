@@ -1,0 +1,83 @@
+"""Stage runtime notices and an inventory for the exact Windows installer payload."""
+
+import ctypes
+import os
+import shutil
+import subprocess
+import sys
+from hashlib import file_digest
+from importlib.metadata import distribution
+from pathlib import Path
+
+
+def copy_license(package: str, suffix: str, target: Path) -> None:
+    metadata = distribution(package)
+    license_path = next(entry for entry in metadata.files or () if str(entry).endswith(suffix))
+    shutil.copyfile(metadata.locate_file(license_path), target)
+
+
+def ffmpeg_notices(bundle: Path, notices: Path) -> None:
+    tools = bundle / "_internal" / "zap_radio" / "tools" / "ffmpeg"
+    shutil.copyfile(tools / "LICENSE.txt", notices / "ffmpeg-tools-LGPL-3.txt")
+    versions = []
+    for name in ("ffmpeg", "ffprobe"):
+        result = subprocess.run(
+            [str(tools / f"{name}.exe"), "-version"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        versions.append(result.stdout)
+    (notices / "ffmpeg-tools-build.txt").write_text("\n".join(versions), encoding="utf-8")
+
+    qt = bundle / "_internal" / "PySide6"
+    with os.add_dll_directory(str(qt)):
+        avcodec = ctypes.CDLL(str(next(qt.glob("avcodec-*.dll"))))
+        avutil = ctypes.CDLL(str(next(qt.glob("avutil-*.dll"))))
+        avcodec.avcodec_configuration.restype = ctypes.c_char_p
+        avcodec.avcodec_license.restype = ctypes.c_char_p
+        avutil.av_version_info.restype = ctypes.c_char_p
+        values = (
+            avutil.av_version_info(),
+            avcodec.avcodec_license(),
+            avcodec.avcodec_configuration(),
+        )
+    (notices / "qt-ffmpeg-build.txt").write_text(
+        "\n".join(value.decode("utf-8") for value in values) + "\n", encoding="utf-8"
+    )
+
+
+def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
+    if not (bundle / "ZAP Radio.exe").is_file():
+        raise FileNotFoundError("The Windows one-folder bundle has not been built")
+    notices = bundle / "licenses"
+    notices.mkdir(exist_ok=True)
+    shutil.copyfile(Path(__file__).with_name("THIRD_PARTY_NOTICES.md"), notices / "NOTICE.md")
+    shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
+    shutil.copyfile(compiler / "license.txt", notices / "Inno-Setup.txt")
+    for source, target in (
+        ("LGPL-3.0-only.txt", "Qt-LGPL-3.txt"),
+        ("GPL-3.0-only.txt", "GNU-GPL-3.txt"),
+        ("COPYING.LGPLv2.1", "qt-ffmpeg-LGPL-2.1.txt"),
+    ):
+        shutil.copyfile(license_texts / source, notices / target)
+    copy_license("PyInstaller", "licenses/COPYING.txt", notices / "PyInstaller.txt")
+    copy_license("tzdata", "licenses/LICENSE", notices / "tzdata.txt")
+    copy_license("tzdata", "licenses/LICENSE_APACHE", notices / "tzdata-Apache.txt")
+    ffmpeg_notices(bundle, notices)
+
+    files = [
+        bundle / "ZAP Radio.exe",
+        *[path for path in (bundle / "_internal").rglob("*") if path.is_file()],
+        *[path for path in notices.rglob("*") if path.is_file()],
+    ]
+    with (bundle / "SHA256SUMS.txt").open("w", encoding="utf-8", newline="\n") as inventory:
+        for path in sorted(files):
+            with path.open("rb") as stream:
+                sha256 = file_digest(stream, "sha256").hexdigest()
+            print(f"{sha256}  {path.relative_to(bundle).as_posix()}", file=inventory)
+
+
+if __name__ == "__main__":
+    prepare(*(Path(argument).resolve(strict=True) for argument in sys.argv[1:]))

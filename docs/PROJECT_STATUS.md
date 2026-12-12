@@ -1,9 +1,9 @@
 # Project status
 
-- **Updated** 2026-12-06
+- **Updated** 2026-12-12
 - **Application** 0.1.0-dev
-- **Current stage** M3 complete on `develop`. M4-01–03 implemented on the operator workflows feature branch for review.
-- **Deployment readiness** Development preview on Windows only. School deployment requires the M6 gate and Product Owner approval.
+- **Current stage** M5 Windows validation candidate. M4 and M5 branch integration and promotion are tracked below.
+- **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
 
@@ -11,7 +11,7 @@ M0 through M3 were approved and integrated into `develop`.
 M1 covers scheduler and safety behavior, including configuration recovery.
 M2 covers explicit output selection, playback control and operator audio checks.
 M3 covers the music library, normalization, validated playlists and playback history.
-M4 operator workflows are implemented. M5–M7 are planned.
+M4 operator workflows and M5 Windows delivery are implemented. M6–M7 are planned.
 [M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 [M2 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/3)
 [M3 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/4)
@@ -38,6 +38,8 @@ M4 operator workflows are implemented. M5–M7 are planned.
 | [M4-01](https://github.com/janjedrzejak/ZAP-Radio/issues/19) | Implemented | Warsaw dashboard, player progress, accessible navigation and screenshots at both target resolutions. [Acceptance](tasks/M4-01-03.md#m4-01-dashboard-and-navigation) |
 | [M4-02](https://github.com/janjedrzejak/ZAP-Radio/issues/20) | Implemented | Weekly plan editing, date exceptions, library feedback, history filters and advanced settings. [Acceptance](tasks/M4-01-03.md#m4-02-operator-views) |
 | [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. The wizard shows the reason activation is unavailable and when to press STOP. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
+| [M5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/22) | Implemented | Native Windows tray with shared STOP, optional HKCU startup and local log rotation. Controlled logout/login remains pending. [Acceptance](tasks/M5-01-02.md#m5-01-desktop-operation) |
+| [M5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/23) | Installer candidate | Offline package, payload inventory, SHA-256, license notices and source links. [Acceptance](tasks/M5-01-02.md#m5-02-installer) |
 
 ## Repository and publication
 
@@ -67,9 +69,13 @@ M4 operator workflows are implemented. M5–M7 are planned.
   `develop` at `38c916b`. Its tree matches the tested feature tip `bbd076d`.
   [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47586227798)
-- M4-01–03 are published on `feature/m4-operator-workflows` for review
-  into `develop`. [PR #38](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
-  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/38/checks)
+- M4-01–03 were integrated into `develop` at `bc24ab7` through PR #38.
+  PR #39 promotes the M4 baseline to `main`.
+  [M4 integration PR](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
+  [M4 promotion and Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/39)
+- PR #40 integrates the M5-01–02 Windows validation candidate into
+  `develop` after M4. The M5 promotion follows M4 on `main`.
+  [M5 integration and Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/40)
 - While the repository was private, GitHub rejected protection for both `main`
   and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
@@ -131,6 +137,15 @@ PyInstaller 6.19.0 and uv 0.11.26.
   QML lint and packaged Windows smoke startup. A local Qt run reached the
   saved level with silent PCM, saved the STOP trial and exposed the consent
   control after acknowledging the lockout.
+- M5 passed all 173 tests with the pinned FFmpeg tools, uv offline lock
+  validation, Ruff lint and formatting, and QML lint. On Windows 10 22H2,
+  a native tray check exercised hide, restore and STOP with a simulated
+  playback port. A native HKCU check exercised registration in an isolated
+  key. Inno Setup 6.4.3 built the per-user Windows x64 candidate. The
+  local rehearsal verified fresh installation, the running-application guard,
+  upgrade, startup-key removal, rollback and uninstall with a preserved
+  synthetic profile. Three installed smoke launches passed with restricted PATH.
+  [M5 acceptance and limitations](tasks/M5-01-02.md)
 - uv offline lock validation, Ruff lint and formatting, and QML lint passed.
 - All 157 pytest tests passed with Qt offscreen and the pinned FFmpeg tools.
   Coverage includes v1 migration,
@@ -211,6 +226,5 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review the M4 changes and confirm operator workflows before M5 delivery.
-2. Review the original UX files once supplied. School deployment remains a
-   separate approval at the pilot gate.
+1. Verify controlled logout/login and complete clean offline installer and
+   distribution acceptance before M6. School deployment requires separate approval.

@@ -165,6 +165,32 @@ sprzed ostatniej wymiany. Aby wskazać plik ratunkowy do przywrócenia,
 najpierw skopiuj go do osobnego folderu. W razie błędu sprawdź komunikat
 i przekaż go osobie odpowiedzialnej za konfigurację.
 
+## Instalacja w systemie Windows
+
+Uruchom sprawdzony instalator na koncie, z którego będzie korzystać ZAP
+Radio. Instalator zawiera środowisko aplikacji i narzędzia audio. Skrót
+**ZAP Radio** znajdziesz w menu Start. Przed aktualizacją utwórz kopię
+konfiguracji i zakończ aplikację z zasobnika. Harmonogram, biblioteka
+i historia pozostają na koncie także po odinstalowaniu.
+
+Aby wrócić do wcześniejszej wersji, odinstaluj bieżącą i użyj zachowanego
+instalatora zgodnego z wersją bazy. Przed ponowną emisją sprawdź konfigurację
+i próbę STOP.
+
+## Zasobnik i start po zalogowaniu
+
+- Zminimalizuj okno lub wybierz **Ukryj okno w zasobniku** przy zamykaniu.
+  Ukryte ZAP Radio nadal wykonuje zapisany harmonogram.
+- Kliknij ikonę ZAP Radio obok zegara, aby przywrócić okno. W menu ikony
+  są także **STOP awaryjny** i **Zakończ ZAP Radio**. Zakończenie aplikacji
+  zatrzymuje jej dźwięk.
+- W **Ustawieniach systemu** możesz włączyć albo wyłączyć **start po
+  zalogowaniu** dla bieżącego konta Windows. Start po zalogowaniu korzysta
+  z zapisanej konfiguracji emisji i stanu STOP.
+- W tej samej sekcji wybierz **Otwórz folder dziennika**, aby znaleźć ostatnie
+  zdarzenia techniczne. Dziennik przechowuje stan aplikacji i zdarzenia
+  uruchomienia, zatrzymania oraz zmian wyjścia.
+
 ## Przygotowanie komputera do pilotażu
 
 Z administratorem wybierz analogowe wyjście prowadzące do wzmacniacza. Ustal

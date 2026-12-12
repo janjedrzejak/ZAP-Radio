@@ -247,8 +247,8 @@ def test_restore_in_normal_entry_point_requires_confirmed_output_stop(
         restore_attempts.append(selected)
         return original_restore(recovery, selected)
 
-    def operate_shell(controller, controls):
-        engine = load_shell(controller, controls)
+    def operate_shell(controller, controls, desktop=None):
+        engine = load_shell(controller, controls, desktop)
         (window,) = engine.rootObjects()
         window.setProperty("currentPage", 5)
         controls._select_restore(archive)

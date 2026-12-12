@@ -30,3 +30,5 @@
 - Edit and copy weekly breaks, maintain date exceptions, filter the latest emission events and keep normalization controls under advanced system settings.
 - Require a validated timetable and playlists, a calibrated output, a confirmed STOP trial and deliberate opt-in before automation. Revoke authorization when a prerequisite fails.
 - Keep the commissioning activation button visible and explain when a STOP trial is running, accepted or needs to be retried.
+- Add Windows tray controls for show, hide, emergency STOP and clean exit, optional startup for the current account, and a bounded local diagnostic log.
+- Build an offline per-user Inno Setup package with replaceable runtime libraries, source and license notices, SHA-256 inventories, and an isolated install, upgrade, rollback and uninstall rehearsal.

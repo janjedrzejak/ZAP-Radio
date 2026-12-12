@@ -2,13 +2,14 @@
 
 import os
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PySide6.QtCore import QLocale, QLockFile, QStandardPaths, QTimer, QUrl
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QMessageBox
@@ -21,6 +22,7 @@ from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
+from zap_radio.diagnostics import Diagnostics, local_diagnostics
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
@@ -29,23 +31,27 @@ from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.dashboard import DashboardControls
+from zap_radio.ui.desktop import DesktopControls
 from zap_radio.ui.library import LibraryControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
 from zap_radio.ui.schedule import ScheduleControls
+from zap_radio.windows import hold_installation_mutex, startup_registration
 
 PACKAGE_DIR = Path(__file__).resolve().parent
+LOGO = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
 
 
 def load_shell(
-    controller: ShellController, recovery: RecoveryControls | None = None
+    controller: ShellController,
+    recovery: RecoveryControls | None = None,
+    desktop: DesktopControls | None = None,
 ) -> QQmlApplicationEngine:
     QQuickStyle.setStyle("Basic")
     engine = QQmlApplicationEngine()
-    logo_path = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
-    logo_url = QUrl.fromLocalFile(str(logo_path)) if logo_path.is_file() else QUrl()
+    logo_url = QUrl.fromLocalFile(str(LOGO)) if LOGO.is_file() else QUrl()
     engine.setInitialProperties(
-        {"controller": controller, "recovery": recovery, "schoolLogo": logo_url}
+        {"controller": controller, "recovery": recovery, "schoolLogo": logo_url, "desktop": desktop}
     )
     engine.load(QUrl.fromLocalFile(str(PACKAGE_DIR / "ui" / "qml" / "Main.qml")))
     return engine
@@ -72,10 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     if not location:
         QMessageBox.critical(None, "ZAP Radio", "Brak dostępu do lokalnego katalogu danych.")
         return 2
-    return run_instance(app, Path(location))
+    return run_instance(app, Path(location), background=args == ["--background"])
 
 
-def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False) -> int:
+def run_instance(
+    app: QApplication, directory: Path, *, smoke_test: bool = False, background: bool = False
+) -> int:
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -91,20 +99,46 @@ def run_instance(app: QApplication, directory: Path, *, smoke_test: bool = False
                 None, "ZAP Radio", "Aplikacja już działa lub katalog danych jest zajęty."
             )
         return 2
-    try:
-        return run_shell(app, Database(directory / "radio.sqlite3"), smoke_test=smoke_test)
-    finally:
-        lock.unlock()
+    with ExitStack() as stack:
+        stack.callback(lock.unlock)
+        if not smoke_test:
+            try:
+                stack.enter_context(hold_installation_mutex())
+            except OSError:
+                QMessageBox.critical(None, "ZAP Radio", "Nie można zabezpieczyć uruchomienia.")
+                return 2
+        return run_shell(
+            app, Database(directory / "radio.sqlite3"), smoke_test=smoke_test, background=background
+        )
 
 
-def run_shell(app: QApplication, database: Database, *, smoke_test: bool = False) -> int:
-    with TemporaryDirectory(prefix="zap-radio-audio-") as directory:
-        return _run_shell(app, database, Path(directory) / "test.wav", smoke_test=smoke_test)
+def run_shell(
+    app: QApplication, database: Database, *, smoke_test: bool = False, background: bool = False
+) -> int:
+    with (
+        TemporaryDirectory(prefix="zap-radio-audio-") as directory,
+        local_diagnostics(database.path.parent) as diagnostics,
+    ):
+        return _run_shell(
+            app,
+            database,
+            Path(directory) / "test.wav",
+            diagnostics,
+            smoke_test=smoke_test,
+            background=background,
+        )
 
 
 def _run_shell(
-    app: QApplication, database: Database, tone_path: Path, *, smoke_test: bool = False
+    app: QApplication,
+    database: Database,
+    tone_path: Path,
+    diagnostics: Diagnostics,
+    *,
+    smoke_test: bool,
+    background: bool,
 ) -> int:
+    diagnostics.event("background_start" if background else "session_start")
     safety = SafetyService(database)
     store = ScheduleStore(database)
     audio_store = AudioOutputStore(database)
@@ -165,9 +199,17 @@ def _run_shell(
     audio_backend.playbackStatus.connect(library_controls.playback_status)
     audio_backend.targetGainReached.connect(operator_audio.target_reached)
     recovery = RecoveryControls(ConfigurationRecovery(database))
-    recovery.restoreRequested.connect(app.quit)
-    engine = load_shell(controller, recovery)
+    desktop = (
+        None
+        if smoke_test
+        else DesktopControls(
+            app, QIcon(str(LOGO)), controller.requestStop, startup_registration(), diagnostics
+        )
+    )
+    recovery.restoreRequested.connect(app.quit if desktop is None else desktop.requestExit)
+    engine = load_shell(controller, recovery, desktop)
     if not engine.rootObjects():
+        diagnostics.event("interface_load_failed")
         audio_output.close()
         audio_backend.close()
         return 1
@@ -181,23 +223,69 @@ def _run_shell(
             audio_backend.close()
             return 3
         QTimer.singleShot(0, app.quit)
+    elif desktop is not None:
+        desktop.bind_window(engine.rootObjects()[0], background=background)
+
+    def handle_logout(_manager) -> None:
+        diagnostics.event("windows_session_ending")
+        controller.close_runtime()
+        if desktop is not None:
+            desktop.requestExit()
+
+    app.commitDataRequest.connect(handle_logout)
+
+    previous_reason = None
+    previous_output = None
+
+    def record_state() -> None:
+        nonlocal previous_reason, previous_output
+        reason = controller.scheduleReason
+        if reason != previous_reason:
+            diagnostics.event(f"runtime_{reason}")
+            previous_reason = reason
+        route = audio_output.state
+        if route != previous_output:
+            diagnostics.event(f"output_{route}")
+            previous_output = route
+        if desktop is not None:
+            if not controller.storageAvailable:
+                status = "Błąd danych bezpieczeństwa"
+            elif controller.stopActive:
+                status = "Blokada aktywna"
+            elif controller.automationAllowed:
+                status = "Automatyzacja włączona"
+            else:
+                status = "Automatyzacja wyłączona"
+            desktop.set_status(status)
+
+    controller.stateChanged.connect(record_state)
+    audio_output.stateChanged.connect(record_state)
     library_running = not smoke_test and controller.storageAvailable
     if library_running:
         library.start()
     controller.refresh_runtime()
+    record_state()
     try:
         exit_code = app.exec()
     finally:
         output_stopped = controller.close_runtime()
+        app.commitDataRequest.disconnect(handle_logout)
         try:
             audio_output.close()
         finally:
             output_stopped = audio_backend.close() and output_stopped
+            if desktop is not None:
+                desktop.close()
             if library_running:
                 library.close()
             recovery.finish_backup()
     if exit_code == 0 and output_stopped:
         safety.finish()
+    diagnostics.event(
+        "session_end_confirmed"
+        if exit_code == 0 and output_stopped and safety.snapshot.storage_available
+        else "session_end_unconfirmed"
+    )
     if exit_code == 0 and recovery.restore_source is not None:
         engine.rootObjects()[0].setProperty("visible", False)
         return recovery.finish_restore(output_stopped=output_stopped)

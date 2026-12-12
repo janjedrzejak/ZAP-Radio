@@ -8,6 +8,7 @@ ApplicationWindow {
     id: window
     required property var controller
     required property var recovery
+    property var desktop: null
     required property url schoolLogo
     property int currentPage: 0
     property bool setupOpen: !!controller.commissioning && !controller.commissioning.previouslyEnabled
@@ -77,6 +78,12 @@ ApplicationWindow {
 
     onCurrentPageChanged: if (scroll.viewport) scroll.viewport.contentY = 0
     onActiveFocusItemChanged: Qt.callLater(scroll.revealFocus)
+    onClosing: function(event) {
+        if (window.desktop?.trayAvailable && !window.desktop.exiting) {
+            event.accepted = false
+            closeChoice.open()
+        }
+    }
 
     Theme { id: theme; dark: themeSwitch.checked }
 
@@ -123,6 +130,39 @@ ApplicationWindow {
     }
 
     component ShellButton: ActionButton { theme: window.appTheme }
+
+    Dialog {
+        id: closeChoice
+        objectName: "closeChoice"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Zamknąć okno ZAP Radio?")
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: qsTr("Po ukryciu w zasobniku harmonogram nadal działa.")
+                color: theme.ink
+            }
+            ShellButton {
+                objectName: "keepRunningButton"
+                text: qsTr("Ukryj okno w zasobniku")
+                primaryAction: true
+                onClicked: {
+                    closeChoice.close()
+                    window.desktop.hideWindow()
+                }
+            }
+            ShellButton {
+                objectName: "exitFromCloseButton"
+                text: qsTr("Zakończ ZAP Radio i zatrzymaj dźwięk")
+                onClicked: {
+                    closeChoice.close()
+                    window.desktop.requestExit()
+                }
+            }
+            ShellButton { text: qsTr("Anuluj"); onClicked: closeChoice.close() }
+        }
+    }
 
     header: Rectangle {
         id: appHeader
@@ -411,6 +451,7 @@ ApplicationWindow {
                             && !window.controller.automationAllowed
                         Layout.fillWidth: true
                         controller: window.controller
+                        desktop: window.desktop
                         theme: window.appTheme
                         onOpenPage: function(page) { window.currentPage = page }
                         onCollapse: window.setupOpen = false
@@ -582,6 +623,47 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: window.currentPage === 5 && !!window.desktop
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            text: qsTr("Uruchamianie i diagnostyka")
+                            color: theme.ink
+                            font.bold: true
+                            font.pixelSize: 18
+                        }
+                        StartupSetting {
+                            Layout.fillWidth: true
+                            desktop: window.desktop
+                            theme: window.appTheme
+                        }
+                        RowLayout {
+                            ShellButton {
+                                visible: window.desktop?.trayAvailable ?? false
+                                text: qsTr("Ukryj w zasobniku")
+                                onClicked: window.desktop.hideWindow()
+                            }
+                            ShellButton {
+                                text: qsTr("Otwórz folder dziennika")
+                                enabled: window.desktop?.diagnosticsAvailable ?? false
+                                onClicked: window.desktop.openDiagnostics()
+                            }
+                            ShellButton {
+                                text: qsTr("Zakończ ZAP Radio")
+                                onClicked: window.desktop.requestExit()
+                            }
+                        }
+                        Label {
+                            visible: !(window.desktop?.diagnosticsAvailable ?? false)
+                                     || window.desktop?.message === "diagnostics_error"
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: theme.danger
+                            text: qsTr("Dziennik aplikacji jest niedostępny.")
                         }
                     }
 
