@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-12
 - **Application** 0.1.0-dev
-- **Current stage** M3 complete on `develop`. M5-01–02 are implemented on a feature branch based on the open M4 PR.
+- **Current stage** M5 Windows validation candidate. M4 and M5 branch integration and promotion are tracked below.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
@@ -69,9 +69,13 @@ M4 operator workflows and M5 Windows delivery are implemented. M6–M7 are plann
   `develop` at `38c916b`. Its tree matches the tested feature tip `bbd076d`.
   [PR #37](https://github.com/janjedrzejak/ZAP-Radio/pull/37) ·
   [Develop integration CI](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/47586227798)
-- M4-01–03 are published on `feature/m4-operator-workflows` for review
-  into `develop`. [PR #38](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
-  [Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/38/checks)
+- M4-01–03 were integrated into `develop` at `bc24ab7` through PR #38.
+  PR #39 promotes the M4 baseline to `main`.
+  [M4 integration PR](https://github.com/janjedrzejak/ZAP-Radio/pull/38) ·
+  [M4 promotion and Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/39)
+- PR #40 integrates the M5-01–02 Windows validation candidate into
+  `develop` after M4. The M5 promotion follows M4 on `main`.
+  [M5 integration and Windows CI](https://github.com/janjedrzejak/ZAP-Radio/pull/40)
 - While the repository was private, GitHub rejected protection for both `main`
   and `develop` with HTTP 403 and
   reported that the current plan does not support protection for this private
@@ -222,6 +226,5 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review M4 and the stacked M5 changes. Retarget M5 into `develop` once M4 is integrated.
-2. Verify controlled logout/login and complete clean offline installer and
+1. Verify controlled logout/login and complete clean offline installer and
    distribution acceptance before M6. School deployment requires separate approval.
