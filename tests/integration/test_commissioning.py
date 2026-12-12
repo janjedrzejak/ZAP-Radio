@@ -250,7 +250,9 @@ def test_clean_restart_uses_saved_checks_and_restore_removes_evidence(
         restarted.close()
 
 
-def test_fresh_profile_opens_dashboard_and_setup_is_on_demand(qapp, tmp_path, monkeypatch):
+def test_fresh_profile_suggestions_are_optional_and_independently_accessible(
+    qapp, tmp_path, monkeypatch
+):
     scenario = Scenario(tmp_path, monkeypatch)
     scenario.controller.refresh_runtime()
     engine = load_shell(scenario.controller)
@@ -264,10 +266,21 @@ def test_fresh_profile_opens_dashboard_and_setup_is_on_demand(qapp, tmp_path, mo
         open_commissioning(window)
         instruction = window.findChild(QQuickItem, "commissioningInstruction")
         assert instruction.isVisible()
-        assert "Wybierz urządzenie" in instruction.property("text")
-        window.setProperty("currentPage", 3)
-        open_commissioning(window)
-        assert window.property("currentPage") == 0
+        assert "brakujące ustawienia" in instruction.property("text")
+        for name, page in (
+            ("suggestCalibration", 3),
+            ("suggestSchedule", 1),
+            ("suggestMusicLibrary", 2),
+            ("suggestAudioOutput", 3),
+        ):
+            link = window.findChild(QQuickItem, name)
+            assert link.isVisible() and link.isEnabled()
+            assert QMetaObject.invokeMethod(link, "clicked")
+            assert window.property("currentPage") == page
+            open_commissioning(window)
+
+        assert not window.findChild(QQuickItem, "commissioningManualTest").isEnabled()
+        assert not window.findChild(QQuickItem, "enableAutomation").isEnabled()
         collapse = window.findChild(QQuickItem, "collapseCommissioning")
         assert QMetaObject.invokeMethod(collapse, "clicked")
         assert not window.property("setupOpen")
@@ -278,11 +291,14 @@ def test_fresh_profile_opens_dashboard_and_setup_is_on_demand(qapp, tmp_path, mo
         scenario.close()
 
 
-def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
+def test_stop_suggestion_is_available_without_schedule_and_keeps_activation_gated(
     qapp, tmp_path, monkeypatch
 ):
     scenario = Scenario(tmp_path, monkeypatch)
     scenario.prepare(tmp_path)
+    scenario.store.replace_weekday(Weekday.MONDAY, ())
+    scenario.schedule.read()
+    scenario.controller.refresh_runtime()
     engine = load_shell(scenario.controller)
     (window,) = engine.rootObjects()
     try:
@@ -291,13 +307,16 @@ def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
         stop = window.findChild(QQuickItem, "emergencyStopButton")
         instruction = window.findChild(QQuickItem, "commissioningInstruction")
         enable = window.findChild(QQuickItem, "enableAutomation")
+        schedule = window.findChild(QQuickItem, "suggestSchedule")
+        assert schedule.isVisible() and schedule.isEnabled()
+        assert start.isVisible() and start.isEnabled()
         assert enable.isVisible() and not enable.isEnabled()
         assert QMetaObject.invokeMethod(start, "clicked")
         assert "Przygotowywanie sygnału" in instruction.property("text")
         assert QMetaObject.invokeMethod(stop, "clicked")
-        assert "Blokada jest aktywna" in instruction.property("text")
+        assert "Emisja jest zablokowana" in instruction.property("text")
         scenario.controller.releaseStop()
-        assert "próba STOP nie została zaliczona" in instruction.property("text")
+        assert "Próba STOP nie została zaliczona" in instruction.property("text")
         assert not scenario.safety.snapshot.stop_check_key and not enable.isEnabled()
 
         assert QMetaObject.invokeMethod(start, "clicked")
@@ -307,6 +326,14 @@ def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
         assert QMetaObject.invokeMethod(stop, "clicked")
         assert "Próba STOP zaliczona" in instruction.property("text")
         scenario.controller.releaseStop()
+        assert not start.isVisible()
+        assert not enable.isEnabled()
+        scenario.store.replace_weekday(
+            Weekday.MONDAY, (Slot("Przerwa", 540, 550, scenario.playlist),)
+        )
+        scenario.schedule.read()
+        scenario.controller.refresh_runtime()
+        assert not schedule.isVisible()
         consent = window.findChild(QQuickItem, "commissioningConsent")
         assert consent.isVisible() and consent.isEnabled()
         assert not enable.isEnabled()

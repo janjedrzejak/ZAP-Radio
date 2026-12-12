@@ -661,8 +661,8 @@ ApplicationWindow {
                             visible: !!window.controller.commissioning && !window.controller.automationAllowed
                                 && ((window.currentPage === 0 && !window.setupOpen)
                                     || (window.currentPage !== 0 && window.setupOpen))
-                            text: window.currentPage === 0 ? qsTr("Uruchomienie automatyzacji")
-                                  : qsTr("Wróć do uruchomienia automatyzacji")
+                            text: window.currentPage === 0 ? qsTr("Automatyzacja")
+                                  : qsTr("Wróć do automatyzacji")
                             onClicked: {
                                 window.currentPage = 0
                                 window.setupOpen = true
@@ -673,9 +673,8 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             active: window.setupOpen && !window.controller.automationAllowed
                             visible: active && window.currentPage === 0
-                            sourceComponent: CommissioningWizard {
+                            sourceComponent: AutomationPanel {
                                 controller: window.controller
-                                desktop: window.desktop
                                 theme: window.appTheme
                                 onOpenPage: function(page) { window.currentPage = page }
                                 onCollapse: {

@@ -99,7 +99,9 @@ validated normalized tracks, saves a timetable with at least one enabled
 slot, and calibrates the endpoint. Pressing global STOP during a manual
 test can record evidence for that endpoint and cap. The current generation
 must have reached the test gain and the runtime must confirm shutdown. The
-operator clears the saved lockout and explicitly opts in through the wizard.
+operator clears the saved lockout and explicitly opts in through the
+Automation panel. The panel suggests incomplete settings without imposing
+an order for unrelated actions.
 The enable action checks current source and artifact stamps in the scheduled
 playlists before committing the opt-in.
 

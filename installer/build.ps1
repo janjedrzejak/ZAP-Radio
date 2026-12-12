@@ -3,7 +3,7 @@ param(
     [string] $Compiler,
     [string] $OutputDirectory,
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
-    [string] $Version = '0.1.0.9',
+    [string] $Version = '0.1.0.10',
     [switch] $Rehearsal
 )
 $ErrorActionPreference = 'Stop'

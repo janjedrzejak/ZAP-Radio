@@ -9,8 +9,8 @@ awaryjną na komputerze.
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
 dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
 w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
-Po uruchomieniu od razu otwiera się pulpit. Kreator jest dostępny pod
-przyciskiem **Uruchomienie automatyzacji**.
+Po uruchomieniu od razu otwiera się pulpit. Przycisk **Automatyzacja**
+otwiera sugestie dotyczące konfiguracji emisji.
 Zegar emisyjny pokazuje czas warszawski i aktualne oznaczenie CET albo CEST.
 Pulpit odlicza czas do następnej przerwy zapisanej w planie lub do końca
 bieżącego zezwolenia na emisję albo próbę. Zaplanowana przerwa może być
@@ -39,29 +39,29 @@ Po zapisanym STOP lub przywróceniu kopii sprawdź ustawienia i wybierz
 Automatyzacja pozostanie wyłączona. Błąd danych bezpieczeństwa zgłoś
 osobie odpowiedzialnej za konfigurację.
 
-## Pierwsze uruchomienie automatyzacji
+## Automatyzacja
 
-1. Na **Pulpicie** otwórz **Uruchomienie automatyzacji**. Kreator wskazuje
-   pierwszą czynność, która wymaga uwagi. Po zapisaniu ustawienia użyj
-   **Wróć do uruchomienia automatyzacji**.
-2. Wybierz dostępne wyjście dźwięku. Zaimportuj muzykę, poczekaj na normalizację
-   i utwórz playlistę z gotowymi utworami.
-3. Zapisz co najmniej jedną aktywną przerwę i przypisz każdej aktywnej przerwie
-   playlistę z gotowym utworem. Przeprowadź kalibrację i zapisz limit głośności.
-4. W kreatorze wybierz **Uruchom próbę do sprawdzenia STOP (10 s)**.
-   Poczekaj na komunikat **Próba trwa**. Jeśli słyszysz sygnał, naciśnij
-   **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się komunikat
-   **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP został
-   naciśnięty przed rozpoczęciem sygnału lub po zakończeniu próby, ponów ją.
-5. Zaznacz zgodę na emisję według zapisanego planu i wybierz **Włącz
-   automatyzację**. Przycisk pozostaje nieaktywny, dopóki kreator wskazuje
-   czynność do wykonania lub pole zgody nie jest zaznaczone. Jeśli trwa
-   zaplanowana przerwa, muzyka może zacząć grać od razu.
+Panel **Automatyzacja** pokazuje sugestie dotyczące brakujących ustawień.
+Otwórz dowolne ustawienie bezpośrednio z panelu lub z menu po lewej. Panel
+można zwinąć w każdej chwili i nadal korzystać z aplikacji. Jeśli przejdziesz
+z panelu do ustawień, przycisk **Wróć do automatyzacji** prowadzi na pulpit.
+
+Do emisji według planu potrzebne są dostępne wyjście, zapisany limit
+głośności, zaliczona próba STOP i co najmniej jedna aktywna przerwa.
+Każda aktywna przerwa musi mieć playlistę z gotowym utworem. Po spełnieniu
+warunków zaznacz zgodę i wybierz **Włącz automatyzację**. Jeśli przerwa już
+trwa, muzyka może zacząć grać od razu.
+
+**Sprawdź STOP (10 s)** jest dostępne po zapisaniu limitu i wyłączeniu MUTE
+przy zwolnionej blokadzie. Gdy pojawi się komunikat **Próba trwa** i usłyszysz
+sygnał, naciśnij **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się
+komunikat **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP
+został naciśnięty poza próbą, uruchom ją ponownie.
 
 Po zwykłym zamknięciu i ponownym uruchomieniu aplikacja odczytuje zapisany
 limit głośności, zaliczoną próbę STOP i zgodę na emisję. Jeśli konfiguracja
 nadal jest ważna, automatyzacja wraca do zapisanego stanu bez udziału operatora.
-Po STOP lub użyciu **Wstrzymaj automatyzację** wróć do kreatora, aby ponownie
+Po STOP lub użyciu **Wstrzymaj automatyzację** wróć do panelu, aby ponownie
 udzielić zgody. Kalibrację powtórz po zmianie urządzenia. Próbę STOP powtórz
 po zmianie urządzenia lub limitu, nieoczekiwanym zamknięciu lub przywróceniu
 kopii.

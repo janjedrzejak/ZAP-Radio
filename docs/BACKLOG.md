@@ -284,6 +284,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Acceptance** Six Polish views, official ZST logo, both themes, global STOP, keyboard access, and evidence against the approved mockups at supported sizes.
 - **Operator review** Bring the layout, controls and visual hierarchy closer to the six approved references. Review the [refined gallery](ux/evidence/m5.5-refinement/README.md) with the visual follow-up in the M5.5 PR.
 - **Startup follow-up** Open the dashboard directly and load the commissioning wizard on demand. On a clean restart, retain the saved calibration, confirmed STOP and automation setting subject to existing revalidation.
+- **Automation panel follow-up** Show outstanding setup suggestions in any order. Keep explicit opt-in and revalidation for scheduled broadcasting. Build the Windows 0.1.0.10 validation installer.
 
 ## M5.5-02 · Broadcast clock
 

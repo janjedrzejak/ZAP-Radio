@@ -40,3 +40,4 @@
 - Refine the six broadcast views against the approved mockups with a shared studio header, full weekly overview, aligned catalog and history columns, and dedicated master console.
 - Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
 - Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
+- Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.
