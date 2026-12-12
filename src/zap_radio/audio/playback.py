@@ -44,6 +44,9 @@ class _Session:
     began_at: float | None = None
     last_gain: float = 0.0
     fade_gain: float | None = None
+    fade_master: float | None = None
+    envelope_gain: float = 0.0
+    use_master: bool = False
 
 
 class PlaybackEngine:
@@ -62,6 +65,8 @@ class PlaybackEngine:
         self._session: _Session | None = None
         self._last_sample: float | None = None
         self._stop_pending = False
+        self._master_gain = 1.0
+        self._muted = False
 
     @property
     def needs_service(self) -> bool:
@@ -80,10 +85,21 @@ class PlaybackEngine:
     def start(self, command: PlaybackCommand, source: Path | None, levels: GainSettings) -> None:
         fade_lead = (command.occurrence.ends_at - command.occurrence.fades_at).total_seconds()
         self.start_grant(
-            PlaybackGrant(command.generation, command.monotonic_deadline, source, levels, fade_lead)
+            PlaybackGrant(
+                command.generation, command.monotonic_deadline, source, levels, fade_lead
+            ),
+            use_master=True,
         )
 
-    def start_grant(self, grant: PlaybackGrant) -> None:
+    def set_master(self, gain: float, muted: bool) -> None:
+        if type(gain) not in (int, float) or not 0 <= gain <= 1 or type(muted) is not bool:
+            self._muted = True
+            self.tick()
+            raise PlaybackBackendError("Invalid master gain or mute state")
+        self._master_gain, self._muted = gain, muted
+        self.tick()
+
+    def start_grant(self, grant: PlaybackGrant, *, use_master: bool = False) -> None:
         if grant.generation <= self._latest_generation:
             raise PlaybackBackendError("The playback generation has retired")
         self._halt()
@@ -114,6 +130,7 @@ class PlaybackEngine:
             cutoff - grant.fade_lead_seconds,
             min(levels.requested, levels.maximum),
             levels.fade_in_seconds,
+            use_master=use_master,
         )
         try:
             self._transport.start_muted(grant.generation, source)
@@ -170,13 +187,22 @@ class PlaybackEngine:
             return
         if now >= session.fade_at:
             if session.fade_gain is None:
-                session.fade_gain = session.last_gain
+                session.fade_gain = session.envelope_gain
+                session.fade_master = self._master_gain
             span = max(session.cutoff - session.fade_at, 0.001)
             gain = session.fade_gain * min(1.0, (session.cutoff - now) / span)
         elif session.fade_in > 0:
             gain = session.target * min(1.0, (now - session.began_at) / session.fade_in)
         else:
             gain = session.target
+        session.envelope_gain = gain
+        if session.use_master:
+            master = self._master_gain
+            if session.fade_master is not None:
+                master = session.fade_master = min(master, session.fade_master)
+            gain *= master
+        if self._muted:
+            gain = 0.0
         if gain != session.last_gain:
             self._transport.set_gain(gain)
             session.last_gain = gain

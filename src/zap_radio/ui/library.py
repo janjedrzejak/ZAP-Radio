@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
@@ -14,6 +15,7 @@ from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE
 from zap_radio.ui.track_list import TrackListModel
+from zap_radio.ui.waveform import WaveformControls
 
 
 class LibraryControls(QObject):
@@ -23,14 +25,23 @@ class LibraryControls(QObject):
     historyChanged = Signal()
     progressChanged = Signal()
 
-    def __init__(self, service: LibraryService, playback: PlaylistPlayback) -> None:
+    def __init__(
+        self,
+        service: LibraryService,
+        playback: PlaylistPlayback,
+        waveform: WaveformControls | None = None,
+    ) -> None:
         super().__init__()
         self._service = service
         self._playback = playback
+        self._waveform = waveform
         self._snapshot = service.snapshot
         self._playing = None
         self._playing_generation: int | None = None
         self._playback_status: tuple[int, int, int, str] | None = None
+        self._effective_gain: tuple[int, float] | None = None
+        self._status_at = 0.0
+        self._advancing = False
         self._filter = ""
         self._sort = "title"
         self._descending = False
@@ -46,6 +57,8 @@ class LibraryControls(QObject):
         self._update_track_model(resort=True)
 
     def refresh(self) -> None:
+        if self._waveform is not None:
+            self._waveform.refresh()
         snapshot, playing = self._service.snapshot, self._playback.playing
         title = playing.track.title if playing and playing.started else None
         generation = playing.command.generation if playing is not None else None
@@ -82,12 +95,24 @@ class LibraryControls(QObject):
         self._playback.started(generation)
         self.refresh()
 
-    @Slot(int, int, int, str)
-    def playback_status(self, generation: int, position: int, duration: int, mode: str) -> None:
+    @Slot(int, int, int, str, float, float)
+    def playback_status(
+        self, generation: int, position: int, duration: int, mode: str, sampled: float, gain: float
+    ) -> None:
         playing = self._playback.playing
         if playing is not None and playing.command.generation == generation:
+            previous = self._playback_status
+            self._advancing = (
+                previous is not None and previous[0] == generation and position > previous[1]
+            )
+            self._status_at = sampled
+            self._effective_gain = generation, gain
             self._playback_status = (generation, position, duration, mode)
             self.stateChanged.emit()
+
+    @Property(QObject, constant=True)
+    def waveform(self) -> WaveformControls | None:
+        return self._waveform
 
     @Property("QVariantMap", notify=stateChanged)
     def nowPlaying(self) -> dict:
@@ -97,9 +122,19 @@ class LibraryControls(QObject):
         status = self._playback_status
         if status is None or status[0] != playing.command.generation:
             status = (playing.command.generation, 0, 0, "playing" if playing.started else "loading")
-        _, position, duration, mode = status
+        generation, position, duration, mode = status
+        effective = self._effective_gain
+        advancing = self._advancing and monotonic() - self._status_at < 0.6
         return {
+            "generation": generation,
             "title": playing.track.title,
+            "artist": playing.track.artist,
+            "playlist": playing.playlist.name,
+            "effectiveGain": effective[1] if effective and effective[0] == generation else 0.0,
+            "advancing": advancing if status is self._playback_status else False,
+            "sampleAgeMs": max(0, round((monotonic() - self._status_at) * 1000))
+            if status is self._playback_status
+            else 0,
             "positionMs": position,
             "durationMs": duration,
             "mode": mode,

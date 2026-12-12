@@ -10,6 +10,7 @@ from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
+from zap_radio.database.master import read_master
 from zap_radio.database.schedule_store import ScheduleStorageError, ScheduleStore
 from zap_radio.database.store import MIGRATIONS, Database, SchemaError
 
@@ -90,6 +91,8 @@ def _stage_configuration(path: Path, *, preserve_stop: bool) -> None:
         database.initialize()
         ScheduleStore(database).read()
         with database.transaction() as connection:
+            read_master(connection)
+            connection.execute("UPDATE master_output SET muted = 1 WHERE id = 1")
             connection.execute(
                 """UPDATE safety_state
                     SET emergency_stop = MAX(emergency_stop, ?), automation_enabled = 0,

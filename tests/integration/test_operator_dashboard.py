@@ -72,3 +72,24 @@ def test_keyboard_navigates_between_sections_and_triggers_global_stop(qapp, qtbo
     finally:
         window.close()
         safety.finish()
+
+
+def test_warsaw_clock_uses_summer_and_winter_offsets_across_an_exception(qapp):
+    clock = Mock(spec=Clock)
+    slot = Slot("Poniedziałek", 540, 550, "school")
+    week = [(slot,), (), (), (), (), (), ()]
+    timetable = Timetable(tuple(week), (CalendarException(date(2026, 10, 26), ExceptionKind.EXAM),))
+    display = DashboardControls(clock, ScheduleEvaluator(clock), lambda: timetable, dict)
+    clock.now.return_value = datetime(2026, 10, 24, 21, 59, 59, tzinfo=UTC)
+    display.refresh()
+    assert display.data["zone"] == "CEST"
+    assert display.data["next"]["date"] == "2026-11-02"
+    assert (
+        display.data["nextSeconds"]
+        == (datetime(2026, 11, 2, 8, tzinfo=UTC) - clock.now.return_value).total_seconds()
+    )
+    assert "activeMode" not in display.data
+    clock.now.return_value = datetime(2026, 10, 25, 1, 0, tzinfo=UTC)
+    display.refresh()
+    assert display.data["zone"] == "CET"
+    assert display.data["time"] == "02:00:00"

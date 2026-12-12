@@ -71,6 +71,11 @@ class SafetyService:
         except SafetyStorageError:
             self._snapshot = SafetySnapshot(storage_available=False)
 
+    def inhibit_after_storage_failure(self) -> None:
+        self._snapshot = replace(
+            self._snapshot, storage_available=False, automation_configured=False
+        )
+
     def acknowledge_lockout(self) -> None:
         """Clear a confirmed lockout after an explicit operator acknowledgement."""
         if not self._snapshot.session_active or not self._snapshot.storage_available:

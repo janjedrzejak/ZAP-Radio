@@ -7,6 +7,7 @@ from math import ceil
 from PySide6.QtCore import Property, QObject, Signal
 
 from zap_radio.scheduler.evaluator import Clock, ScheduleEvaluator
+from zap_radio.scheduler.runtime import RuntimeCoordinator
 from zap_radio.scheduler.timetable import Slot, Timetable
 
 
@@ -34,12 +35,14 @@ class DashboardControls(QObject):
         evaluator: ScheduleEvaluator,
         read_timetable: Callable[[], Timetable | None],
         playlist_names: Callable[[], dict[str, str]],
+        runtime: RuntimeCoordinator | None = None,
     ) -> None:
         super().__init__()
         self._clock = clock
         self._evaluator = evaluator
         self._read_timetable = read_timetable
         self._playlist_names = playlist_names
+        self._runtime = runtime
         self._data: dict = {}
 
     @Property("QVariantMap", notify=changed)
@@ -49,6 +52,10 @@ class DashboardControls(QObject):
     def refresh(self) -> None:
         try:
             data = self._calendar()
+            grant = self._runtime.active_countdown() if self._runtime is not None else None
+            if grant is not None:
+                mode, generation, milliseconds = grant
+                data.update(activeMode=mode, generation=generation, activeMs=milliseconds)
         except (OSError, OverflowError, TypeError, ValueError):
             data = {"status": "clock_unavailable"}
         if data != self._data:
@@ -59,7 +66,11 @@ class DashboardControls(QObject):
         now = self._clock.now()
         local = self._evaluator.local_time(now)
         day = local.date()
-        data = {"date": day.isoformat(), "time": local.strftime("%H:%M:%S")}
+        data = {
+            "date": day.isoformat(),
+            "time": local.strftime("%H:%M:%S"),
+            "zone": local.tzname() or "",
+        }
         timetable = self._read_timetable()
         if timetable is None:
             return {**data, "status": "timetable_unavailable"}
@@ -79,6 +90,7 @@ class DashboardControls(QObject):
                 data["secondsLeft"] = ceil((occurrence.ends_at - now).total_seconds())
             elif now < occurrence.starts_at:
                 data["next"] = {**slot_row(occurrence.slot, names), "date": day.isoformat()}
+                data["nextSeconds"] = ceil((occurrence.starts_at - now).total_seconds())
                 return data
 
         # Each exception can replace one weekly candidate. Include future replacements
@@ -97,5 +109,6 @@ class DashboardControls(QObject):
                     **slot_row(occurrences[0].slot, names),
                     "date": candidate.isoformat(),
                 }
+                data["nextSeconds"] = ceil((occurrences[0].starts_at - now).total_seconds())
                 break
         return data

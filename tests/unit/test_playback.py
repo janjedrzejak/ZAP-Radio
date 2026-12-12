@@ -161,3 +161,52 @@ def test_unconfirmed_stop_is_retried_and_blocks_another_generation(playback):
     transport.stop_muted.side_effect = None
     engine.tick()
     assert not engine.needs_service
+
+
+def test_master_multiplies_cap_and_fade_and_mute_does_not_restart(playback):
+    engine, transport, clock, finished, source = playback
+    engine.set_master(0.5, False)
+    engine.start(COMMAND, source, LEVELS)
+    engine.started(1)
+    clock.return_value = 100.5
+    engine.tick()
+    assert transport.set_gain.call_args == call(pytest.approx(0.075))
+    engine.set_master(0.5, True)
+    assert transport.set_gain.call_args == call(0)
+    transport.stop_muted.assert_not_called()
+    clock.return_value = 101.0
+    engine.set_master(0.5, False)
+    assert transport.set_gain.call_args == call(pytest.approx(0.15))
+    clock.return_value = COMMAND.monotonic_deadline - CUTOFF_MARGIN_SECONDS - 1
+    engine.tick()
+    before = transport.set_gain.call_args.args[0]
+    engine.set_master(1, False)
+    assert transport.set_gain.call_args.args[0] == before
+    engine.set_master(0.25, False)
+    assert transport.set_gain.call_args.args[0] == pytest.approx(before / 2)
+    engine.set_master(0.25, True)
+    clock.return_value = COMMAND.monotonic_deadline
+    engine.tick()
+    engine.set_master(1, False)
+    engine.started(1)
+    assert transport.set_gain.call_args == call(0)
+    transport.start_muted.assert_called_once()
+    transport.stop_muted.assert_called_once()
+    finished.assert_called_once_with(1, False)
+
+
+def test_limited_operator_trial_uses_its_own_cap_and_obeys_mute(playback):
+    engine, transport, clock, _, source = playback
+    engine.set_master(0, False)
+    from zap_radio.audio.playback import PlaybackGrant
+
+    engine.start_grant(PlaybackGrant(1, 104.0, source, LEVELS, 0.5))
+    engine.started(1)
+    clock.return_value = 101.0
+    engine.tick()
+    assert transport.set_gain.call_args == call(pytest.approx(0.3))
+    engine.set_master(0, True)
+    assert transport.set_gain.call_args == call(0)
+    engine.stop(1)
+    engine.set_master(1, False)
+    assert transport.set_gain.call_args == call(0)

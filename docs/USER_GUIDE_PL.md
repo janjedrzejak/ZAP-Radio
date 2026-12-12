@@ -9,9 +9,18 @@ awaryjną na komputerze.
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
 dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
 w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
-Pulpit pokazuje czas warszawski, bieżącą i następną przerwę,
-dzisiejszy plan, stan odtwarzania i postęp utworu. W sekcji **Stan systemu**
-sprawdzisz wyjście dźwięku, liczbę gotowych utworów i ustawienia normalizacji.
+Po uruchomieniu od razu otwiera się pulpit. Przycisk **Automatyzacja**
+otwiera sugestie dotyczące konfiguracji emisji.
+Zegar emisyjny pokazuje czas warszawski i aktualne oznaczenie CET albo CEST.
+Pulpit odlicza czas do następnej przerwy zapisanej w planie lub do końca
+bieżącego zezwolenia na emisję albo próbę. Zaplanowana przerwa może być
+widoczna również przy wyłączonej automatyzacji. Stan **Na antenie** oznacza,
+że aplikacja odtwarza w granicach zezwolenia i podaje sygnał na wyjście.
+
+Pod tytułem utworu zobaczysz przebieg amplitudy, znacznik pozycji oraz czas
+od początku, całkowity i pozostały. Bursztynowa linia wskazuje przewidywany
+koniec zezwolenia, jeśli wypadnie przed końcem bieżącego utworu. Pasek u dołu
+pokazuje stan wyjścia, gotowe utwory i zapisane ustawienia normalizacji.
 Między elementami przechodź klawiszem Tab lub Shift+Tab. Przycisk uruchomisz
 Spacją, a STOP możesz wywołać skrótem **Ctrl+Shift+S**.
 
@@ -30,29 +39,32 @@ Po zapisanym STOP lub przywróceniu kopii sprawdź ustawienia i wybierz
 Automatyzacja pozostanie wyłączona. Błąd danych bezpieczeństwa zgłoś
 osobie odpowiedzialnej za konfigurację.
 
-## Pierwsze uruchomienie automatyzacji
+## Automatyzacja
 
-1. Na **Pulpicie** otwórz **Uruchomienie automatyzacji**. Kreator wskazuje
-   pierwszą czynność, która wymaga uwagi. Po zapisaniu ustawienia użyj
-   **Wróć do uruchomienia automatyzacji**.
-2. Wybierz dostępne wyjście dźwięku. Zaimportuj muzykę, poczekaj na normalizację
-   i utwórz playlistę z gotowymi utworami.
-3. Zapisz co najmniej jedną aktywną przerwę i przypisz każdej aktywnej przerwie
-   playlistę z gotowym utworem. Przeprowadź kalibrację i zapisz limit głośności.
-4. W kreatorze wybierz **Uruchom próbę do sprawdzenia STOP (10 s)**.
-   Poczekaj na komunikat **Próba trwa**. Jeśli słyszysz sygnał, naciśnij
-   **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się komunikat
-   **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP został
-   naciśnięty przed rozpoczęciem sygnału lub po zakończeniu próby, ponów ją.
-5. Zaznacz zgodę na emisję według zapisanego planu i wybierz **Włącz
-   automatyzację**. Przycisk pozostaje nieaktywny, dopóki kreator wskazuje
-   czynność do wykonania lub pole zgody nie jest zaznaczone. Jeśli trwa
-   zaplanowana przerwa, muzyka może zacząć grać od razu.
+Panel **Automatyzacja** pokazuje sugestie dotyczące brakujących ustawień.
+Otwórz dowolne ustawienie bezpośrednio z panelu lub z menu po lewej. Panel
+można zwinąć w każdej chwili i nadal korzystać z aplikacji. Jeśli przejdziesz
+z panelu do ustawień, przycisk **Wróć do automatyzacji** prowadzi na pulpit.
 
-Na pulpicie możesz użyć **Wstrzymaj automatyzację**. Po STOP, wstrzymaniu
-lub utracie wymaganej konfiguracji ponownie sprawdź stan w kreatorze
-i włącz emisję świadomie. Po nieoczekiwanym zamknięciu lub przywróceniu
-kopii wykonaj ponownie próbę STOP.
+Do emisji według planu potrzebne są dostępne wyjście, zapisany limit
+głośności, zaliczona próba STOP i co najmniej jedna aktywna przerwa.
+Każda aktywna przerwa musi mieć playlistę z gotowym utworem. Po spełnieniu
+warunków zaznacz zgodę i wybierz **Włącz automatyzację**. Jeśli przerwa już
+trwa, muzyka może zacząć grać od razu.
+
+**Sprawdź STOP (10 s)** jest dostępne po zapisaniu limitu i wyłączeniu MUTE
+przy zwolnionej blokadzie. Gdy pojawi się komunikat **Próba trwa** i usłyszysz
+sygnał, naciśnij **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się
+komunikat **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP
+został naciśnięty poza próbą, uruchom ją ponownie.
+
+Po zwykłym zamknięciu i ponownym uruchomieniu aplikacja odczytuje zapisany
+limit głośności, zaliczoną próbę STOP i zgodę na emisję. Jeśli konfiguracja
+nadal jest ważna, automatyzacja wraca do zapisanego stanu bez udziału operatora.
+Po STOP lub użyciu **Wstrzymaj automatyzację** wróć do panelu, aby ponownie
+udzielić zgody. Kalibrację powtórz po zmianie urządzenia. Próbę STOP powtórz
+po zmianie urządzenia lub limitu, nieoczekiwanym zamknięciu lub przywróceniu
+kopii.
 
 ## Wybór wyjścia dźwięku
 
@@ -67,7 +79,7 @@ wykonaj dla niego kalibrację od początku.
 
 ## Kalibracja głośności i próba ręczna
 
-1. W **Ustawieniach dźwięku** wybierz wyjście i ustaw niski **Poziom próbny**.
+1. W **Ustawieniach dźwięku** wybierz wyjście, wyłącz **MUTE** i ustaw niski **Poziom próbny**.
 2. Wybierz **Odtwórz sygnał (5 s)**. Aplikacja pokaże odliczanie. Możesz
    w każdej chwili kliknąć **Zakończ próbę** lub **STOP awaryjny**.
 3. Gdy próba się zakończy i poziom jest odpowiedni, wybierz **Zapisz limit**.
@@ -79,9 +91,28 @@ Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy tak
 od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
 testowy.
 
+## MASTER i MUTE
+
+Suwak **MASTER** na pulpicie i w ustawieniach dźwięku steruje tym samym
+wyjściem. Przeciągnij uchwyt lub przejdź do niego klawiszem Tab i użyj
+strzałek. Uchwyt podąża za kursorem od miejsca chwycenia. Odczyt w dB
+i procentach aktualizuje się po zatwierdzeniu ustawienia przez aplikację.
+100% amplitudy (0 dB) odpowiada zapisanemu limitowi dla urządzenia.
+0% (−∞ dB) wycisza zwykłą emisję. Kalibracja i próba ręczna używają własnego
+poziomu i wymagają wcześniejszego wyłączenia MUTE.
+
+**MUTE** natychmiast wycisza aplikację i zachowuje położenie suwaka. Muzyka
+w bieżącej emisji przesuwa się dalej do końca zezwolenia. Wyłączenie MUTE
+może przywrócić sygnał trwającej, nadal dozwolonej emisji. Włączenie MUTE
+podczas próby kończy próbę. Po pierwszym uruchomieniu, aktualizacji z M5
+lub przywróceniu kopii MUTE jest włączone. Aby zatrzymać odtwarzanie
+i zapisać blokadę, użyj **STOP awaryjny**.
+
 ## Harmonogram
 
 1. Otwórz **Harmonogram** i wybierz **Plan tygodniowy** oraz dzień tygodnia.
+   Kolumny tygodnia pokazują zapisane przerwy i ich godziny. Wybierz nagłówek
+   dnia, aby zobaczyć pełny plan, playlisty i przyciski edycji.
 2. Wybierz **Dodaj przerwę** lub **Edytuj**. Wpisz nazwę i godziny w formacie
    `GG:MM`, wybierz playlistę i zapisz. Godzina `24:00` może być końcem
    przerwy. Przerwy w jednym dniu przypadają na rozłączne przedziały.
@@ -115,10 +146,10 @@ testowy.
    Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
    **Usuń z biblioteki** usuwa pozycję z katalogu programu bez usuwania
    pliku muzycznego z dysku.
-5. Wybierz **Kolejność playlisty** i przeciągnij uchwyt obok utworu.
+5. Wybierz **Utwory w playliście** i przeciągnij uchwyt obok utworu.
    Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
    Zapisana kolejność decyduje o emisji sekwencyjnej.
-6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
+6. Wybierz **Kolejność losowa** lub **Kolejność sekwencyjna**. Opcja
    **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
    utworu po ostatnio uruchomionym.
 

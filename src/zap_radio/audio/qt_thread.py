@@ -4,6 +4,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from functools import partial
 from pathlib import Path
+from threading import Lock
 from time import monotonic
 
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
@@ -22,7 +23,7 @@ class _AudioWorker(QObject):
     playbackFinished = Signal(int, bool)
     playbackStarted = Signal(int)
     targetGainReached = Signal(int)
-    playbackStatus = Signal(int, int, int, str)
+    playbackStatus = Signal(int, int, int, str, float, float)
 
     def __init__(self) -> None:
         super().__init__()
@@ -56,6 +57,13 @@ class _AudioWorker(QObject):
             if hasattr(self, "engine"):
                 self._update_timer()
 
+    @Slot(object)
+    def apply_pending_master(self, take: Callable[[], tuple[float, bool] | None]) -> None:
+        state = take()
+        if state is not None:
+            self.engine.set_master(*state)
+            self._update_timer()
+
     @Slot()
     def tick(self) -> None:
         self.engine.tick()
@@ -65,7 +73,7 @@ class _AudioWorker(QObject):
             status = self.backend.playback_status()
             if status is not None:
                 self._last_status_at = now
-                self.playbackStatus.emit(*status)
+                self.playbackStatus.emit(*status, now, self.backend.effective_gain())
 
     @Slot()
     def _route_lost(self) -> None:
@@ -108,8 +116,9 @@ class QtAudioThread(QObject):
     playbackFinished = Signal(int, bool)
     playbackStarted = Signal(int)
     targetGainReached = Signal(int)
-    playbackStatus = Signal(int, int, int, str)
+    playbackStatus = Signal(int, int, int, str, float, float)
     _execute = Signal(object)
+    _master_changed = Signal(object)
 
     def __init__(
         self,
@@ -120,11 +129,16 @@ class QtAudioThread(QObject):
         super().__init__()
         self._resolve_source = resolve_source
         self._read_gain = read_gain
+        self._master_lock = Lock()
+        self._pending_master: tuple[float, bool] | None = None
         self._thread = QThread(self)
         self._worker = _AudioWorker()
         self._worker.moveToThread(self._thread)
         self._thread.finished.connect(self._worker.deleteLater)
         self._execute.connect(self._worker.execute, Qt.ConnectionType.BlockingQueuedConnection)
+        self._master_changed.connect(
+            self._worker.apply_pending_master, Qt.ConnectionType.QueuedConnection
+        )
         self._worker.outputsChanged.connect(self.outputsChanged)
         self._worker.bindingLost.connect(self.bindingLost)
         self._worker.playbackFinished.connect(self.playbackFinished)
@@ -173,6 +187,24 @@ class QtAudioThread(QObject):
             self._call(self._worker.engine.close)
             raise PlaybackBackendError("Could not validate playback gain") from error
         self._call(self._worker.engine.start, command, source, levels)
+
+    def _take_master(self) -> tuple[float, bool] | None:
+        with self._master_lock:
+            pending, self._pending_master = self._pending_master, None
+        return pending
+
+    def set_master(self, gain: float, muted: bool) -> None:
+        if muted:
+            self._take_master()
+            self._call(self._worker.engine.set_master, gain, muted)
+            return
+        if not self._thread.isRunning():
+            raise PlaybackBackendError("The audio event loop is not running")
+        with self._master_lock:
+            notify = self._pending_master is None
+            self._pending_master = gain, muted
+        if notify:
+            self._master_changed.emit(self._take_master)
 
     def fade_out(self, command: PlaybackCommand) -> None:
         self._call(self._worker.engine.fade_out, command)
