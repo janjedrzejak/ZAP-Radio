@@ -38,7 +38,9 @@ The development bundle is created under `dist/ZAP Radio/`. Run
 `ZAP Radio.exe --smoke-test` to validate startup with temporary data and exit.
 For a windowless Windows executable, use PowerShell `Start-Process -Wait -PassThru`
 and check the returned process's exit code. The [deployment guide](docs/DEPLOYMENT.md)
-covers the build and future installer.
+covers installation and development builds.
+The [M5 installer build and rehearsal](installer/README.md) produces an offline
+per-user Windows candidate with its SHA-256 and runtime notices.
 
 ## Project documentation
 

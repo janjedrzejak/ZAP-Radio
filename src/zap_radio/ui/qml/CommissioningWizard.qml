@@ -8,6 +8,7 @@ Frame {
     id: wizard
     required property var controller
     required property Theme theme
+    property var desktop: null
     signal openPage(int page)
     signal collapse()
     readonly property var setup: controller.commissioning
@@ -124,6 +125,12 @@ Frame {
                 wizard.stopSeen = false
                 wizard.controller.operatorAudio.startManual()
             }
+        }
+        StartupSetting {
+            Layout.fillWidth: true
+            visible: wizard.step === 5 && !!wizard.desktop
+            desktop: wizard.desktop
+            theme: wizard.theme
         }
         CheckBox {
             id: confirmed
