@@ -135,7 +135,9 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.
-  Source and frozen smoke passed. [Automation panel acceptance](tasks/M5.5.md#automation-suggestions)
+  Source and frozen smoke passed. The local Windows rehearsal passed
+  installation, upgrade from 0.1.0.9, rollback and uninstall for 0.1.0.10.
+  [Automation panel acceptance](tasks/M5.5.md#automation-suggestions)
 
 - Dashboard-first startup passed 196 tests with pinned FFmpeg. The 20
   commissioning and MASTER tests also passed with the native Windows Qt
