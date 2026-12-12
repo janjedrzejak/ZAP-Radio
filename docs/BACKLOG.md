@@ -254,6 +254,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M5-01 · Integrate Windows tray, startup and diagnostics
 
+- **Status** Implemented. Native tray and isolated HKCU operations were verified on Windows 10. [Acceptance](tasks/M5-01-02.md#m5-01-desktop-operation)
 - **Business objective** Keep the service available during the school day.
 - **Technical scope** Tray, minimize/exit choices, tray STOP, optional per-user autostart and log rotation.
 - **Priority** P1
@@ -265,6 +266,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M5-02 · Create the offline Inno Setup distribution
 
+- **Status** Installer candidate built. Final clean-machine and distribution checks remain pending. [Acceptance](tasks/M5-01-02.md#m5-02-installer)
 - **Business objective** Install on a clean Windows workstation without developer tools.
 - **Technical scope** Bundle Qt and FFmpeg binaries, inventory, sources/notices, per-user installer and checksums.
 - **Priority** P0

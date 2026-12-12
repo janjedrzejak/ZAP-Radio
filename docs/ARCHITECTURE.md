@@ -34,6 +34,13 @@ combines the current timetable, the latest library readiness, the selected
 route and its calibration with the persisted opt-in.
 Keep QML in `ui` and distribution assets in `packaging` and `installer`.
 
+The Windows adapter owns the system tray and optional current-user login
+registration. Tray STOP calls the same controller action as the header.
+Window hiding leaves the Qt event loop and scheduler running. Exit uses the
+same shutdown and safety-session protocol as a visible close. The application
+holds a named Windows mutex in addition to the per-profile lock so the
+installer can require a clean exit before replacing files in the same session.
+
 ## Safety and time
 
 STOP is monotonic for the current process until a validated explicit reset.
@@ -103,5 +110,6 @@ validated cache references.
 Use a Windows x64 one-folder bundle as the first packaging path. QML, platform
 plugins and Qt runtime are local. Qt Multimedia backend dependencies and the
 separate FFmpeg/FFprobe command-line toolchain need separate inventory and
-verification. Use a per-user Inno Setup installer in M5, subject to licensing
-and clean-machine tests. See [deployment and notices](DEPLOYMENT.md).
+verification. The M5 Inno Setup installer embeds the one-folder bundle.
+Distribution remains subject to the licensing and clean-machine checks.
+[Deployment and notices](DEPLOYMENT.md)

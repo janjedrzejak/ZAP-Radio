@@ -13,21 +13,28 @@
 
 ## Pilot and operator workstation
 
-Target a supported school Windows x64 edition. Install per-user under its application
-directory and keep configuration under AppLocalDataLocation (normally
-`%LOCALAPPDATA%\ZAP Radio`). The finished installer includes Python, Qt plugins,
-the validated FFmpeg/FFprobe pair and license notices. Use the school-approved Windows
-account and configure optional autostart only through consent. Confirm power, sleep,
-lid behavior, notification sounds, output routing and reboot/login workflow with
-school IT. No global setting should be changed by the installer or application.
+Target Windows 10 version 1809 or later or Windows 11 on x64. The Inno Setup
+package installs for the current account under
+`%LOCALAPPDATA%\Programs\ZAP Radio` by default. Configuration and diagnostics
+live under `%LOCALAPPDATA%\ZAP Radio`. The package embeds Python, Qt, both
+FFmpeg runtimes and notices. Only the operator can opt into per-user startup
+from the app. Confirm power, sleep, lid behavior, notification sounds,
+output routing and reboot/login workflow with school IT. [Build and rehearsal](../installer/README.md)
 
-Before upgrade, export a verified configuration through System Settings, record the
-installed version and keep a trusted prior installer. Use the in-application
-restore flow to stop output and replace the profile under the instance lock. Keep
-user data on standard uninstall. Plan a rollback with a verified backup and an
-application version that supports its schema. Newer live schemas require a
-separate compatible profile for rollback. Recheck output and STOP before enabling
-automation. Leave normalized media outside backup and regenerate it.
+Before upgrade, export a verified configuration through System Settings,
+record the installed version and retain its verified installer. Choose
+**Zakończ ZAP Radio** from the tray, including when its window is hidden.
+The installer checks the application mutex and leaves operator data in its
+original location. Run the new installer into the same program directory.
+
+For rollback, uninstall the current package and install the verified older
+package. The M5 rehearsal covers compatible SQLite v9 profiles. To roll back
+across schema changes, retain the newer profile and restore a backup supported
+by the target app. Recheck output and STOP before enabling automation.
+Standard unattended and interactive uninstall preserve the profile, cache and
+diagnostics. Remove data only as a separate deliberate operation after backup.
+The uninstall removes the program's startup registration when it points to
+that installation. Keep music files outside the program and profile directories.
 [Operator guide in Polish](USER_GUIDE_PL.md#kopia-zapasowa-konfiguracji)
 
 ## Third-party distribution gate
@@ -50,6 +57,10 @@ automation. Leave normalized media outside backup and regenerate it.
 - **Time-zone data.** Include the notices for the pinned Windows `tzdata` wheel
   that supplies Warsaw time-zone rules offline. [tzdata 2026.6](https://pypi.org/project/tzdata/2026.6/)
 
-Before sharing a production binary, review the actual inventory and build hashes,
-source access, notices, rights for school branding, and supported Windows versions.
-Place large binary artifacts in a private GitHub Release, with published checksums.
+The installed `licenses` directory and `SHA256SUMS.txt` identify the bundled
+runtime. [Windows package components and remaining distribution review](../installer/THIRD_PARTY_NOTICES.md)
+
+Before sharing a production binary, verify the complete corresponding sources
+and notices for exact dependency builds, rights for school branding, and the
+supported Windows images. Store approved binary artifacts in a restricted
+release destination and provide the installer SHA-256 separately.
