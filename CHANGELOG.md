@@ -41,3 +41,4 @@
 - Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
 - Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
 - Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.
+- Publish a repository quickstart, a Windows development guide and the MIT license for the original application. Carry the license and branding notice in new builds.

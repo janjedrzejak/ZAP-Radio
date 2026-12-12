@@ -50,7 +50,11 @@ def qt_runtime_binaries(entries):
 
 root = Path(SPECPATH).parent
 source = root / "src" / "zap_radio"
-data = [(str(source / "ui" / "qml"), "zap_radio/ui/qml")]
+data = [
+    (str(source / "ui" / "qml"), "zap_radio/ui/qml"),
+    (str(root / "LICENSE"), "zap_radio"),
+    (str(root / "NOTICE.md"), "zap_radio"),
+]
 logo = source / "resources" / "branding" / "zst-logo.png"
 if logo.is_file():
     data.append((str(logo), "zap_radio/resources/branding"))

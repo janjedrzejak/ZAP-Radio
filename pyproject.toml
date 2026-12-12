@@ -7,6 +7,7 @@ name = "zap-radio"
 version = "0.1.0.dev0"
 description = "Offline school break radio for Windows"
 readme = "README.md"
+license-files = ["LICENSE", "NOTICE.md"]
 requires-python = ">=3.12,<3.13"
 dependencies = ["PySide6==6.10.3", "tzdata==2026.6; sys_platform == 'win32'"]
 

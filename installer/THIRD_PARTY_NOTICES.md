@@ -6,6 +6,10 @@ plugins in replaceable files under `_internal`. Exit ZAP Radio before
 replacing a library and use a build with compatible architecture and ABI.
 Keep the original installer available to reverse the replacement.
 
+The installed `_internal/zap_radio/LICENSE` contains the MIT grant for the
+original ZAP Radio code and its documentation. The adjacent `NOTICE.md`
+describes the separate status of the school's logo and other material.
+
 | Component | License and provenance |
 | --- | --- |
 | Python 3.12.13 | PSF and bundled components. The Python notice accompanies this package. [CPython source](https://github.com/python/cpython/tree/v3.12.13) |
@@ -18,6 +22,13 @@ Keep the original installer available to reverse the replacement.
 | Microsoft Visual C++ runtime | Redistributable runtime files delivered with the Python and Qt distributions. [Microsoft redistribution terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) |
 | tzdata 2026.6 | The wheel's license and Apache 2.0 notice accompany the package. [Source distribution](https://pypi.org/project/tzdata/2026.6/) |
 | Inno Setup 6.4.3 | The pinned compiler creates the installer. The accompanying Inno Setup notice covers the installer and uninstaller stub. [Release and source](https://github.com/jrsoftware/issrc/releases/tag/is-6_4_3) |
+
+Development tools have their own licenses. uv and Ruff are offered under
+MIT or Apache-2.0. Setuptools, pytest and pytest-qt use MIT. See the upstream
+notices for the versions in [the locked environment](../uv.lock).
+[uv](https://github.com/astral-sh/uv) · [Ruff](https://github.com/astral-sh/ruff) ·
+[Setuptools](https://github.com/pypa/setuptools) · [pytest](https://github.com/pytest-dev/pytest) ·
+[pytest-qt](https://github.com/pytest-dev/pytest-qt)
 
 Build-specific Qt, PySide6 and FFmpeg dependency notices and corresponding
 source for the shipped binary set need review before public redistribution.

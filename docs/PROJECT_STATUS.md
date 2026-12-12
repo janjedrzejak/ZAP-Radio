@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-13
 - **Application** 0.1.0-dev
-- **Current stage** M5.5 approved for integration and source promotion. The Windows validation package is 0.1.0.10. M6 pilot and acceptance are pending.
+- **Current stage** M5.5 integrated into `develop` and promoted to `main`. The Windows validation package is 0.1.0.10. M6 pilot and acceptance are pending.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
@@ -90,7 +90,13 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   and promotion of the validated source baseline to `main`. Validation package
   0.1.0.10 was built from the same application and installer sources.
   [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
+  [Source promotion PR #47](https://github.com/janjedrzejak/ZAP-Radio/pull/47) ·
   [M5.5 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/9)
+
+- The original project is open source under MIT. School branding and
+  bundled dependencies have separate terms. The repository landing page,
+  development guide and notices describe source and installer workflows.
+  [README](../README.md) · [Development guide](DEVELOPMENT.md) · [License](../LICENSE)
 
 ## Decisions and known limitations
 
@@ -134,6 +140,18 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- The open-source documentation follow-up verified 35 local links and image
+  paths. A fresh virtual environment synced from the pinned cache and passed
+  source smoke startup after FFmpeg staging. All 196 tests, Ruff, QML lint and
+  offline lock validation passed. The Python wheel carried the MIT license
+  and project notice. [Development guide](DEVELOPMENT.md)
+
+- The open-source documentation follow-up verified 35 local links and image
+  paths. A fresh virtual environment synced from the pinned cache and passed
+  source smoke startup after FFmpeg staging. All 196 tests, Ruff, QML lint and
+  offline lock validation passed. The Python wheel carried the MIT license
+  and project notice. [Development guide](DEVELOPMENT.md)
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.
