@@ -308,7 +308,9 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Acceptance** One shared master setting, durable mute-first behavior, cap and fade, independent deadlines, finite trial behavior, fail-closed persistence and verified Windows upgrade.
 - **Operator review** Preserve the pointer's grab point and keep the handle responsive while the shared setting is being saved. Verify drags in both views with a delayed preference write.
 
-Evidence for all four issues is tracked in the [M5.5 acceptance report](tasks/M5.5.md). Future controller work is recorded in the [post-M7 wishlist](WISHLIST.md).
+The Product Owner approved the M5.5 source baseline for integration and
+promotion. [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
+[Acceptance evidence](tasks/M5.5.md) · [Post-M7 wishlist](WISHLIST.md)
 
 ## M6-01 · Run full school-day and failure rehearsal
 

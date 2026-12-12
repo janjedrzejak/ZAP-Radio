@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated** 2026-12-12
+- **Updated** 2026-12-13
 - **Application** 0.1.0-dev
-- **Current stage** M5.5 mockup refinement on `feature/m5.5-broadcast-experience` for Product Owner review. M5 is integrated into `develop`.
+- **Current stage** M5.5 approved for integration and source promotion. The Windows validation package is 0.1.0.10. M6 pilot and acceptance are pending.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
@@ -52,7 +52,7 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   [Janjedrzejak/ZAP-Radio](https://github.com/janjedrzejak/ZAP-Radio)
 - `develop` contains the M0 foundation, M1 scheduling and safety, the approved
   navigation layout correction, M2 audio and M3 library and normalization.
-  `main` is reserved for production releases.
+  `main` carries approved source milestones and production releases.
   [PR #16](https://github.com/janjedrzejak/ZAP-Radio/pull/16) ·
   [M0 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/1) ·
   [Navigation PR #31](https://github.com/janjedrzejak/ZAP-Radio/pull/31)
@@ -86,8 +86,10 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   repository. Both branches then reported `protected: false`.
   [GitHub branch protection eligibility](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-- M5.5 candidate `7fdcda3` is published for review with all four issues in
-  the dedicated GitHub milestone. [Draft PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
+- The Product Owner approved M5.5 integration into `develop` through PR #46
+  and promotion of the validated source baseline to `main`. Validation package
+  0.1.0.10 was built from the same application and installer sources.
+  [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
   [M5.5 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/9)
 
 ## Decisions and known limitations
@@ -261,7 +263,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Review the [M5.5 candidate and acceptance evidence](tasks/M5.5.md).
+1. Retain the [M5.5 validation package and acceptance evidence](tasks/M5.5.md#automation-suggestions) for the pilot.
 2. Verify controlled logout/login and complete clean offline installer and
    distribution acceptance. M6 requires the school-day failure rehearsal,
    approved PA checks and staff acceptance. School deployment requires separate approval.
