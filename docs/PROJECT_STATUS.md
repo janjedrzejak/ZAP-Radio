@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-12
 - **Application** 0.1.0-dev
-- **Current stage** M5.5 broadcast candidate on `feature/m5.5-broadcast-experience`. M5 is integrated into `develop`.
+- **Current stage** M5.5 mockup refinement on `feature/m5.5-broadcast-experience` for Product Owner review. M5 is integrated into `develop`.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
@@ -132,6 +132,11 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- The M5.5 mockup refinement passed 192 local tests, Ruff, QML lint and
+  source/frozen Windows smoke. The local 0.1.0.7 installer is built and its
+  SHA-256 is recorded. [Refined screenshot gallery](ux/evidence/m5.5-refinement/README.md) ·
+  [Validation report](tasks/M5.5.md#2026-12-12--mockup-refinement)
 
 - M5.5 passed 192 local tests with the pinned FFmpeg binaries, offline lock
   validation, Ruff and QML lint. Source and frozen Windows smoke returned zero.
