@@ -28,9 +28,10 @@ The installer checks the application mutex and leaves operator data in its
 original location. Run the new installer into the same program directory.
 
 For rollback, uninstall the current package and install the verified older
-package. The M5 rehearsal covers compatible SQLite v9 profiles. To roll back
-across schema changes, retain the newer profile and restore a backup supported
-by the target app. Recheck output and STOP before enabling automation.
+package. M5.5 migrates profiles to SQLite v10. M5 rejects v10 safely.
+To return to M5, keep a separate copy of the newer profile, then restore the
+verified v9 configuration exported before upgrade on the M5 installation.
+Recheck output and STOP before enabling automation.
 Standard unattended and interactive uninstall preserve the profile, cache and
 diagnostics. Remove data only as a separate deliberate operation after backup.
 The uninstall removes the program's startup registration when it points to

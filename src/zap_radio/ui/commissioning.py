@@ -42,13 +42,8 @@ class CommissioningControls(QObject):
         self._output = output
         self._operator_audio = operator_audio
         self._library = library
-        self._previously_enabled = safety.snapshot.automation_allowed
         self._state = CommissioningState(False, False, False, False, False)
         self._view: dict = {}
-
-    @Property(bool, constant=True)
-    def previouslyEnabled(self) -> bool:
-        return self._previously_enabled
 
     @Property("QVariantMap", notify=changed)
     def checks(self) -> dict:

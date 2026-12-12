@@ -71,7 +71,17 @@ class QtAudioBackend(QObject):
         states = QMediaPlayer.PlaybackState
         state = self._player.playbackState()
         mode = {states.PlayingState: "playing", states.PausedState: "paused"}.get(state, "loading")
+        media = self._player.mediaStatus()
+        if mode == "playing" and media in (
+            QMediaPlayer.MediaStatus.StalledMedia,
+            QMediaPlayer.MediaStatus.BufferingMedia,
+        ):
+            mode = "stalled"
         return generation, self._player.position(), self._player.duration(), mode
+
+    def effective_gain(self) -> float:
+        output = self._output
+        return output.volume() if output is not None and not output.isMuted() else 0.0
 
     def bind_muted(self, identifier: bytes) -> None:
         self.silence_and_detach()
@@ -156,8 +166,12 @@ class QtAudioBackend(QObject):
 
     def set_gain(self, gain: float) -> None:
         output = self._bound_output()
-        output.setVolume(gain)
-        output.setMuted(gain == 0.0)
+        if gain == 0:
+            output.setMuted(True)
+            output.setVolume(0.0)
+        else:
+            output.setVolume(gain)
+            output.setMuted(False)
 
     def stop_muted(self) -> None:
         self._media_generation = None

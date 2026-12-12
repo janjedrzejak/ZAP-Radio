@@ -50,27 +50,27 @@ ColumnLayout {
         "no_importable_files": qsTr("Nie znaleziono plików MP3 ani WAV do zaimportowania."),
         "operation_complete": qsTr("Operacja zakończona.")
     })
-    spacing: 12
+    readonly property bool wideTable: width >= 980 && !orderMode
+    readonly property bool compactTable: width < 790
+    readonly property int artistWidth: width > 1150 ? 162 : 124
+    readonly property int durationWidth: 48
+    readonly property int statusWidth: compactTable ? 77 : 122
+    readonly property int membershipWidth: wideTable ? 145 : 0
+    readonly property int normalizationWidth: width >= 1150 ? 156 : 122
+    readonly property int rowActionsWidth: compactTable ? 154 : 251
+    spacing: 9
 
-    component LibraryButton: Button {
-        id: action
+    component LibraryButton: ActionButton {
+        theme: view.theme
         property bool selected: false
-        padding: 10
-        contentItem: Label {
-            text: action.text
-            font: action.font
-            color: !action.enabled ? view.theme.secondaryInk
-                 : action.selected ? "white" : view.theme.ink
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-        }
-        background: Rectangle {
-            radius: 5
-            color: action.selected ? view.theme.primary
-                 : action.hovered ? view.theme.background : view.theme.surface
-            border.color: action.visualFocus ? view.theme.ink : view.theme.border
-            border.width: action.visualFocus ? 2 : 1
-        }
+        primaryAction: selected
+    }
+
+    component Cell: Label {
+        color: view.theme.ink
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        Layout.minimumWidth: 0
     }
 
     component PlaylistTag: Label {
@@ -92,6 +92,7 @@ ColumnLayout {
 
     FileDialog {
         id: files
+        modality: Qt.NonModal
         title: qsTr("Wybierz pliki muzyczne")
         nameFilters: [qsTr("Muzyka (*.mp3 *.wav)")]
         fileMode: FileDialog.OpenFiles
@@ -99,6 +100,7 @@ ColumnLayout {
     }
     FolderDialog {
         id: folder
+        modality: Qt.NonModal
         title: qsTr("Wybierz folder muzyczny")
         onAccepted: view.library.importFolder(selectedFolder)
     }
@@ -106,16 +108,9 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: 8
-        LibraryButton { text: qsTr("Importuj pliki"); onClicked: files.open() }
-        LibraryButton { text: qsTr("Importuj folder"); onClicked: folder.open() }
-        LibraryButton { text: qsTr("Sprawdź ponownie"); onClicked: view.library.retry() }
-    }
-    Label {
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        color: view.theme.secondaryInk
-        text: qsTr("Gotowe utwory: %1 z %2").arg(view.library?.readyCount ?? 0)
-                  .arg(view.library?.trackCount ?? 0)
+        LibraryButton { shape: 4; text: qsTr("Importuj pliki"); onClicked: files.open() }
+        LibraryButton { shape: 15; text: qsTr("Importuj folder"); onClicked: folder.open() }
+        LibraryButton { shape: 16; text: qsTr("Sprawdź ponownie"); onClicked: view.library.retry() }
     }
     Label {
         objectName: "libraryStatus"
@@ -133,69 +128,176 @@ ColumnLayout {
         text: qsTr("Edycja playlist będzie dostępna po zakończeniu normalizacji.")
     }
 
-    GroupBox {
+    Frame {
         Layout.fillWidth: true
-        title: qsTr("Playlisty")
         padding: 12
-        background: Rectangle { radius: 6; color: view.theme.surface; border.color: view.theme.border }
-        ColumnLayout {
-            width: parent.width
-            spacing: 8
-            RowLayout {
+        background: StudioSurface { theme: view.theme }
+        contentItem: ColumnLayout {
+            spacing: 9
+            GridLayout {
                 Layout.fillWidth: true
-                TextField {
-                    id: playlistName
-                    objectName: "newPlaylistName"
-                    enabled: !view.editsLocked
+                columns: view.width >= 1050 ? 3 : view.width >= 780 ? 2 : 1
+                columnSpacing: 12
+                rowSpacing: 9
+                ColumnLayout {
                     Layout.fillWidth: true
-                    placeholderText: qsTr("Nazwa nowej playlisty")
-                    maximumLength: 100
-                    Accessible.name: placeholderText
-                }
-                LibraryButton {
-                    objectName: "createPlaylistButton"
-                    text: qsTr("Utwórz")
-                    enabled: !view.editsLocked && playlistName.text.trim().length > 0
-                    onClicked: {
-                        if (view.library.createPlaylist(playlistName.text))
-                            playlistName.clear()
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: 500
+                    Layout.alignment: Qt.AlignTop
+                    StudioHeading {
+                        Layout.fillWidth: true
+                        theme: view.theme
+                        shape: 15
+                        title: qsTr("Playlisty")
+                        titleSize: 16
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ComboBox {
+                            id: picker
+                            objectName: "libraryPlaylistPicker"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 150
+                            Accessible.name: qsTr("Wybierz playlistę")
+                            model: view.library?.playlists ?? []
+                            textRole: "name"
+                            valueRole: "playlistId"
+                            currentIndex: model.findIndex(row => row.playlistId === view.selectedId)
+                            displayText: currentIndex < 0 ? qsTr("Wybierz playlistę")
+                                : qsTr("%1 · utwory: %2").arg(currentText).arg(view.selected?.tracks?.length ?? 0)
+                            onActivated: function(index) { view.selectedId = picker.valueAt(index) }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        TextField {
+                            id: playlistName
+                            objectName: "newPlaylistName"
+                            enabled: !view.editsLocked
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Nazwa nowej playlisty")
+                            maximumLength: 100
+                            Accessible.name: placeholderText
+                        }
+                        LibraryButton {
+                            objectName: "createPlaylistButton"
+                            text: qsTr("Utwórz")
+                            shape: 25
+                            enabled: !view.editsLocked && playlistName.text.trim().length > 0
+                            onClicked: {
+                                if (view.library.createPlaylist(playlistName.text))
+                                    playlistName.clear()
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        LibraryButton {
+                            objectName: "renamePlaylistButton"
+                            text: qsTr("Zmień nazwę")
+                            shape: 26
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: {
+                                view.playlistAction = "rename"
+                                view.renameRejected = false
+                                renameField.text = view.selected.name
+                                renameField.forceActiveFocus()
+                                renameField.selectAll()
+                            }
+                        }
+                        LibraryButton {
+                            objectName: "deletePlaylistButton"
+                            text: qsTr("Usuń playlistę")
+                            shape: 27
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: {
+                                view.playlistAction = "delete"
+                                cancelEdit.forceActiveFocus()
+                            }
+                        }
                     }
                 }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                ComboBox {
-                    id: picker
-                    objectName: "libraryPlaylistPicker"
+                ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 150
-                    Accessible.name: qsTr("Wybierz playlistę")
-                    model: view.library?.playlists ?? []
-                    textRole: "name"
-                    valueRole: "playlistId"
-                    currentIndex: model.findIndex(row => row.playlistId === view.selectedId)
-                    displayText: currentIndex < 0 ? qsTr("Wybierz playlistę") : currentText
-                    onActivated: function(index) { view.selectedId = picker.valueAt(index) }
-                }
-                LibraryButton {
-                    objectName: "renamePlaylistButton"
-                    text: qsTr("Zmień nazwę")
-                    enabled: !view.editsLocked && !!view.selected
-                    onClicked: {
-                        view.playlistAction = "rename"
-                        view.renameRejected = false
-                        renameField.text = view.selected.name
-                        renameField.forceActiveFocus()
-                        renameField.selectAll()
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: 360
+                    Layout.alignment: Qt.AlignTop
+                    StudioHeading {
+                        Layout.fillWidth: true
+                        theme: view.theme
+                        shape: 8
+                        title: qsTr("Ustawienia odtwarzania playlisty")
+                        titleSize: 16
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        LibraryButton {
+                            objectName: "playlistShuffleOption"
+                            text: qsTr("Kolejność losowa")
+                            selected: view.selected?.shuffle ?? false
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: view.library.configurePlaylist(view.selectedId, true,
+                                                                       view.selected?.resume ?? false)
+                        }
+                        LibraryButton {
+                            text: qsTr("Kolejność sekwencyjna")
+                            selected: !!view.selected && !view.selected.shuffle
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: view.library.configurePlaylist(view.selectedId, false,
+                                                                       view.selected?.resume ?? false)
+                        }
+                    }
+                    CheckBox {
+                        objectName: "playlistResumeOption"
+                        text: qsTr("Kontynuuj kolejkę przy następnej przerwie")
+                        checked: view.selected?.resume ?? false
+                        enabled: !view.editsLocked && !!view.selected
+                        onToggled: view.library.configurePlaylist(view.selectedId,
+                                                                   view.selected?.shuffle ?? false, checked)
                     }
                 }
-                LibraryButton {
-                    objectName: "deletePlaylistButton"
-                    text: qsTr("Usuń playlistę")
-                    enabled: !view.editsLocked && !!view.selected
-                    onClicked: {
-                        view.playlistAction = "delete"
-                        cancelEdit.forceActiveFocus()
+                Frame {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: view.width >= 1050 ? 190 : 400
+                    Layout.columnSpan: view.width >= 780 && view.width < 1050 ? 2 : 1
+                    Layout.alignment: Qt.AlignTop
+                    padding: 9
+                    background: StudioSurface { theme: view.theme; inset: true }
+                    contentItem: ColumnLayout {
+                        spacing: 5
+                        StudioHeading {
+                            Layout.fillWidth: true
+                            theme: view.theme
+                            shape: 2
+                            title: qsTr("Wybrana playlista")
+                            titleSize: 14
+                        }
+                        PlaylistTag {
+                            id: selectedTag
+                            objectName: "selectedPlaylistLabel"
+                            visible: !!view.selected
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: implicitWidth
+                            text: view.selected?.name ?? ""
+                            Accessible.name: qsTr("Wybrana playlista %1").arg(text)
+                            HoverHandler { id: selectedHover }
+                            ToolTip.visible: selectedHover.hovered && selectedTag.truncated
+                            ToolTip.text: selectedTag.text
+                        }
+                        Cell {
+                            visible: !!view.selected
+                            Layout.fillWidth: true
+                            text: qsTr("Utwory: %1").arg(view.selected?.tracks.length ?? 0)
+                            color: view.theme.secondaryInk
+                        }
+                        Cell {
+                            visible: !view.selected
+                            Layout.fillWidth: true
+                            text: qsTr("Wybierz playlistę z listy.")
+                            color: view.theme.secondaryInk
+                        }
                     }
                 }
             }
@@ -277,47 +379,9 @@ ColumnLayout {
                     }
                 }
             }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 8
-                CheckBox {
-                    objectName: "playlistShuffleOption"
-                    text: qsTr("Kolejność losowa")
-                    checked: view.selected?.shuffle ?? false
-                    enabled: !view.editsLocked && !!view.selected
-                    onToggled: view.library.configurePlaylist(view.selectedId, checked,
-                                                               view.selected?.resume ?? false)
-                }
-                CheckBox {
-                    objectName: "playlistResumeOption"
-                    text: qsTr("Kontynuuj kolejkę przy następnej przerwie")
-                    checked: view.selected?.resume ?? false
-                    enabled: !view.editsLocked && !!view.selected
-                    onToggled: view.library.configurePlaylist(view.selectedId,
-                                                               view.selected?.shuffle ?? false, checked)
-                }
-            }
         }
     }
-    RowLayout {
-        visible: !!view.selected
-        Layout.fillWidth: true
-        Label {
-            text: qsTr("Wybrana playlista")
-            color: view.theme.ink
-            font.bold: true
-        }
-        PlaylistTag {
-            id: selectedTag
-            objectName: "selectedPlaylistLabel"
-            Layout.maximumWidth: Math.max(100, view.width - 165)
-            text: view.selected?.name ?? ""
-            Accessible.name: qsTr("Wybrana playlista %1").arg(text)
-            HoverHandler { id: selectedHover }
-            ToolTip.visible: selectedHover.hovered && selectedTag.truncated
-            ToolTip.text: selectedTag.text
-        }
-    }
+
     RowLayout {
         Layout.fillWidth: true
         LibraryButton {
@@ -327,7 +391,7 @@ ColumnLayout {
         }
         LibraryButton {
             objectName: "playlistOrderButton"
-            text: qsTr("Kolejność playlisty")
+            text: qsTr("Utwory w playliście (%1)").arg(view.selected?.tracks.length ?? 0)
             enabled: !!view.selected
             selected: view.orderMode
             onClicked: view.orderMode = true
@@ -337,11 +401,24 @@ ColumnLayout {
         visible: !view.orderMode
         Layout.fillWidth: true
         TextField {
+            id: search
             objectName: "librarySearch"
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: 34
+            leftPadding: 32
             placeholderText: qsTr("Szukaj utworu lub wykonawcy")
             Accessible.name: placeholderText
             onTextChanged: view.library?.search(text)
+            StudioIcon {
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: 17
+                height: 17
+                shape: 23
+                ink: view.theme.accent
+            }
         }
         Label {
             text: qsTr("Sortuj")
@@ -386,17 +463,46 @@ ColumnLayout {
         color: view.theme.ink
         text: qsTr("Playlista jest pusta. Dodaj do niej utwory z biblioteki.")
     }
+    Frame {
+        Layout.fillWidth: true
+        padding: 8
+        rightPadding: 14
+        background: StudioSurface { theme: view.theme }
+        contentItem: RowLayout {
+            spacing: 7
+            Cell {
+                Layout.fillWidth: true
+                text: view.orderMode ? qsTr("Utwory w kolejności playlisty") : qsTr("Tytuł")
+                font.bold: true
+                Accessible.role: Accessible.Heading
+            }
+            Cell { visible: !view.orderMode; Layout.preferredWidth: view.artistWidth; text: qsTr("Wykonawca"); font.bold: true }
+            Cell { visible: !view.orderMode; Layout.preferredWidth: view.durationWidth; text: qsTr("Czas"); font.bold: true }
+            Cell { visible: !view.orderMode; Layout.preferredWidth: view.statusWidth; text: qsTr("Gotowość"); font.bold: true }
+            Cell { visible: view.wideTable; Layout.preferredWidth: view.normalizationWidth; text: qsTr("Normalizacja"); font.bold: true }
+            Cell { visible: view.wideTable; Layout.preferredWidth: view.membershipWidth; text: qsTr("Playlisty"); font.bold: true }
+            Item { visible: !view.orderMode; Layout.preferredWidth: view.rowActionsWidth }
+        }
+    }
+    Cell {
+        visible: !view.orderMode && tracks.count === 0
+        Layout.fillWidth: true
+        text: (view.library?.trackCount ?? 0) > 0 ? qsTr("Brak pasujących utworów.")
+              : qsTr("Brak utworów. Zaimportuj pliki lub folder.")
+        color: view.theme.secondaryInk
+    }
+
     ListView {
         id: tracks
         objectName: "libraryTracks"
-        readonly property int rowHeight: 82
+        readonly property int rowHeight: view.orderMode ? 74 : view.wideTable ? 46 : 65
         property int draggedId: 0
         property int dropIndex: -1
         property real pointerY: 0
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(count * (rowHeight + spacing), 380)
         clip: true
-        spacing: 4
+        spacing: view.orderMode ? 4 : 1
         model: view.orderMode ? view.library?.playlistTracks ?? [] : view.library?.trackModel ?? null
         ScrollBar.vertical: ScrollBar {}
 
@@ -468,16 +574,17 @@ ColumnLayout {
             objectName: "libraryTrackRow" + modelData.trackId
             readonly property bool inPlaylist: view.selected?.tracks?.includes(modelData.trackId) ?? false
             readonly property bool dropTarget: tracks.draggedId !== 0 && tracks.dropIndex === index
-            width: tracks.width - 14
+            width: tracks.width - 6
             height: tracks.rowHeight
-            padding: 8
+            padding: 7
             background: Rectangle {
-                radius: 5
-                color: row.dropTarget ? view.theme.background : view.theme.surface
-                border.color: row.dropTarget ? view.theme.primary : view.theme.border
+                radius: 3
+                color: row.dropTarget ? view.theme.rail : row.index % 2 ? view.theme.well : view.theme.panel
+                border.color: row.dropTarget ? view.theme.accent : view.theme.separator
                 border.width: row.dropTarget ? 2 : 1
             }
             contentItem: RowLayout {
+                spacing: 7
                 LibraryButton {
                     visible: view.orderMode
                     objectName: "playlistTrackGrip"
@@ -489,38 +596,93 @@ ColumnLayout {
                     Keys.onUpPressed: tracks.moveTo(row.modelData.trackId, row.index - 1)
                     Keys.onDownPressed: tracks.moveTo(row.modelData.trackId, row.index + 1)
                 }
-                ColumnLayout {
+                GridLayout {
                     Layout.fillWidth: true
-                    spacing: 1
-                    RowLayout {
+                    Layout.minimumWidth: 0
+                    columns: 6
+                    rowSpacing: 1
+                    columnSpacing: 7
+                    Cell {
+                        Layout.row: 0
+                        Layout.column: 0
                         Layout.fillWidth: true
-                        Label {
-                            Layout.fillWidth: true
-                            color: view.theme.ink
-                            font.bold: true
-                            elide: Text.ElideRight
-                            text: row.modelData.title
+                        color: view.theme.ink
+                        font.bold: true
+                        text: row.modelData.title
+                    }
+                    Cell {
+                        objectName: "libraryTrackArtist"
+                        Layout.row: 0
+                        Layout.column: 1
+                        Layout.preferredWidth: view.compactTable ? 88 : view.artistWidth
+                        text: row.modelData.artist || qsTr("Nieznany wykonawca")
+                    }
+                    Cell {
+                        Layout.row: 0
+                        Layout.column: 2
+                        Layout.preferredWidth: view.durationWidth
+                        color: view.theme.secondaryInk
+                        text: row.modelData.duration || "—"
+                    }
+                    Cell {
+                        id: readiness
+                        readonly property bool ready: row.modelData.status === "ready"
+                        visible: !view.orderMode
+                        Layout.row: 0
+                        Layout.column: 3
+                        Layout.preferredWidth: view.statusWidth
+                        leftPadding: ready ? 21 : 5
+                        rightPadding: 5
+                        topPadding: 2
+                        bottomPadding: 2
+                        font.pixelSize: 12
+                        font.bold: ready
+                        color: ready ? view.theme.good : view.theme.secondaryInk
+                        text: view.wideTable ? view.statuses[row.modelData.status] || "—"
+                              : [view.statuses[row.modelData.status], view.problems[row.modelData.problem]]
+                                  .filter(Boolean).join(" · ")
+                        StudioIcon {
+                            visible: readiness.ready
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            width: 13
+                            height: 13
+                            shape: 16
+                            ink: view.theme.good
                         }
-                        Label {
-                            objectName: "libraryTrackArtist"
-                            Layout.preferredWidth: 140
-                            Layout.minimumWidth: 60
-                            Layout.maximumWidth: 180
-                            Layout.fillWidth: true
-                            color: view.theme.ink
-                            elide: Text.ElideRight
-                            text: row.modelData.artist || qsTr("Nieznany wykonawca")
+                        background: Rectangle {
+                            radius: 10
+                            color: view.theme.well
+                            border.color: readiness.color
                         }
-                        Label {
-                            color: view.theme.secondaryInk
-                            text: row.modelData.duration || "—"
-                        }
+                        HoverHandler { id: statusHover }
+                        ToolTip.visible: truncated && statusHover.hovered
+                        ToolTip.text: text
+                    }
+                    Cell {
+                        visible: view.wideTable
+                        Layout.row: 0
+                        Layout.column: 4
+                        Layout.preferredWidth: view.normalizationWidth
+                        text: row.modelData.status === "ready" ? qsTr("Znormalizowany")
+                              : view.problems[row.modelData.problem] || "—"
+                        color: row.modelData.status === "ready" ? view.theme.good : view.theme.secondaryInk
+                        font.pixelSize: 12
+                        HoverHandler { id: normalizationHover }
+                        ToolTip.visible: truncated && normalizationHover.hovered
+                        ToolTip.text: text
                     }
                     Flickable {
                         id: memberships
                         objectName: "libraryTrackMemberships"
-                        visible: row.modelData.playlistNames.length > 0
-                        Layout.fillWidth: true
+                        Layout.row: view.wideTable ? 0 : 1
+                        Layout.column: view.wideTable ? 5 : 0
+                        Layout.columnSpan: view.wideTable ? 1 : 4
+                        Layout.preferredWidth: view.wideTable ? view.membershipWidth : 0
+                        Layout.maximumWidth: view.wideTable ? view.membershipWidth : Infinity
+                        Layout.fillWidth: !view.wideTable
+                        Layout.minimumWidth: 0
                         Layout.preferredHeight: tagRow.implicitHeight
                         contentWidth: tagRow.implicitWidth
                         contentHeight: tagRow.implicitHeight
@@ -530,6 +692,12 @@ ColumnLayout {
                         Row {
                             id: tagRow
                             spacing: 5
+                            Cell {
+                                visible: row.modelData.playlistNames.length === 0
+                                text: qsTr("Brak playlist")
+                                color: view.theme.secondaryInk
+                                font.pixelSize: 12
+                            }
                             Repeater {
                                 model: row.modelData.playlistNames
                                 delegate: PlaylistTag {
@@ -548,25 +716,16 @@ ColumnLayout {
                             }
                         }
                     }
-                    Label {
-                        visible: row.modelData.playlistNames.length === 0
-                        Layout.fillWidth: true
-                        color: view.theme.secondaryInk
-                        text: qsTr("Brak playlist")
-                    }
-                    Label {
-                        visible: !view.orderMode
-                        Layout.fillWidth: true
-                        color: view.theme.secondaryInk
-                        elide: Text.ElideRight
-                        text: [view.statuses[row.modelData.status], view.problems[row.modelData.problem]]
-                              .filter(Boolean).join(" · ")
-                    }
                 }
                 LibraryButton {
                     objectName: "playlistMemberButton"
                     enabled: !view.editsLocked && !!view.selected
-                    text: row.inPlaylist ? qsTr("Usuń z playlisty") : qsTr("Dodaj do playlisty")
+                    Layout.preferredWidth: view.compactTable ? 74 : 125
+                    leftPadding: 4
+                    rightPadding: 4
+                    text: view.compactTable ? (row.inPlaylist ? qsTr("Odłącz") : qsTr("Dodaj"))
+                          : row.inPlaylist ? qsTr("Usuń z playlisty") : qsTr("Dodaj do playlisty")
+                    Accessible.name: row.inPlaylist ? qsTr("Usuń z playlisty") : qsTr("Dodaj do playlisty")
                     Accessible.description: qsTr("%1 · %2")
                                             .arg(row.modelData.title).arg(view.selected?.name ?? "")
                     onClicked: view.library.setPlaylistMember(view.selectedId, row.modelData.trackId,
@@ -576,7 +735,11 @@ ColumnLayout {
                     visible: !view.orderMode
                     objectName: "removeLibraryTrackButton"
                     enabled: !view.editsLocked
-                    text: qsTr("Usuń z biblioteki")
+                    Layout.preferredWidth: view.compactTable ? 74 : 119
+                    leftPadding: 4
+                    rightPadding: 4
+                    text: view.compactTable ? qsTr("Usuń") : qsTr("Usuń z biblioteki")
+                    Accessible.name: qsTr("Usuń z biblioteki")
                     Accessible.description: row.modelData.title
                     onClicked: view.library.removeTrack(row.modelData.trackId)
                 }

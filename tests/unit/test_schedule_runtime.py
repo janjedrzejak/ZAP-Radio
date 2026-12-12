@@ -221,3 +221,30 @@ def test_shutdown_silences_and_rejects_later_ticks():
     assert scenario.runtime.shutdown()
     assert scenario.advance(0.25) is PlaybackReason.SHUTDOWN
     assert [event[1] for event in scenario.backend.events] == ["start", "stop"]
+
+
+def test_broadcast_countdown_observes_grants_and_cannot_restart_a_retired_slot():
+    scenario = Scenario(at(8, 0, 20), FIRST, SECOND)
+    runtime = scenario.runtime
+    assert runtime.active_countdown() is None
+    assert runtime.validate_active_output()
+    assert not scenario.backend.commands
+    runtime.tick()
+    assert runtime.active_countdown() == ("scheduled", 1, 40000)
+    scenario.clock.advance(1.25)
+    assert runtime.active_countdown() == ("scheduled", 1, 38750)
+    assert runtime.validate_active_output()
+    scenario.clock.advance(0.25, wall_seconds=40)
+    assert runtime.validate_active_output()
+    assert runtime.active_countdown() is None
+    assert scenario.backend.active is None
+    assert len(scenario.backend.commands) == 1
+
+
+def test_broadcast_countdown_clamps_at_zero_for_a_timed_calibration():
+    scenario = Scenario(at(8, 0, 0))
+    runtime = scenario.runtime
+    assert runtime.start_operator(PlaybackReason.CALIBRATION, lambda _session: None)
+    assert runtime.active_countdown() == ("calibration", 1, 5000)
+    scenario.clock.advance(6)
+    assert runtime.active_countdown() == ("calibration", 1, 0)

@@ -10,6 +10,7 @@ from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.dashboard import DashboardControls
 from zap_radio.ui.library import LibraryControls
+from zap_radio.ui.master import MasterControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.schedule import ScheduleControls
 
@@ -27,6 +28,7 @@ class ShellController(QObject):
         dashboard: DashboardControls | None = None,
         schedule: ScheduleControls | None = None,
         commissioning: CommissioningControls | None = None,
+        master: MasterControls | None = None,
     ) -> None:
         super().__init__()
         self._safety = safety
@@ -37,6 +39,9 @@ class ShellController(QObject):
         self._dashboard = dashboard
         self._schedule = schedule
         self._commissioning = commissioning
+        self._master = master
+        if master is not None:
+            master.changed.connect(self.stateChanged)
         if commissioning is not None:
             commissioning.changed.connect(self.stateChanged)
         self._timer = QTimer(self)
@@ -67,6 +72,10 @@ class ShellController(QObject):
     @Property(str, constant=True)
     def version(self) -> str:
         return VERSION
+
+    @Property(QObject, constant=True)
+    def master(self) -> MasterControls | None:
+        return self._master
 
     @Property(QObject, constant=True)
     def audioOutput(self) -> AudioOutputControls | None:
@@ -146,6 +155,8 @@ class ShellController(QObject):
                 self._operator_audio.refresh()
             if self._library is not None:
                 self._library.refresh()
+            if self._dashboard is not None:
+                self._dashboard.refresh()
             if self._runtime.reason != previous:
                 self.stateChanged.emit()
 
@@ -166,6 +177,8 @@ class ShellController(QObject):
             self._operator_audio.lockout()
         if self._library is not None:
             self._library.refresh()
+        if self._dashboard is not None:
+            self._dashboard.refresh()
         self.stateChanged.emit()
 
     @Slot()

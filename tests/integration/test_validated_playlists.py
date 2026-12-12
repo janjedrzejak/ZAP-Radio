@@ -223,3 +223,66 @@ def test_playlist_rename_keeps_schedule_and_delete_makes_the_slot_silent(tmp_pat
     assert not service.playlists.playlists()
     assert len(service.tracks.tracks()) == 3
     assert service.playlists.history()[0].playlist_name == "Przerwy"
+
+
+def test_waveform_keeps_a_worker_pin_and_rejects_stale_results(qtbot, tmp_path, monkeypatch):
+    from array import array
+    from threading import Event
+
+    from zap_radio.ui import waveform
+
+    service, key = create_library(tmp_path)
+    clock = Clock()
+    output = Output()
+    playback = PlaylistPlayback(service, output, lambda: True)
+    timetable = Timetable(((Slot("Break", 540, 541, key),), (), (), (), (), (), ()))
+    runtime = RuntimeCoordinator(
+        clock=clock,
+        monotonic=lambda: clock.seconds,
+        evaluator=ScheduleEvaluator(clock),
+        ready_playlists=lambda: service.ready_playlists,
+        read_safety=lambda: SafetySnapshot(automation_configured=True, session_active=True),
+        read_timetable=lambda: timetable,
+        audio=playback,
+        current_track_valid=playback.current_track_valid,
+        continue_track=playback.ended,
+    )
+    entered, finish = Event(), Event()
+    runtime.tick()
+    original = playback.playing.path
+
+    def read(request, cancelled):
+        if request.path == original:
+            entered.set()
+            assert finish.wait(3)
+            assert cancelled.is_set()
+            return array("h", [-500, 300]).tobytes()
+        return array("h", [-30, 20]).tobytes()
+
+    monkeypatch.setattr(waveform, "read_envelope", read)
+    controls = waveform.WaveformControls(playback)
+    try:
+        controls.refresh()
+        qtbot.waitUntil(entered.is_set)
+        assert controls.state == "processing"
+        assert service.cache._pinned[original.stem] == 2
+        runtime.playback_ended(1)
+        controls.refresh()
+        assert service.cache._pinned[original.stem] == 1
+        assert controls.samples == []
+        finish.set()
+
+        def ready():
+            controls.refresh()
+            return controls.state == "ready"
+
+        qtbot.waitUntil(ready)
+        assert controls.samples == [-30, 20]
+        assert original.stem not in service.cache._pinned
+        runtime.request_stop()
+        controls.refresh()
+        assert controls.samples == [] and controls.state == "idle"
+        assert service.ready_playlists == frozenset({key})
+    finally:
+        finish.set()
+        controls.close()

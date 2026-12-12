@@ -32,3 +32,12 @@
 - Keep the commissioning activation button visible and explain when a STOP trial is running, accepted or needs to be retried.
 - Add Windows tray controls for show, hide, emergency STOP and clean exit, optional startup for the current account, and a bounded local diagnostic log.
 - Build an offline per-user Inno Setup package with replaceable runtime libraries, source and license notices, SHA-256 inventories, and an isolated install, upgrade, rollback and uninstall rehearsal.
+
+- Introduce the six-view broadcast workspace with the official ZST logo, studio themes, shared status and persistent STOP.
+- Show a Warsaw clock, planned next-break countdown and active grant deadline on the broadcast dashboard.
+- Display the active validated PCM envelope, media time and a scheduled cutoff that falls within the advancing track.
+- Add a shared calibrated master amplitude fader and independent MUTE. SQLite v10 migrates and restores preferences muted.
+- Refine the six broadcast views against the approved mockups with a shared studio header, full weekly overview, aligned catalog and history columns, and dedicated master console.
+- Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
+- Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
+- Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.

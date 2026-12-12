@@ -19,6 +19,7 @@ from zap_radio.audio.qt_thread import QtAudioThread
 from zap_radio.audio.tools import MediaToolError, MediaTools, tool_directory
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
+from zap_radio.database.master import MasterStore
 from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
@@ -26,16 +27,18 @@ from zap_radio.diagnostics import Diagnostics, local_diagnostics
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
-from zap_radio.scheduler.runtime import RuntimeCoordinator
+from zap_radio.scheduler.runtime import PlaybackBackendError, RuntimeCoordinator
 from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.dashboard import DashboardControls
 from zap_radio.ui.desktop import DesktopControls
 from zap_radio.ui.library import LibraryControls
+from zap_radio.ui.master import MasterControls
 from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
 from zap_radio.ui.schedule import ScheduleControls
+from zap_radio.ui.waveform import WaveformControls
 from zap_radio.windows import hold_installation_mutex, startup_registration
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -47,7 +50,8 @@ def load_shell(
     recovery: RecoveryControls | None = None,
     desktop: DesktopControls | None = None,
 ) -> QQmlApplicationEngine:
-    QQuickStyle.setStyle("Basic")
+    if QQuickStyle.name() != "Basic":
+        QQuickStyle.setStyle("Basic")
     engine = QQmlApplicationEngine()
     logo_url = QUrl.fromLocalFile(str(LOGO)) if LOGO.is_file() else QUrl()
     engine.setInitialProperties(
@@ -172,16 +176,32 @@ def _run_shell(
         audio_output,
         audio_store,
         audio_backend.start_operator,
-        lambda: safety.snapshot.inhibited,
+        lambda: safety.snapshot.inhibited or master.muted,
         tone_path,
     )
-    library_controls = LibraryControls(library, music)
+    waveform = WaveformControls(music)
+    library_controls = LibraryControls(library, music, waveform)
     dashboard = DashboardControls(
-        clock, evaluator, lambda: schedule.current, library_controls.playlist_names
+        clock, evaluator, lambda: schedule.current, library_controls.playlist_names, runtime
     )
     commissioning = CommissioningControls(
         safety, runtime, clock, evaluator, schedule, audio_output, operator_audio, library
     )
+
+    def on_master_muted() -> None:
+        if runtime.operator_session is not None:
+            operator_audio.cancel()
+
+    def on_master_fault() -> None:
+        safety.inhibit_after_storage_failure()
+        runtime.tick()
+
+    def apply_master(gain: float, muted: bool) -> None:
+        if not muted and not runtime.validate_active_output():
+            raise PlaybackBackendError("The previous audio output could not be stopped")
+        audio_backend.set_master(gain, muted)
+
+    master = MasterControls(MasterStore(database), apply_master, on_master_muted, on_master_fault)
     controller = ShellController(
         safety,
         runtime,
@@ -191,6 +211,7 @@ def _run_shell(
         dashboard,
         schedule,
         commissioning,
+        master,
     )
     schedule.edited.connect(controller.refresh_runtime)
     library_controls.playlistsChanged.connect(schedule.refresh_playlists)
@@ -210,6 +231,8 @@ def _run_shell(
     engine = load_shell(controller, recovery, desktop)
     if not engine.rootObjects():
         diagnostics.event("interface_load_failed")
+        waveform.close()
+        master.finish()
         audio_output.close()
         audio_backend.close()
         return 1
@@ -219,6 +242,8 @@ def _run_shell(
             or not audio_backend.is_available()
             or not _verify_smoke_tools()
         ):
+            waveform.close()
+            master.finish()
             audio_output.close()
             audio_backend.close()
             return 3
@@ -269,6 +294,8 @@ def _run_shell(
         exit_code = app.exec()
     finally:
         output_stopped = controller.close_runtime()
+        master.finish()
+        waveform.close()
         app.commitDataRequest.disconnect(handle_logout)
         try:
             audio_output.close()

@@ -100,11 +100,11 @@ def test_library_and_level_fields_follow_application_theme(qapp, qtbot, tmp_path
         engine = load_shell(controller)
         (window,) = engine.rootObjects()
         try:
-            assert window.color() == QColor("#111E2E")
+            assert window.color() == QColor("#0C121C")
             switch = window.findChild(QQuickItem, "themeSwitch")
             assert switch.property("checked")
             for dark, surface, ink in (
-                (True, "#1C3047", "#F6F9FC"),
+                (True, "#151F2D", "#EAF0F7"),
                 (False, "#FFFFFF", "#152B43"),
             ):
                 assert switch.setProperty("checked", dark)

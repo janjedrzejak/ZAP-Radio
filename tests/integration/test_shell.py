@@ -71,7 +71,7 @@ def test_theme_switch_stays_at_bottom_left_when_resizing(qapp, qtbot, tmp_path):
             qtbot.waitUntil(controls_are_in_their_corners, timeout=1500)
 
         assert switch.setProperty("checked", True)
-        qtbot.waitUntil(lambda: window.color() == QColor("#111E2E"), timeout=1500)
+        qtbot.waitUntil(lambda: window.color() == QColor("#0C121C"), timeout=1500)
         assert switch.setProperty("checked", False)
         qtbot.waitUntil(lambda: window.color() == QColor("#F3F6FA"), timeout=1500)
     finally:

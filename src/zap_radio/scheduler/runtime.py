@@ -122,6 +122,50 @@ class RuntimeCoordinator:
         if self.can_acknowledge_lockout() and not self._read_safety().inhibited:
             self._emergency = False
 
+    def validate_active_output(self) -> bool:
+        """Revoke stale authorization before raising gain without issuing a new grant."""
+        active = self._active
+        if active is None:
+            return not self._stop_required
+        safety = self._read_safety()
+        sample = self._observe()
+        if self._closed or self._emergency or safety.inhibited or self._stop_required:
+            reason = PlaybackReason.STOP if self._emergency else PlaybackReason.SAFETY_INHIBIT
+        elif isinstance(sample, PlaybackReason):
+            reason = sample
+        elif sample.monotonic >= active.monotonic_deadline:
+            reason = PlaybackReason.OUTSIDE_SLOT
+        elif isinstance(active, PlaybackCommand):
+            decision = self._evaluator.evaluate(
+                self._read_timetable(), safety, self._ready_playlists(), observed_at=sample.utc
+            )
+            if decision.authorized and decision.occurrence == active.occurrence:
+                if self._current_track_valid():
+                    return True
+                reason = PlaybackReason.PLAYLIST_UNAVAILABLE
+            else:
+                reason = decision.reason
+        else:
+            return True
+        return self._silence(reason) is not PlaybackReason.OUTPUT_STOP_FAILED
+
+    def active_countdown(self) -> tuple[str, int, int] | None:
+        """Observe the current grant without reconciling or authorizing playback."""
+        active = self._active
+        if active is None or self._stop_required or self._emergency or self._closed:
+            return None
+        try:
+            now = self._monotonic()
+            if not isfinite(now) or (
+                self._last_sample is not None and now < self._last_sample.monotonic
+            ):
+                return None
+            milliseconds = max(0, ceil((active.monotonic_deadline - now) * 1000))
+        except (OSError, OverflowError, TypeError, ValueError):
+            return None
+        mode = active.mode.value if isinstance(active, OperatorSession) else "scheduled"
+        return mode, active.generation, milliseconds
+
     @property
     def operator_session(self) -> OperatorSession | None:
         return self._active if isinstance(self._active, OperatorSession) else None
