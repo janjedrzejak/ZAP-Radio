@@ -2,7 +2,7 @@
 
 - **Updated** 2026-12-12
 - **Application** 0.1.0-dev
-- **Current stage** M5 Windows validation candidate. M4 and M5 branch integration and promotion are tracked below.
+- **Current stage** M5.5 broadcast candidate on `feature/m5.5-broadcast-experience`. M5 is integrated into `develop`.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
 ## Milestones and issues
@@ -11,7 +11,7 @@ M0 through M3 were approved and integrated into `develop`.
 M1 covers scheduler and safety behavior, including configuration recovery.
 M2 covers explicit output selection, playback control and operator audio checks.
 M3 covers the music library, normalization, validated playlists and playback history.
-M4 operator workflows and M5 Windows delivery are implemented. M6–M7 are planned.
+M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 milestone precedes M6 and M7.
 [M1 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/2)
 [M2 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/3)
 [M3 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/4)
@@ -40,6 +40,10 @@ M4 operator workflows and M5 Windows delivery are implemented. M6–M7 are plann
 | [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. The wizard shows the reason activation is unavailable and when to press STOP. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
 | [M5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/22) | Implemented | Native Windows tray with shared STOP, optional HKCU startup and local log rotation. Controlled logout/login remains pending. [Acceptance](tasks/M5-01-02.md#m5-01-desktop-operation) |
 | [M5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/23) | Installer candidate | Offline package, payload inventory, SHA-256, license notices and source links. [Acceptance](tasks/M5-01-02.md#m5-02-installer) |
+| [M5.5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/44) | Candidate | Six studio views, both themes, ZST brand and shared status. [Acceptance](tasks/M5.5.md) |
+| [M5.5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/43) | Candidate | Warsaw clock and independent timetable/grant countdowns. [Acceptance](tasks/M5.5.md) |
+| [M5.5-03](https://github.com/janjedrzejak/ZAP-Radio/issues/42) | Candidate | Actual validated PCM envelope and deadline marker. [Acceptance](tasks/M5.5.md) |
+| [M5.5-04](https://github.com/janjedrzejak/ZAP-Radio/issues/45) | Candidate | Shared fader, mute-first output and SQLite v10 preferences. [Acceptance](tasks/M5.5.md) |
 
 ## Repository and publication
 
@@ -226,5 +230,7 @@ PyInstaller 6.19.0 and uv 0.11.26.
 
 ## Next actions
 
-1. Verify controlled logout/login and complete clean offline installer and
-   distribution acceptance before M6. School deployment requires separate approval.
+1. Review the [M5.5 candidate and acceptance evidence](tasks/M5.5.md).
+2. Verify controlled logout/login and complete clean offline installer and
+   distribution acceptance. M6 requires the school-day failure rehearsal,
+   approved PA checks and staff acceptance. School deployment requires separate approval.

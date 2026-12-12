@@ -71,6 +71,40 @@ ColumnLayout {
     RowLayout {
         visible: !view.exceptionMode
         Layout.fillWidth: true
+        uniformCellSizes: true
+        spacing: 5
+        Repeater {
+            model: view.weekdays
+            delegate: ScheduleButton {
+                required property int index
+                required property string modelData
+                readonly property var daySlots: view.schedule?.week?.[index] ?? []
+                readonly property int enabledSlots: daySlots.filter(slot => slot.enabled).length
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                leftPadding: 3
+                rightPadding: 3
+                primaryAction: weekday.currentIndex === index
+                text: view.width < 820 ? qsTr("%1 · %2").arg(modelData.slice(0, 3)).arg(enabledSlots)
+                      : qsTr("%1 · %2").arg(modelData).arg(enabledSlots)
+                Accessible.name: qsTr("%1, aktywne przerwy: %2").arg(modelData).arg(enabledSlots)
+                ToolTip.visible: hovered
+                ToolTip.delay: 450
+                ToolTip.text: daySlots.length ? daySlots.map(row =>
+                    qsTr("%1–%2 · %3%4").arg(row.start).arg(row.end).arg(row.name)
+                        .arg(row.enabled ? "" : qsTr(" · wyłączona"))).join("\n")
+                    : qsTr("Brak przerw w planie dnia.")
+                onClicked: {
+                    weekday.currentIndex = index
+                    view.resetForm()
+                }
+            }
+        }
+    }
+
+    RowLayout {
+        visible: !view.exceptionMode
+        Layout.fillWidth: true
         ComboBox {
             id: weekday
             objectName: "scheduleWeekday"
@@ -176,6 +210,15 @@ ColumnLayout {
               : status === "invalid_edit"
                 ? qsTr("Zmiana odrzucona. Sprawdź datę, nazwę, playlistę i godziny. Przerwy nie mogą się nakładać.")
               : status === "storage_error" ? qsTr("Nie można odczytać lub zapisać harmonogramu.") : ""
+    }
+    Hint {
+        visible: view.rows.length > 0
+        text: view.exceptionMode ? qsTr("Przerwy dla wyjątku · %1").arg(view.dateScope)
+              : qsTr("Przerwy · %1").arg(view.weekdays[weekday.currentIndex])
+        color: view.theme.ink
+        font.bold: true
+        font.pixelSize: 17
+        Accessible.role: Accessible.Heading
     }
     Hint {
         visible: view.rows.length === 0

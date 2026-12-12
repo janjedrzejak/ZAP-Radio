@@ -66,7 +66,7 @@ def test_recovery_buttons_keep_contrast_in_both_themes(qapp, qtbot, tmp_path, sy
                 "cancelRestoreButton",
                 "confirmRestoreButton",
             )
-            for dark, window_color in ((False, "#F3F6FA"), (True, "#111E2E")):
+            for dark, window_color in ((False, "#F3F6FA"), (True, "#0C121C")):
                 assert switch.setProperty("checked", dark)
                 qtbot.waitUntil(lambda expected=window_color: window.color() == QColor(expected))
                 for name in buttons:

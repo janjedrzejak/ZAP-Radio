@@ -276,12 +276,42 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit installer sources, reproducible build recipe and license inventory.
 
+## M5.5-01 · Professional broadcast UI
+
+- **Issue** [#44](https://github.com/janjedrzejak/ZAP-Radio/issues/44)
+- **Priority** P1
+- **Dependencies** M5-01, M5-02 integration
+- **Acceptance** Six Polish views, official ZST logo, both themes, global STOP, keyboard access, and evidence against the approved mockups at supported sizes.
+
+## M5.5-02 · Broadcast clock
+
+- **Issue** [#43](https://github.com/janjedrzejak/ZAP-Radio/issues/43)
+- **Priority** P1
+- **Dependencies** M5.5-01, M1-03, M1-04
+- **Acceptance** Warsaw local clock, configured next break, active authorized deadline and timed trial labels. Test DST, exceptions, resumed operation and expired grants.
+
+## M5.5-03 · Audio waveform
+
+- **Issue** [#42](https://github.com/janjedrzejak/ZAP-Radio/issues/42)
+- **Priority** P1
+- **Dependencies** M5.5-02, M3-03
+- **Acceptance** Bounded rendering of the active validated PCM, current position, track timing and an in-track scheduled cutoff. Test worker cancellation, stale completions, artifact loss and pin lifecycle.
+
+## M5.5-04 · Master output fader and MUTE
+
+- **Issue** [#45](https://github.com/janjedrzejak/ZAP-Radio/issues/45)
+- **Priority** P0
+- **Dependencies** M5.5-01, M2-02, M2-03
+- **Acceptance** One shared master setting, durable mute-first behavior, cap and fade, independent deadlines, finite trial behavior, fail-closed persistence and verified Windows upgrade.
+
+Evidence for all four issues is tracked in the [M5.5 acceptance report](tasks/M5.5.md). Future controller work is recorded in the [post-M7 wishlist](WISHLIST.md).
+
 ## M6-01 · Run full school-day and failure rehearsal
 
 - **Business objective** Prove recovery and timing before the school pilot.
 - **Technical scope** Replay school-day and failures on the Windows candidate, including offline, sleep and unplug.
 - **Priority** P0
-- **Dependencies** M5-02
+- **Dependencies** M5-02, M5.5 acceptance
 - **Acceptance criteria** All P0 scenarios meet traceable acceptance or create blocking defects.
 - **Test requirements** Retain automated and real-device evidence with environment details.
 - **Estimated complexity** L

@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v9. In a private
+- Accept standalone SQLite archives for schemas v1 through v10. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -123,3 +123,18 @@ fingerprint is saved only with the emergency latch engaged and after confirmed
 shutdown. Cleared STOP preserves that evidence so the operator can opt in.
 An interrupted session, backup and restore clear both fingerprints. Clean
 termination preserves the opt-in for revalidation on startup.
+
+## Master preferences
+
+Schema v10 adds a strict singleton with integer amplitude percent and independent
+mute. New and migrated profiles start at 100% of the calibrated cap with MUTE
+engaged. An export or restore preserves the fader position and engages MUTE
+alongside the existing backup/restore lockout. A clean restart reads the committed
+preference before runtime scheduling. A missing, invalid or failed preference
+inhibits the process and keeps the existing durable session marker for recovery.
+
+Only one coalesced preferences write is active. MUTE silences before submitting
+the save. A gain or unmute result may be applied only after the latest requested
+preference commits. The audio thread independently coalesces updates. STOP and a
+failed write both take the synchronous path to silence. Rolling back across the
+schema change requires the retained pre-upgrade v9 backup.

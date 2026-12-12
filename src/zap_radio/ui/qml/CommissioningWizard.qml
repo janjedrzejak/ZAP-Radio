@@ -33,6 +33,8 @@ Frame {
     component WizardButton: ActionButton { theme: wizard.theme }
 
     function stopInstruction(): string {
+        if (controller.master?.muted)
+            return qsTr("Wyłącz MUTE na pulpicie lub w ustawieniach dźwięku przed próbą STOP.")
         if (checks.manual)
             return qsTr("Próba trwa (%1 s). Jeśli słyszysz sygnał, naciśnij teraz STOP awaryjny w nagłówku.")
                 .arg(testSeconds)
@@ -119,6 +121,7 @@ Frame {
             objectName: "commissioningManualTest"
             visible: !wizard.checks.locked && wizard.step === 4
             enabled: !(wizard.controller.operatorAudio?.mode.length > 0)
+                     && !(wizard.controller.master?.muted ?? false)
             text: qsTr("Uruchom próbę do sprawdzenia STOP (10 s)")
             primaryAction: true
             onClicked: {

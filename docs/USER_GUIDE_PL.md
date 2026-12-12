@@ -9,9 +9,16 @@ awaryjną na komputerze.
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
 dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
 w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
-Pulpit pokazuje czas warszawski, bieżącą i następną przerwę,
-dzisiejszy plan, stan odtwarzania i postęp utworu. W sekcji **Stan systemu**
-sprawdzisz wyjście dźwięku, liczbę gotowych utworów i ustawienia normalizacji.
+Zegar emisyjny pokazuje czas warszawski i aktualne oznaczenie CET albo CEST.
+Pulpit odlicza czas do następnej przerwy zapisanej w planie lub do końca
+bieżącego zezwolenia na emisję albo próbę. Zaplanowana przerwa może być
+widoczna również przy wyłączonej automatyzacji. Stan **Na antenie** oznacza,
+że aplikacja odtwarza w granicach zezwolenia i podaje sygnał na wyjście.
+
+Pod tytułem utworu zobaczysz przebieg amplitudy, znacznik pozycji oraz czas
+od początku, całkowity i pozostały. Bursztynowa linia wskazuje przewidywany
+koniec zezwolenia, jeśli wypadnie przed końcem bieżącego utworu. Pasek u dołu
+pokazuje stan wyjścia, gotowe utwory i zapisane ustawienia normalizacji.
 Między elementami przechodź klawiszem Tab lub Shift+Tab. Przycisk uruchomisz
 Spacją, a STOP możesz wywołać skrótem **Ctrl+Shift+S**.
 
@@ -67,7 +74,7 @@ wykonaj dla niego kalibrację od początku.
 
 ## Kalibracja głośności i próba ręczna
 
-1. W **Ustawieniach dźwięku** wybierz wyjście i ustaw niski **Poziom próbny**.
+1. W **Ustawieniach dźwięku** wybierz wyjście, wyłącz **MUTE** i ustaw niski **Poziom próbny**.
 2. Wybierz **Odtwórz sygnał (5 s)**. Aplikacja pokaże odliczanie. Możesz
    w każdej chwili kliknąć **Zakończ próbę** lub **STOP awaryjny**.
 3. Gdy próba się zakończy i poziom jest odpowiedni, wybierz **Zapisz limit**.
@@ -79,9 +86,25 @@ Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy tak
 od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
 testowy.
 
+## MASTER i MUTE
+
+Suwak **MASTER** na pulpicie i w ustawieniach dźwięku steruje tym samym
+wyjściem. Przeciągnij uchwyt lub przejdź do niego klawiszem Tab i użyj
+strzałek. 100% amplitudy (0 dB) odpowiada zapisanemu limitowi dla urządzenia.
+0% (−∞ dB) wycisza zwykłą emisję. Kalibracja i próba ręczna używają własnego
+poziomu i wymagają wcześniejszego wyłączenia MUTE.
+
+**MUTE** natychmiast wycisza aplikację i zachowuje położenie suwaka. Muzyka
+w bieżącej emisji przesuwa się dalej do końca zezwolenia. Wyłączenie MUTE
+może przywrócić sygnał trwającej, nadal dozwolonej emisji. Włączenie MUTE
+podczas próby kończy próbę. Po pierwszym uruchomieniu, aktualizacji z M5
+lub przywróceniu kopii MUTE jest włączone. Aby zatrzymać odtwarzanie
+i zapisać blokadę, użyj **STOP awaryjny**.
+
 ## Harmonogram
 
 1. Otwórz **Harmonogram** i wybierz **Plan tygodniowy** oraz dzień tygodnia.
+   Liczba przy dniu pokazuje aktywne przerwy. Wskaż dzień kursorem, aby zobaczyć jego plan.
 2. Wybierz **Dodaj przerwę** lub **Edytuj**. Wpisz nazwę i godziny w formacie
    `GG:MM`, wybierz playlistę i zapisz. Godzina `24:00` może być końcem
    przerwy. Przerwy w jednym dniu przypadają na rozłączne przedziały.

@@ -73,3 +73,22 @@ rename and delete.
   CI bundle is a build validation artifact. [FFmpeg license guidance](https://ffmpeg.org/legal.html)
 
 [FFmpeg loudnorm documentation](https://ffmpeg.org/ffmpeg-filters.html#loudnorm)
+
+## Broadcast waveform
+
+Read the selected, validated stereo 48 kHz signed 16-bit PCM file in one
+background worker. Divide its frames evenly across up to 512 bins and capture
+the minimum and maximum among both channels in each bin. The view maps each bin
+to a fixed fraction of media duration. A candidate is published as one complete
+immutable envelope and applies only to the same playback generation. The worker
+checks the file stamp before and after the read and rejects unsupported format,
+missing data, stale results and truncated PCM. It observes cancellation between
+bins and releases its borrowed cache pin on every exit.
+
+The waveform cache is memory-only and is cleared on exit. Its 64 entries of at
+most 2,048 payload bytes each bound the cached payload to 128 KiB, plus keys,
+the active QML representation and one temporary read buffer. Identity combines
+the artifact's normalized cache filename (source digest, settings, tool build
+and PCM version), its validated stamp and the waveform algorithm version. Source
+changes, cache eviction and replacement cannot reuse a stale playback reference.
+Failure only changes the waveform's display state.

@@ -75,7 +75,7 @@ Use SQLite `PRAGMA user_version` with table and version changes in the same
 enable foreign keys per connection, and reject future schemas and invalid
 safety rows without replacing data. Default user database location is Qt
 `AppLocalDataLocation` under the Windows profile. Store cache outside SQLite.
-Schema v9 stores the singleton safety state, its active session, the local
+Schema v10 stores the singleton safety state, its active session, the local
 timetable, the optional audio output selection and calibration limit, the
 source catalog, normalization records, playlists and playback history.
 
@@ -83,6 +83,7 @@ source catalog, normalization records, playlists and playback history.
 | --- | --- | --- |
 | Safety state | One singleton with STOP, configured automation, recovery latch, active-session ID, output-bound STOP evidence and a commissioning fingerprint. STOP and recovery require automation off. | Primary key, retained indefinitely. |
 | Settings and devices | Store one optional opaque output ID and its nullable calibrated gain cap. Use the live device label for display. | Singleton selection row. Changing the ID clears the cap. |
+| Master output preference | Singleton linear amplitude percent and independent mute flag. The media loop owns application gain. No state transition grants playback. | Transactional SQLite write. Imported or migrated preferences start muted. |
 | Tracks and fingerprints | Track has canonical local path, metadata, availability and source fingerprint. Fingerprint includes source size, time and content digest. | Unique canonical path, indexes for title/artist and readiness. Retain until removed, preserving minimal history. |
 | Normalization results | Derive the cache key from the source digest and settings/format fingerprint. Store delivered metrics, file stamp, status and failure details. | Cache key and readiness/LRU index. Default cap 2 GiB and eviction of unpinned least-recently-used entries. |
 | Playlists and members | Many-to-many tracks via ordered members. Keep stable positions; deleting a playlist referenced by a slot requires reassignment or disabling the slot. | Unique playlist name and playlist/position; index track reference. |
@@ -113,3 +114,17 @@ separate FFmpeg/FFprobe command-line toolchain need separate inventory and
 verification. The M5 Inno Setup installer embeds the one-folder bundle.
 Distribution remains subject to the licensing and clean-machine checks.
 [Deployment and notices](DEPLOYMENT.md)
+
+## Broadcast presentation
+
+The clock observes the Warsaw timetable and the active monotonic grant through
+the coordinator. Calendar planning, track time and authorized time are separate
+readouts. The waveform worker borrows a cache pin and reads a bounded PCM envelope
+for the active generation. The player supplies its sampled position, duration,
+state and effective gain. Qt Quick uses these observations for display.
+
+Master controls send the latest persisted amplitude and mute preference through
+one service and the existing audio event loop. MUTE uses the synchronous
+silencing path. See the [time and gain](adr/0002-safety-and-time.md),
+[PCM cache](adr/0003-normalized-audio.md) and [storage](adr/0004-local-persistence.md)
+decisions.

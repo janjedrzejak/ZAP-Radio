@@ -92,6 +92,7 @@ ColumnLayout {
 
     FileDialog {
         id: files
+        modality: Qt.NonModal
         title: qsTr("Wybierz pliki muzyczne")
         nameFilters: [qsTr("Muzyka (*.mp3 *.wav)")]
         fileMode: FileDialog.OpenFiles
@@ -99,6 +100,7 @@ ColumnLayout {
     }
     FolderDialog {
         id: folder
+        modality: Qt.NonModal
         title: qsTr("Wybierz folder muzyczny")
         onAccepted: view.library.importFolder(selectedFolder)
     }
@@ -141,61 +143,101 @@ ColumnLayout {
         ColumnLayout {
             width: parent.width
             spacing: 8
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                TextField {
-                    id: playlistName
-                    objectName: "newPlaylistName"
-                    enabled: !view.editsLocked
+                columns: view.width >= 850 ? 2 : 1
+                columnSpacing: 14
+                ColumnLayout {
                     Layout.fillWidth: true
-                    placeholderText: qsTr("Nazwa nowej playlisty")
-                    maximumLength: 100
-                    Accessible.name: placeholderText
-                }
-                LibraryButton {
-                    objectName: "createPlaylistButton"
-                    text: qsTr("Utwórz")
-                    enabled: !view.editsLocked && playlistName.text.trim().length > 0
-                    onClicked: {
-                        if (view.library.createPlaylist(playlistName.text))
-                            playlistName.clear()
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    RowLayout {
+                        Layout.fillWidth: true
+                        TextField {
+                            id: playlistName
+                            objectName: "newPlaylistName"
+                            enabled: !view.editsLocked
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Nazwa nowej playlisty")
+                            maximumLength: 100
+                            Accessible.name: placeholderText
+                        }
+                        LibraryButton {
+                            objectName: "createPlaylistButton"
+                            text: qsTr("Utwórz")
+                            enabled: !view.editsLocked && playlistName.text.trim().length > 0
+                            onClicked: {
+                                if (view.library.createPlaylist(playlistName.text))
+                                    playlistName.clear()
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ComboBox {
+                            id: picker
+                            objectName: "libraryPlaylistPicker"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 150
+                            Accessible.name: qsTr("Wybierz playlistę")
+                            model: view.library?.playlists ?? []
+                            textRole: "name"
+                            valueRole: "playlistId"
+                            currentIndex: model.findIndex(row => row.playlistId === view.selectedId)
+                            displayText: currentIndex < 0 ? qsTr("Wybierz playlistę") : currentText
+                            onActivated: function(index) { view.selectedId = picker.valueAt(index) }
+                        }
+                        LibraryButton {
+                            objectName: "renamePlaylistButton"
+                            text: qsTr("Zmień nazwę")
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: {
+                                view.playlistAction = "rename"
+                                view.renameRejected = false
+                                renameField.text = view.selected.name
+                                renameField.forceActiveFocus()
+                                renameField.selectAll()
+                            }
+                        }
+                        LibraryButton {
+                            objectName: "deletePlaylistButton"
+                            text: qsTr("Usuń playlistę")
+                            enabled: !view.editsLocked && !!view.selected
+                            onClicked: {
+                                view.playlistAction = "delete"
+                                cancelEdit.forceActiveFocus()
+                            }
+                        }
                     }
                 }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                ComboBox {
-                    id: picker
-                    objectName: "libraryPlaylistPicker"
+                ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 150
-                    Accessible.name: qsTr("Wybierz playlistę")
-                    model: view.library?.playlists ?? []
-                    textRole: "name"
-                    valueRole: "playlistId"
-                    currentIndex: model.findIndex(row => row.playlistId === view.selectedId)
-                    displayText: currentIndex < 0 ? qsTr("Wybierz playlistę") : currentText
-                    onActivated: function(index) { view.selectedId = picker.valueAt(index) }
-                }
-                LibraryButton {
-                    objectName: "renamePlaylistButton"
-                    text: qsTr("Zmień nazwę")
-                    enabled: !view.editsLocked && !!view.selected
-                    onClicked: {
-                        view.playlistAction = "rename"
-                        view.renameRejected = false
-                        renameField.text = view.selected.name
-                        renameField.forceActiveFocus()
-                        renameField.selectAll()
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    Label {
+                        text: qsTr("Ustawienia odtwarzania playlisty")
+                        color: view.theme.ink
+                        font.bold: true
                     }
-                }
-                LibraryButton {
-                    objectName: "deletePlaylistButton"
-                    text: qsTr("Usuń playlistę")
-                    enabled: !view.editsLocked && !!view.selected
-                    onClicked: {
-                        view.playlistAction = "delete"
-                        cancelEdit.forceActiveFocus()
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        CheckBox {
+                            objectName: "playlistShuffleOption"
+                            text: qsTr("Kolejność losowa")
+                            checked: view.selected?.shuffle ?? false
+                            enabled: !view.editsLocked && !!view.selected
+                            onToggled: view.library.configurePlaylist(view.selectedId, checked,
+                                                                       view.selected?.resume ?? false)
+                        }
+                        CheckBox {
+                            objectName: "playlistResumeOption"
+                            text: qsTr("Kontynuuj kolejkę przy następnej przerwie")
+                            checked: view.selected?.resume ?? false
+                            enabled: !view.editsLocked && !!view.selected
+                            onToggled: view.library.configurePlaylist(view.selectedId,
+                                                                       view.selected?.shuffle ?? false, checked)
+                        }
                     }
                 }
             }
@@ -275,26 +317,6 @@ ColumnLayout {
                             }
                         }
                     }
-                }
-            }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 8
-                CheckBox {
-                    objectName: "playlistShuffleOption"
-                    text: qsTr("Kolejność losowa")
-                    checked: view.selected?.shuffle ?? false
-                    enabled: !view.editsLocked && !!view.selected
-                    onToggled: view.library.configurePlaylist(view.selectedId, checked,
-                                                               view.selected?.resume ?? false)
-                }
-                CheckBox {
-                    objectName: "playlistResumeOption"
-                    text: qsTr("Kontynuuj kolejkę przy następnej przerwie")
-                    checked: view.selected?.resume ?? false
-                    enabled: !view.editsLocked && !!view.selected
-                    onToggled: view.library.configurePlaylist(view.selectedId,
-                                                               view.selected?.shuffle ?? false, checked)
                 }
             }
         }
@@ -386,10 +408,27 @@ ColumnLayout {
         color: view.theme.ink
         text: qsTr("Playlista jest pusta. Dodaj do niej utwory z biblioteki.")
     }
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 34
+        color: view.theme.rail
+        border.color: view.theme.border
+        radius: 5
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: 10
+            text: view.orderMode ? qsTr("Utwory w kolejności playlisty") : qsTr("Katalog utworów")
+            font.bold: true
+            color: view.theme.ink
+            Accessible.role: Accessible.Heading
+        }
+    }
+
     ListView {
         id: tracks
         objectName: "libraryTracks"
-        readonly property int rowHeight: 82
+        readonly property int rowHeight: 74
         property int draggedId: 0
         property int dropIndex: -1
         property real pointerY: 0
@@ -557,7 +596,7 @@ ColumnLayout {
                     Label {
                         visible: !view.orderMode
                         Layout.fillWidth: true
-                        color: view.theme.secondaryInk
+                        color: row.modelData.status === "ready" ? view.theme.good : view.theme.secondaryInk
                         elide: Text.ElideRight
                         text: [view.statuses[row.modelData.status], view.problems[row.modelData.problem]]
                               .filter(Boolean).join(" · ")

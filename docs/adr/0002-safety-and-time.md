@@ -111,3 +111,26 @@ fingerprint silences scheduled output and revokes opt-in. The normal playback
 path continues to check source and cache validity at transitions and runtime
 pulses. After a successful pause or STOP, a new opt-in is required. Recovery
 requires a new STOP trial. A failed safety write inhibits the process.
+
+## Broadcast time and master output
+
+The Warsaw clock uses the evaluator's unique boundary resolver. The UI displays
+the next configured occurrence even when the profile cannot authorize playback.
+The active countdown observes the runtime's current monotonic grant. The
+scheduled display can reach zero and the media loop retains its independent
+50 ms guard. A paused or stalled media sample cannot project a cutoff into the
+track.
+
+The master fader maps 0–100% directly to linear amplitude. Display dB relative
+to the calibration cap as `20 × log10(amplitude)`, with −∞ at zero. Scheduled
+Qt output uses the calibrated gain and fade envelope multiplied by the master
+amplitude. Once fading out, the effective master ceiling can only decrease for
+that grant. MUTE silences the output immediately, retaining the master position
+and the current scheduled media clock. Unmute revalidates the existing grant
+without issuing another. The media loop still enforces the generation and
+deadline. The application does not change Windows volume.
+
+Calibration and the finite manual STOP test use their own approved trial gains.
+MUTE blocks new trials and cancels an active trial. The trial must be started
+again explicitly. Scheduled and trial gain are both subordinate to STOP, route
+loss and expiry.

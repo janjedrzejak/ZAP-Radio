@@ -184,7 +184,7 @@ def test_qml_calibrates_and_runs_a_separate_bounded_manual_check(operator, qtbot
         assert operator.store.read_calibration(b"selected") == 3
         assert manual.property("enabled")
 
-        for dark, expected in ((False, "#F3F6FA"), (True, "#111E2E")):
+        for dark, expected in ((False, "#F3F6FA"), (True, "#0C121C")):
             window.findChild(QObject, "themeSwitch").setProperty("checked", dark)
             qtbot.waitUntil(lambda expected=expected: window.color() == QColor(expected))
             label = calibration.property("contentItem")

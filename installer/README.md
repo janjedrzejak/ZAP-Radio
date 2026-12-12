@@ -18,7 +18,7 @@ environment and staging directories populated, compiling the installer
 can run offline. The installer embeds the complete runtime. It does all
 installation work locally and registers the product for the current user.
 
-The output is `dist/installer/ZAP-Radio-0.1.0.5-x64.exe` and an adjacent
+The output is `dist/installer/ZAP-Radio-0.1.0.6-x64.exe` and an adjacent
 `.sha256` file. The installed `SHA256SUMS.txt` describes the application
 payload. The `licenses` directory includes build flags for the two separate
 FFmpeg builds and the source and notice index.
@@ -35,7 +35,7 @@ File replacement, the running-application mutex, uninstall and rollback
 are tested without operator data.
 
 ```powershell
-./installer/build.ps1 -Version '0.1.0.4' -Rehearsal
-./installer/build.ps1 -Version '0.1.0.5' -Rehearsal
-./installer/rehearse.ps1 -PriorInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.4-x64.exe' -CandidateInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.5-x64.exe'
+# Use the retained rehearsal installer built from the integrated M5 commit as the prior package.
+./installer/build.ps1 -Version '0.1.0.6' -Rehearsal
+./installer/rehearse.ps1 -PriorInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.5-x64.exe' -CandidateInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.6-x64.exe'
 ```

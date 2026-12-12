@@ -56,6 +56,14 @@ MIGRATIONS: Final = (
             CHECK (stop_check_key IS NULL OR length(stop_check_key) = 64)""",
         "UPDATE safety_state SET automation_enabled = 0",
     ),
+    (
+        """CREATE TABLE master_output (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            percent INTEGER NOT NULL CHECK (percent BETWEEN 0 AND 100),
+            muted INTEGER NOT NULL CHECK (muted IN (0, 1))
+        ) STRICT""",
+        "INSERT INTO master_output VALUES (1, 100, 1)",
+    ),
 )
 
 
