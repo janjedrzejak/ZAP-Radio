@@ -1,0 +1,174 @@
+# ZAP Radio · podgląd rozwojowy
+
+ZAP Radio jest przygotowywane dla Zespołu Szkół Technicznych w Ostrowie
+Wielkopolskim. Wersja 0.1.0-dev pokazuje układ aplikacji i zachowuje blokadę
+awaryjną na komputerze.
+
+## Pulpit
+
+Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
+dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
+w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
+Pulpit pokazuje czas warszawski, bieżącą i następną przerwę,
+dzisiejszy plan, stan odtwarzania i postęp utworu. W sekcji **Stan systemu**
+sprawdzisz wyjście dźwięku, liczbę gotowych utworów i ustawienia normalizacji.
+Między elementami przechodź klawiszem Tab lub Shift+Tab. Przycisk uruchomisz
+Spacją, a STOP możesz wywołać skrótem **Ctrl+Shift+S**.
+
+## STOP awaryjny
+
+Przycisk **STOP awaryjny** jest widoczny na każdej stronie. Komunikat
+**Blokada awaryjna aktywna** potwierdza zapis STOP. Blokada pozostanie aktywna
+po ponownym uruchomieniu programu.
+
+Jeśli pulpit pokazuje **Błąd danych bezpieczeństwa**, aplikacja pozostaje
+wyciszona, a zapis blokady nie jest potwierdzony. Komunikat **Wymagana kontrola
+po restarcie** pojawia się po przywróceniu kopii lub nieoczekiwanym zamknięciu
+programu.
+Po zapisanym STOP lub przywróceniu kopii sprawdź ustawienia i wybierz
+**Zwolnij blokadę**, jeśli można bezpiecznie wznowić próby dźwięku.
+Automatyzacja pozostanie wyłączona. Błąd danych bezpieczeństwa zgłoś
+osobie odpowiedzialnej za konfigurację.
+
+## Pierwsze uruchomienie automatyzacji
+
+1. Na **Pulpicie** otwórz **Uruchomienie automatyzacji**. Kreator wskazuje
+   pierwszą czynność, która wymaga uwagi. Po zapisaniu ustawienia użyj
+   **Wróć do uruchomienia automatyzacji**.
+2. Wybierz dostępne wyjście dźwięku. Zaimportuj muzykę, poczekaj na normalizację
+   i utwórz playlistę z gotowymi utworami.
+3. Zapisz co najmniej jedną aktywną przerwę i przypisz każdej aktywnej przerwie
+   playlistę z gotowym utworem. Przeprowadź kalibrację i zapisz limit głośności.
+4. W kreatorze wybierz **Uruchom próbę do sprawdzenia STOP (10 s)**.
+   Poczekaj na komunikat **Próba trwa**. Jeśli słyszysz sygnał, naciśnij
+   **STOP awaryjny**. Sprawdź, czy sygnał ucichł i pojawił się komunikat
+   **Próba STOP zaliczona**. Wybierz **Zwolnij blokadę**. Jeśli STOP został
+   naciśnięty przed rozpoczęciem sygnału lub po zakończeniu próby, ponów ją.
+5. Zaznacz zgodę na emisję według zapisanego planu i wybierz **Włącz
+   automatyzację**. Przycisk pozostaje nieaktywny, dopóki kreator wskazuje
+   czynność do wykonania lub pole zgody nie jest zaznaczone. Jeśli trwa
+   zaplanowana przerwa, muzyka może zacząć grać od razu.
+
+Na pulpicie możesz użyć **Wstrzymaj automatyzację**. Po STOP, wstrzymaniu
+lub utracie wymaganej konfiguracji ponownie sprawdź stan w kreatorze
+i włącz emisję świadomie. Po nieoczekiwanym zamknięciu lub przywróceniu
+kopii wykonaj ponownie próbę STOP.
+
+## Wybór wyjścia dźwięku
+
+W **Ustawieniach dźwięku** rozwiń pole **Wybierz wyjście** i wskaż urządzenie,
+którego ma używać ZAP Radio. Wybór zapisuje się po wybraniu pozycji.
+Komunikat **Wybrane wyjście jest dostępne** potwierdza rozpoznanie urządzenia.
+
+Po odłączeniu aplikacja pokazuje niedostępność wybranego wyjścia. Możesz
+podłączyć je ponownie albo wskazać inne z listy. Zmiana domyślnego wyjścia
+w Windows nie zmienia zapisanego wyboru. Po wybraniu innego urządzenia
+wykonaj dla niego kalibrację od początku.
+
+## Kalibracja głośności i próba ręczna
+
+1. W **Ustawieniach dźwięku** wybierz wyjście i ustaw niski **Poziom próbny**.
+2. Wybierz **Odtwórz sygnał (5 s)**. Aplikacja pokaże odliczanie. Możesz
+   w każdej chwili kliknąć **Zakończ próbę** lub **STOP awaryjny**.
+3. Gdy próba się zakończy i poziom jest odpowiedni, wybierz **Zapisz limit**.
+   Jeśli chcesz zmienić poziom, odtwórz sygnał ponownie przed zapisem.
+4. Wybierz **Próba ręczna (10 s)**, aby ponownie sprawdzić to samo wyjście
+   przy zapisanym limicie.
+
+Zakres 1–10% dotyczy wzmocnienia w aplikacji. Głośność na sali zależy także
+od ustawień Windows i wzmacniacza. Próba ręczna w tej wersji odtwarza sygnał
+testowy.
+
+## Harmonogram
+
+1. Otwórz **Harmonogram** i wybierz **Plan tygodniowy** oraz dzień tygodnia.
+2. Wybierz **Dodaj przerwę** lub **Edytuj**. Wpisz nazwę i godziny w formacie
+   `GG:MM`, wybierz playlistę i zapisz. Godzina `24:00` może być końcem
+   przerwy. Przerwy w jednym dniu przypadają na rozłączne przedziały.
+3. Aby skopiować zapisany plan, wskaż dzień źródłowy i dzień w polu
+   **Kopiuj do**. Zaznacz **Zastąp cały plan dnia docelowego** i wybierz
+   **Kopiuj plan**.
+4. Wybierz **Wyjątki według daty**. Wpisz datę w formacie `RRRR-MM-DD`,
+   wskaż kategorię i wybierz **Zapisz wyjątek**. Wyjątek bez przerw zamyka
+   dzień dla emisji. Dodaj przerwy zastępcze, jeśli muzyka ma grać w innych
+   godzinach. Użyj **Usuń wyjątek i przywróć plan tygodniowy**, aby w tej
+   dacie znów obowiązywał plan tygodnia.
+
+## Biblioteka muzyki i playlisty
+
+1. W **Bibliotece muzyki** wybierz **Importuj pliki** lub **Importuj folder**.
+   Aplikacja sprawdzi pliki MP3 i WAV w tle. Import folderu obejmuje podfoldery.
+2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
+   odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
+   aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
+   Pasek u góry okna pokazuje ukończone zadania i aktualnie przetwarzany utwór.
+   Licznik uwzględnia również zadania zakończone błędem. Podczas normalizacji,
+   także w przerwie przed ponowieniem zadania, edycja playlist jest wstrzymana.
+   Odblokuje się automatycznie po zakończeniu kolejki.
+3. Wpisz nazwę playlisty i wybierz **Utwórz**, a potem wskaż playlistę z listy.
+   Etykieta **Wybrana playlista** pokazuje, którą listę edytujesz. Przy utworze
+   wybierz **Dodaj do playlisty** albo **Usuń z playlisty**. Pod tytułem
+   zobaczysz tagi z nazwami playlist. Po wskazaniu kursorem przewijanej
+   lub skróconej listy pojawią się pełne nazwy.
+4. W widoku **Wszystkie utwory** możesz wyszukiwać po tytule, wykonawcy
+   i nazwie pliku oraz sortować według tytułu, długości lub wykonawcy.
+   Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
+   **Usuń z biblioteki** usuwa pozycję z katalogu programu bez usuwania
+   pliku muzycznego z dysku.
+5. Wybierz **Kolejność playlisty** i przeciągnij uchwyt obok utworu.
+   Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
+   Zapisana kolejność decyduje o emisji sekwencyjnej.
+6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
+   **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
+   utworu po ostatnio uruchomionym.
+
+Aby zmienić nazwę wybranej playlisty, kliknij **Zmień nazwę**, wpisz nową
+nazwę i wybierz **Zapisz nazwę**. Utwory, kolejność i przypisania w harmonogramie
+zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potwierdź.
+Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
+wyciszone do czasu zmiany przypisania.
+
+W **Ustawieniach systemu** rozwiń **Ustawienia zaawansowane**, aby zmienić
+docelową głośność i limit wartości szczytowej. Domyślne wartości to −18 LUFS
+i −2 dBTP. Po zapisaniu utwory zostaną przeliczone w tle.
+
+## Historia emisji
+
+**Historia emisji** pokazuje ostatnie 100 zapisanych zdarzeń w czasie
+warszawskim. Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
+aby zawęzić listę. Filtr dotyczy widocznej historii.
+
+## Kopia zapasowa konfiguracji
+
+1. Otwórz **Ustawienia systemu** i wybierz **Utwórz kopię**.
+2. Wskaż folder, w którym chcesz zachować kopię. Poczekaj na komunikat
+   **Zapisano kopię konfiguracji** i sprawdź podaną ścieżkę pliku `.sqlite3`.
+
+Selektor domyślnie otwiera folder **Dokumenty**, jeśli jest dostępny. Gdy
+pojawi się komunikat **Nie można zapisać kopii w wybranym folderze**, wybierz
+**Utwórz kopię** ponownie i wskaż folder, w którym możesz zapisywać pliki.
+
+Kopia obejmuje harmonogram, wyjątki kalendarza, wybór wyjścia, jego zapisany limit i stan blokady. Pliki
+muzyczne przechowuj osobno. STOP działa także podczas tworzenia kopii.
+
+## Przywracanie konfiguracji
+
+1. W **Ustawieniach systemu** wybierz **Przywróć z kopii** i wskaż plik kopii.
+2. Sprawdź jego ścieżkę i wybierz **Przywróć i zamknij**. Aplikacja kończy
+   pracę przed wymianą konfiguracji. Przeczytaj komunikat o wyniku.
+3. Uruchom ZAP Radio ponownie i sprawdź ustawienia. Automatyzacja pozostaje
+   wyłączona, a zapisana blokada STOP nadal obowiązuje.
+
+Po udanym przywróceniu komunikat podaje ścieżkę pliku ratunkowego, jeśli
+wcześniej istniała lokalna baza. ZAP Radio zachowuje jeden taki plik z danymi
+sprzed ostatniej wymiany. Aby wskazać plik ratunkowy do przywrócenia,
+najpierw skopiuj go do osobnego folderu. W razie błędu sprawdź komunikat
+i przekaż go osobie odpowiedzialnej za konfigurację.
+
+## Przygotowanie komputera do pilotażu
+
+Z administratorem wybierz analogowe wyjście prowadzące do wzmacniacza. Ustal
+z obsługą szkoły ustawienia zasilania, uśpienia, zamykania pokrywy i dźwięków
+powiadomień. Przed pilotażem sprawdźcie uruchomienie po ponownym zalogowaniu,
+poziom głośności i pierwszeństwo mikrofonu oraz komunikatów na wzmacniaczu.
+Podłączenie podglądu do szkolnego nagłośnienia wymaga zgody właściciela produktu.

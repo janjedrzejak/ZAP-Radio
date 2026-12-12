@@ -1,0 +1,287 @@
+"""Own catalog jobs, normalization and history persistence outside the GUI thread."""
+
+import sqlite3
+from collections import deque
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from queue import Empty, Full, Queue
+from threading import Event, Lock, Thread
+from time import monotonic, time
+
+from zap_radio.audio.tools import MediaTools
+from zap_radio.database.library import LibraryStore, Track
+from zap_radio.database.normalization import CacheRecord, NormalizationStore
+from zap_radio.database.playlists import HistoryEntry, Playlist, PlaylistStore
+from zap_radio.database.store import Database, SchemaError
+from zap_radio.library.cache import NormalizationCache
+from zap_radio.library.catalog import Catalog
+from zap_radio.library.normalization import NormalizationSettings, Normalizer
+
+
+@dataclass(frozen=True, slots=True)
+class NormalizationProgress:
+    completed: int = 0
+    total: int = 0
+    current_title: str = ""
+
+    @property
+    def active(self) -> bool:
+        return self.completed < self.total
+
+
+@dataclass(frozen=True, slots=True)
+class LibrarySnapshot:
+    tracks: Mapping[int, Track] = field(default_factory=dict)
+    playlists: Mapping[str, Playlist] = field(default_factory=dict)
+    records: Mapping[str, CacheRecord] = field(default_factory=dict)
+    ready_tracks: frozenset[int] = frozenset()
+    ready_playlists: frozenset[str] = frozenset()
+    settings: NormalizationSettings = field(default_factory=NormalizationSettings)
+    history: tuple[HistoryEntry, ...] = ()
+    error: str = ""
+    busy: str = ""
+    progress: NormalizationProgress = field(default_factory=NormalizationProgress)
+    loaded: bool = False
+    notice: str = ""
+
+
+class LibraryService:
+    def __init__(self, database: Database, tool_directory: Path) -> None:
+        self._stop = Event()
+        self._commands: Queue[tuple[Callable[[], None], bool]] = Queue(maxsize=24)
+        self._history: deque[HistoryEntry] = deque(maxlen=256)
+        self._history_lock = Lock()
+        self._pending_changes = 0
+        self._pending_lock = Lock()
+        self._tools = MediaTools(tool_directory, self._stop)
+        self.tracks = LibraryStore(database)
+        self.playlists = PlaylistStore(database)
+        self.normalization = NormalizationStore(database)
+        self.cache = NormalizationCache(
+            database.path.parent / "normalized",
+            self.normalization,
+            Normalizer(self._tools, self._stop.is_set),
+        )
+        self.catalog = Catalog(
+            self.tracks,
+            self._tools,
+            self._stop.is_set,
+            excluded_directory=self.cache.directory.resolve(),
+        )
+        self.snapshot = LibrarySnapshot()
+        self._thread = Thread(target=self._run, name="Music library")
+        self._last_scan = 0.0
+        self._last_cleanup = 0.0
+        self._last_progress = 0.0
+        self._batch: set[str] = set()
+        self._notice = ""
+
+    @property
+    def tools_available(self) -> bool:
+        return self._tools.available
+
+    @property
+    def ready_playlists(self) -> frozenset[str]:
+        with self._pending_lock:
+            return frozenset() if self._pending_changes else self.snapshot.ready_playlists
+
+    def validate_playlists(self, requested: frozenset[str]) -> frozenset[str]:
+        state = self.snapshot
+        valid = set()
+        for key in requested & self.ready_playlists:
+            playlist = state.playlists.get(key)
+            if playlist is None:
+                continue
+            for track_id in state.ready_tracks.intersection(playlist.track_ids):
+                track = state.tracks[track_id]
+                record = state.records.get(state.settings.key(track.digest))
+                if self.cache.path_if_current(track, state.settings, record) is not None:
+                    valid.add(key)
+                    break
+        return frozenset(valid) & self.ready_playlists
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join()
+
+    def submit(
+        self, action: Callable[[], None], *, invalidate: bool = False, playlist_edit: bool = False
+    ) -> bool:
+        try:
+            with self._pending_lock:
+                if playlist_edit and self.snapshot.progress.active:
+                    return False
+                self._commands.put_nowait((action, invalidate))
+                self._pending_changes += int(invalidate)
+            return True
+        except Full:
+            return False
+
+    def _batch_progress(
+        self, settings: NormalizationSettings, keys: set[str], records: Mapping[str, CacheRecord]
+    ) -> NormalizationProgress:
+        if not self.tools_available:
+            self._batch.clear()
+            return NormalizationProgress()
+        pending = {
+            key
+            for key in keys
+            if key not in records or records[key].status in ("pending", "working")
+        }
+        if settings != self.snapshot.settings or (pending and not self.snapshot.progress.active):
+            self._batch.clear()
+        self._batch.update(pending)
+        return NormalizationProgress(len(self._batch) - len(pending), len(self._batch))
+
+    def import_paths(self, paths: tuple[Path, ...]) -> bool:
+        def action() -> None:
+            self.snapshot = replace(self.snapshot, busy="importing")
+            checked = self.catalog.import_paths(paths, self._progress)
+            self._notice = "import_complete" if checked else "no_importable_files"
+
+        return self.submit(action)
+
+    def retry(self) -> bool:
+        def action() -> None:
+            self.catalog.refresh(retry_unavailable=True)
+            self.normalization.retry_failed()
+
+        return self.submit(action, invalidate=True)
+
+    def record(self, entry: HistoryEntry) -> None:
+        with self._history_lock:
+            self._history.append(entry)
+
+    def _flush_history(self) -> None:
+        with self._history_lock:
+            entries = tuple(self._history)
+            self._history.clear()
+        if entries:
+            try:
+                self.playlists.write_history(entries, int(time()))
+            except (OSError, sqlite3.Error, SchemaError):
+                with self._history_lock:
+                    self._history.extendleft(reversed(entries))
+                raise
+
+    def _publish(self, *, busy: str = "") -> LibrarySnapshot:
+        tracks = {track.id: track for track in self.tracks.tracks()}
+        settings = self.normalization.settings()
+        records = self.normalization.records()
+        playlists = {playlist.id: playlist for playlist in self.playlists.playlists()}
+        keys = {track.id: settings.key(track.digest) for track in tracks.values() if track.digest}
+        ready = frozenset(
+            track_id
+            for track_id, key in keys.items()
+            if self.cache.path_if_current(tracks[track_id], settings, records.get(key))
+        )
+        progress = self._batch_progress(
+            settings,
+            {key for track_id, key in keys.items() if tracks[track_id].status == "verified"},
+            records,
+        )
+        snapshot = LibrarySnapshot(
+            tracks,
+            playlists,
+            records,
+            ready,
+            frozenset(
+                key for key, playlist in playlists.items() if ready.intersection(playlist.track_ids)
+            ),
+            settings,
+            self.playlists.history(),
+            busy=busy,
+            progress=progress,
+            loaded=True,
+            notice=self._notice,
+        )
+        if snapshot != self.snapshot:
+            with self._pending_lock:
+                self.snapshot = snapshot
+        return self.snapshot
+
+    def _progress(self) -> None:
+        current = monotonic()
+        if current - self._last_progress >= 0.5:
+            self._last_progress = current
+            self._publish(busy="importing")
+
+    def _normalize(self, state: LibrarySnapshot) -> bool:
+        if not self.tools_available:
+            return False
+        for track in state.tracks.values():
+            if track.status != "verified":
+                continue
+            key = state.settings.key(track.digest)
+            record = state.records.get(key)
+            if record and (record.status != "pending" or record.retry_at > self.cache.now()):
+                continue
+            self.snapshot = replace(
+                self.snapshot, progress=replace(self.snapshot.progress, current_title=track.title)
+            )
+            if self.cache.build(track, state.settings):
+                return True
+        return False
+
+    def _maintain(self) -> None:
+        current = monotonic()
+        if current - self._last_scan >= 10:
+            self.catalog.refresh()
+            self._last_scan = current
+        self._flush_history()
+        self.cache.flush_usage()
+        previous = self.snapshot
+        state = self._publish()
+        if (
+            current - self._last_cleanup >= 10
+            or state.tracks != previous.tracks
+            or state.settings != previous.settings
+        ):
+            keys = {state.settings.key(t.digest) for t in state.tracks.values() if t.digest}
+            self.cache.cleanup(keys, dict(state.records))
+            self._last_cleanup = current
+
+    def _run(self) -> None:
+        initialized = False
+        while not self._stop.is_set():
+            action, invalidate = None, False
+            try:
+                if not initialized:
+                    self.cache.recover()
+                    self.playlists.write_history((), int(time()))
+                    initialized = True
+                try:
+                    action, invalidate = self._commands.get(timeout=0.75)
+                    self._notice = "operation_complete"
+                    action()
+                except Empty:
+                    pass
+                self._maintain()
+                if action is None and not self._stop.is_set() and self._normalize(self.snapshot):
+                    self._publish()
+            except sqlite3.IntegrityError:
+                if action is None:
+                    initialized = False
+                    self._batch.clear()
+                    self.snapshot = LibrarySnapshot(error="storage_error")
+                else:
+                    self.snapshot = replace(self.snapshot, error="invalid_edit", busy="")
+                self._stop.wait(0.5)
+            except (OSError, sqlite3.Error, SchemaError, ValueError):
+                initialized = False
+                self._batch.clear()
+                self.snapshot = LibrarySnapshot(error="storage_error")
+                self._stop.wait(1)
+            finally:
+                if invalidate:
+                    with self._pending_lock:
+                        self._pending_changes -= 1
+        try:
+            if initialized:
+                self._flush_history()
+        except (OSError, sqlite3.Error, SchemaError):
+            pass
