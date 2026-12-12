@@ -40,7 +40,7 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 | [M4-03](https://github.com/janjedrzejak/ZAP-Radio/issues/21) | Implemented | SQLite v9 commissioning, confirmed STOP test and explicit automation opt-in. The wizard shows the reason activation is unavailable and when to press STOP. [Acceptance](tasks/M4-01-03.md#m4-03-commissioning) |
 | [M5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/22) | Implemented | Native Windows tray with shared STOP, optional HKCU startup and local log rotation. Controlled logout/login remains pending. [Acceptance](tasks/M5-01-02.md#m5-01-desktop-operation) |
 | [M5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/23) | Installer candidate | Offline package, payload inventory, SHA-256, license notices and source links. [Acceptance](tasks/M5-01-02.md#m5-02-installer) |
-| [M5.5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/44) | Candidate | Six studio views, both themes, ZST brand and shared status. [Acceptance](tasks/M5.5.md) |
+| [M5.5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/44) | Candidate | Six studio views, both themes, ZST brand, shared status and dashboard-first startup. [Acceptance](tasks/M5.5.md#dashboard-first-startup) |
 | [M5.5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/43) | Candidate | Warsaw clock and independent timetable/grant countdowns. [Acceptance](tasks/M5.5.md) |
 | [M5.5-03](https://github.com/janjedrzejak/ZAP-Radio/issues/42) | Candidate | Actual validated PCM envelope and deadline marker. [Acceptance](tasks/M5.5.md) |
 | [M5.5-04](https://github.com/janjedrzejak/ZAP-Radio/issues/45) | Candidate | Shared fader, stable mouse dragging during preference writes, mute-first output and SQLite v10 preferences. [Acceptance](tasks/M5.5.md#master-fader-pointer-follow-up) |
@@ -132,6 +132,11 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- Dashboard-first startup passed 196 tests with pinned FFmpeg. The 20
+  commissioning and MASTER tests also passed with the native Windows Qt
+  platform. Source and frozen smoke passed.
+  [Startup acceptance and captures](tasks/M5.5.md#dashboard-first-startup)
 
 - The MASTER pointer follow-up passed 194 tests with pinned FFmpeg and the
   11 master tests also passed with the native Windows Qt platform.

@@ -11,7 +11,7 @@ ApplicationWindow {
     property var desktop: null
     required property url schoolLogo
     property int currentPage: 0
-    property bool setupOpen: !!controller.commissioning && !controller.commissioning.previouslyEnabled
+    property bool setupOpen: false
     property date currentTime: new Date()
     readonly property var calendar: controller.dashboard?.data ?? ({})
     readonly property var track: controller.library?.nowPlaying ?? ({})
@@ -656,14 +656,32 @@ ApplicationWindow {
                         }
 
                         ShellButton {
+                            id: commissioningEntry
+                            objectName: "openCommissioning"
                             visible: !!window.controller.commissioning && !window.controller.automationAllowed
                                 && ((window.currentPage === 0 && !window.setupOpen)
                                     || (window.currentPage !== 0 && window.setupOpen))
                             text: window.currentPage === 0 ? qsTr("Uruchomienie automatyzacji")
                                   : qsTr("Wróć do uruchomienia automatyzacji")
                             onClicked: {
-                                window.setupOpen = true
                                 window.currentPage = 0
+                                window.setupOpen = true
+                            }
+                        }
+
+                        Loader {
+                            Layout.fillWidth: true
+                            active: window.setupOpen && !window.controller.automationAllowed
+                            visible: active && window.currentPage === 0
+                            sourceComponent: CommissioningWizard {
+                                controller: window.controller
+                                desktop: window.desktop
+                                theme: window.appTheme
+                                onOpenPage: function(page) { window.currentPage = page }
+                                onCollapse: {
+                                    window.setupOpen = false
+                                    commissioningEntry.forceActiveFocus(Qt.OtherFocusReason)
+                                }
                             }
                         }
 
@@ -677,14 +695,6 @@ ApplicationWindow {
                             modeLabels: window.operatorMode
                             broadcastState: window.broadcastState
                             compact: window.compact
-                            showSetup: window.setupOpen && !window.controller.automationAllowed
-                            setupPanel: CommissioningWizard {
-                                controller: window.controller
-                                desktop: window.desktop
-                                theme: window.appTheme
-                                onOpenPage: function(page) { window.currentPage = page }
-                                onCollapse: window.setupOpen = false
-                            }
                         }
 
                         ScheduleEditor {

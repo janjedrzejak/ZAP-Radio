@@ -27,6 +27,7 @@ Frame {
         confirmed.checked = false
         enableRejected = false
     }
+    Component.onCompleted: collapseButton.forceActiveFocus(Qt.OtherFocusReason)
     padding: 16
     background: Rectangle { radius: 8; color: wizard.theme.surface; border.color: wizard.theme.border }
 
@@ -65,7 +66,12 @@ Frame {
                 font.pixelSize: 20
                 wrapMode: Text.Wrap
             }
-            WizardButton { text: qsTr("Zwiń kreator"); onClicked: wizard.collapse() }
+            WizardButton {
+                id: collapseButton
+                objectName: "collapseCommissioning"
+                text: qsTr("Zwiń kreator")
+                onClicked: wizard.collapse()
+            }
         }
         GridLayout {
             Layout.fillWidth: true

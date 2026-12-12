@@ -283,6 +283,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Dependencies** M5-01, M5-02 integration
 - **Acceptance** Six Polish views, official ZST logo, both themes, global STOP, keyboard access, and evidence against the approved mockups at supported sizes.
 - **Operator review** Bring the layout, controls and visual hierarchy closer to the six approved references. Review the [refined gallery](ux/evidence/m5.5-refinement/README.md) with the visual follow-up in the M5.5 PR.
+- **Startup follow-up** Open the dashboard directly and load the commissioning wizard on demand. On a clean restart, retain the saved calibration, confirmed STOP and automation setting subject to existing revalidation.
 
 ## M5.5-02 · Broadcast clock
 

@@ -9,6 +9,8 @@ awaryjną na komputerze.
 Na pasku z lewej strony można przejść do harmonogramu, biblioteki, ustawień
 dźwięku, historii i ustawień systemu. Aplikacja domyślnie uruchamia się
 w ciemnym motywie. Na dole paska znajdziesz przełącznik **Ciemny motyw**.
+Po uruchomieniu od razu otwiera się pulpit. Kreator jest dostępny pod
+przyciskiem **Uruchomienie automatyzacji**.
 Zegar emisyjny pokazuje czas warszawski i aktualne oznaczenie CET albo CEST.
 Pulpit odlicza czas do następnej przerwy zapisanej w planie lub do końca
 bieżącego zezwolenia na emisję albo próbę. Zaplanowana przerwa może być
@@ -56,10 +58,13 @@ osobie odpowiedzialnej za konfigurację.
    czynność do wykonania lub pole zgody nie jest zaznaczone. Jeśli trwa
    zaplanowana przerwa, muzyka może zacząć grać od razu.
 
-Na pulpicie możesz użyć **Wstrzymaj automatyzację**. Po STOP, wstrzymaniu
-lub utracie wymaganej konfiguracji ponownie sprawdź stan w kreatorze
-i włącz emisję świadomie. Po nieoczekiwanym zamknięciu lub przywróceniu
-kopii wykonaj ponownie próbę STOP.
+Po zwykłym zamknięciu i ponownym uruchomieniu aplikacja odczytuje zapisany
+limit głośności, zaliczoną próbę STOP i zgodę na emisję. Jeśli konfiguracja
+nadal jest ważna, automatyzacja wraca do zapisanego stanu bez udziału operatora.
+Po STOP lub użyciu **Wstrzymaj automatyzację** wróć do kreatora, aby ponownie
+udzielić zgody. Kalibrację powtórz po zmianie urządzenia. Próbę STOP powtórz
+po zmianie urządzenia lub limitu, nieoczekiwanym zamknięciu lub przywróceniu
+kopii.
 
 ## Wybór wyjścia dźwięku
 

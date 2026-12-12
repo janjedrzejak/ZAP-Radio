@@ -56,8 +56,6 @@ class Scenario:
             lambda: self.safety.snapshot.inhibited,
             path / "tone.wav",
         )
-        audio_store.save(b"selected")
-        audio_store.save_calibration(b"selected", 3)
         self.setup = CommissioningControls(
             self.safety,
             self.runtime,
@@ -73,6 +71,9 @@ class Scenario:
         )
 
     def prepare(self, path):
+        audio_store = AudioOutputStore(self.database)
+        audio_store.save(b"selected")
+        audio_store.save_calibration(b"selected", 3)
         self.output.ready_identifier.return_value = b"selected"
         self.operator.output_changed()
         source = path / "source.wav"
@@ -121,6 +122,12 @@ class Scenario:
         self.safety.finish()
 
 
+def open_commissioning(window):
+    entry = window.findChild(QQuickItem, "openCommissioning")
+    assert entry.isVisible()
+    assert QMetaObject.invokeMethod(entry, "clicked")
+
+
 @pytest.mark.parametrize("loss", ["output", "cache", "schedule", "persistence"])
 def test_automation_requires_deliberate_consent_and_revokes_it_on_loss(
     qapp, tmp_path, monkeypatch, loss
@@ -143,6 +150,7 @@ def test_automation_requires_deliberate_consent_and_revokes_it_on_loss(
         engine = load_shell(scenario.controller)
         (window,) = engine.rootObjects()
         try:
+            open_commissioning(window)
             enable = window.findChild(QQuickItem, "enableAutomation")
             consent = window.findChild(QQuickItem, "commissioningConsent")
             assert enable.isVisible() and not enable.isEnabled()
@@ -180,14 +188,21 @@ def test_automation_requires_deliberate_consent_and_revokes_it_on_loss(
         scenario.close()
 
 
-def test_clean_restart_rechecks_opt_in_and_restore_removes_evidence(qapp, tmp_path, monkeypatch):
+@pytest.mark.parametrize("enabled", [False, True], ids=["paused", "enabled"])
+def test_clean_restart_uses_saved_checks_and_restore_removes_evidence(
+    qapp, tmp_path, monkeypatch, enabled
+):
     scenario = Scenario(tmp_path, monkeypatch)
     scenario.prepare(tmp_path)
     scenario.check_stop(gain_reached=True)
     scenario.setup.enable(True)
+    assert scenario.safety.snapshot.automation_allowed
+    if not enabled:
+        scenario.setup.pause()
     key = scenario.safety.snapshot.commissioning_key
-    assert key
-    assert scenario.safety.snapshot.stop_check_key
+    stop_key = scenario.safety.snapshot.stop_check_key
+    assert bool(key) is enabled
+    assert stop_key
     scenario.close()
 
     backup = tmp_path / "backup.sqlite3"
@@ -197,14 +212,70 @@ def test_clean_restart_rechecks_opt_in_and_restore_removes_evidence(qapp, tmp_pa
     assert not archived.snapshot.automation_allowed
     assert archived.snapshot.commissioning_key is archived.snapshot.stop_check_key is None
     archived.finish()
-    restarted = SafetyService(scenario.database)
-    assert restarted.snapshot.commissioning_key == key
-    assert restarted.snapshot.automation_allowed
-    interrupted = SafetyService(scenario.database)
-    assert interrupted.snapshot.recovery_required
-    assert not interrupted.snapshot.automation_allowed
-    assert interrupted.snapshot.commissioning_key is interrupted.snapshot.stop_check_key is None
-    interrupted.finish()
+    restarted = Scenario(tmp_path, monkeypatch)
+    restarted.output.ready_identifier.return_value = b"selected"
+    restarted.operator.output_changed()
+    restarted.library._publish()
+    restarted.controller.refresh_runtime()
+    engine = load_shell(restarted.controller)
+    (window,) = engine.rootObjects()
+    try:
+        assert window.property("currentPage") == 0
+        assert not window.property("setupOpen")
+        assert window.findChild(QQuickItem, "commissioningInstruction") is None
+        assert restarted.safety.snapshot.commissioning_key == key
+        assert restarted.safety.snapshot.stop_check_key == stop_key
+        assert restarted.operator.calibratedPercent == 3
+        assert restarted.setup.checks["stopCheck"]
+        assert restarted.setup.checks["enabled"] is enabled
+        assert restarted.runtime.operator_session is None
+        if enabled:
+            restarted.backend.start.assert_called_once()
+        else:
+            restarted.backend.start.assert_not_called()
+            open_commissioning(window)
+            assert window.findChild(QQuickItem, "commissioningConsent").isVisible()
+            assert not window.findChild(QQuickItem, "commissioningManualTest").isVisible()
+
+        interrupted = SafetyService(scenario.database)
+        try:
+            assert interrupted.snapshot.recovery_required
+            assert not interrupted.snapshot.automation_allowed
+            assert interrupted.snapshot.commissioning_key is None
+            assert interrupted.snapshot.stop_check_key is None
+        finally:
+            interrupted.finish()
+    finally:
+        window.close()
+        restarted.close()
+
+
+def test_fresh_profile_opens_dashboard_and_setup_is_on_demand(qapp, tmp_path, monkeypatch):
+    scenario = Scenario(tmp_path, monkeypatch)
+    scenario.controller.refresh_runtime()
+    engine = load_shell(scenario.controller)
+    (window,) = engine.rootObjects()
+    try:
+        assert window.property("currentPage") == 0
+        assert not window.property("setupOpen")
+        assert window.findChild(QQuickItem, "commissioningInstruction") is None
+        scenario.backend.start.assert_not_called()
+
+        open_commissioning(window)
+        instruction = window.findChild(QQuickItem, "commissioningInstruction")
+        assert instruction.isVisible()
+        assert "Wybierz urządzenie" in instruction.property("text")
+        window.setProperty("currentPage", 3)
+        open_commissioning(window)
+        assert window.property("currentPage") == 0
+        collapse = window.findChild(QQuickItem, "collapseCommissioning")
+        assert QMetaObject.invokeMethod(collapse, "clicked")
+        assert not window.property("setupOpen")
+        assert not scenario.controller.automationAllowed
+        assert scenario.runtime.operator_session is None
+    finally:
+        window.close()
+        scenario.close()
 
 
 def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
@@ -215,6 +286,7 @@ def test_wizard_explains_early_stop_and_shows_when_activation_becomes_available(
     engine = load_shell(scenario.controller)
     (window,) = engine.rootObjects()
     try:
+        open_commissioning(window)
         start = window.findChild(QQuickItem, "commissioningManualTest")
         stop = window.findChild(QQuickItem, "emergencyStopButton")
         instruction = window.findChild(QQuickItem, "commissioningInstruction")

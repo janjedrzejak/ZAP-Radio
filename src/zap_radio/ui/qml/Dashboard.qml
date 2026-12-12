@@ -12,8 +12,6 @@ ColumnLayout {
     required property var outputLabels
     required property var modeLabels
     required property string broadcastState
-    required property Component setupPanel
-    required property bool showSetup
     required property bool compact
     readonly property var calendar: controller.dashboard?.data ?? ({})
     readonly property var track: controller.stopActive ? ({}) : controller.library?.nowPlaying ?? ({})
@@ -332,11 +330,6 @@ ColumnLayout {
         }
     }
 
-    Loader {
-        Layout.fillWidth: true
-        visible: view.showSetup
-        sourceComponent: view.setupPanel
-    }
     Card {
         contentItem: ColumnLayout {
             spacing: 6
