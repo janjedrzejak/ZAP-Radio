@@ -86,6 +86,10 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   repository. Both branches then reported `protected: false`.
   [GitHub branch protection eligibility](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
+- M5.5 candidate `7fdcda3` is published for review with all four issues in
+  the dedicated GitHub milestone. [Draft PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
+  [M5.5 milestone](https://github.com/janjedrzejak/ZAP-Radio/milestone/9)
+
 ## Decisions and known limitations
 
 - The theme switch is at the bottom of the left navigation. The header anchors
@@ -128,6 +132,13 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- M5.5 passed 192 local tests with the pinned FFmpeg binaries, offline lock
+  validation, Ruff and QML lint. Source and frozen Windows smoke returned zero.
+  Both Windows CI checks passed on the implementation SHA. The local
+  0.1.0.6 installer rehearsed install, running guard, upgrade from M5,
+  startup cleanup, rollback and uninstall with a separate synthetic profile.
+  [Acceptance and screenshot gallery](tasks/M5.5.md)
 
 Windows 10 x64 build 19045, Python 3.12.13, SQLite via Python,
 PySide6/Qt 6.10.3, pytest 8.4.2, pytest-qt 4.5.0, Ruff 0.13.3,
