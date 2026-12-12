@@ -31,6 +31,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ## M0-02 · Record product and engineering baseline
 
+- **Documentation follow-up** Publish a GitHub README, a reproducible Windows startup and build guide, and the MIT license and third-party notices. [Development guide](DEVELOPMENT.md) · [Project license](../LICENSE)
 - **Business objective** Make delivery criteria reviewable.
 - **Technical scope** Define PRD, ADRs, roadmap, backlog, risks, test and deployment plans.
 - **Priority** P0

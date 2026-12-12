@@ -21,7 +21,9 @@ installation work locally and registers the product for the current user.
 The output is `dist/installer/ZAP-Radio-0.1.0.10-x64.exe` and an adjacent
 `.sha256` file. The installed `SHA256SUMS.txt` describes the application
 payload. The `licenses` directory includes build flags for the two separate
-FFmpeg builds and the source and notice index.
+FFmpeg builds and the source and notice index. The installed
+`_internal/zap_radio` directory contains the ZAP Radio MIT license and
+branding notice.
 
 [Build provenance and third-party notices](THIRD_PARTY_NOTICES.md) ·
 [Deployment and rollback](../docs/DEPLOYMENT.md)

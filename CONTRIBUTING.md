@@ -16,5 +16,8 @@ and branch deletion disabled. Verify the resulting settings in GitHub and record
 them in project status. Private repository protection depends on the plan and
 administrator access. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-See the README for local checks. Use synthetic fixtures generated in temporary
+Follow the [development guide](docs/DEVELOPMENT.md) for a clean checkout,
+local checks and builds. Use synthetic fixtures generated in temporary
 test directories. Never submit production data in issue reports.
+Contribute code and documentation you can share under the [MIT License](LICENSE).
+Preserve the attribution and license of any third-party material.
