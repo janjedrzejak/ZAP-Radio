@@ -37,3 +37,4 @@
 - Show a Warsaw clock, planned next-break countdown and active grant deadline on the broadcast dashboard.
 - Display the active validated PCM envelope, media time and a scheduled cutoff that falls within the advancing track.
 - Add a shared calibrated master amplitude fader and independent MUTE. SQLite v10 migrates and restores preferences muted.
+- Refine the six broadcast views against the approved mockups with a shared studio header, full weekly overview, aligned catalog and history columns, and dedicated master console.

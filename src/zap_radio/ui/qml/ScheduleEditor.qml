@@ -12,7 +12,8 @@ ColumnLayout {
     required property string today
     property int editing: -1
     property bool formOpen: false
-    readonly property bool exceptionMode: scope.currentIndex === 1
+    property bool exceptionMode: false
+    readonly property bool wide: width >= 980
     readonly property var exceptions: schedule?.exceptions ?? []
     readonly property var exception: exceptions.find(row => row.date === exceptionDate.text)
     readonly property var rows: exceptionMode ? (exception?.slots ?? [])
@@ -59,45 +60,27 @@ ColumnLayout {
         textFormat: Text.PlainText
     }
 
-    ComboBox {
-        id: scope
-        objectName: "scheduleScope"
-        model: [qsTr("Plan tygodniowy"), qsTr("Wyjątki według daty")]
-        implicitContentWidthPolicy: ComboBox.WidestText
-        Accessible.name: qsTr("Rodzaj planu")
-        onActivated: view.resetForm()
-    }
-
     RowLayout {
-        visible: !view.exceptionMode
         Layout.fillWidth: true
-        uniformCellSizes: true
         spacing: 5
-        Repeater {
-            model: view.weekdays
-            delegate: ScheduleButton {
-                required property int index
-                required property string modelData
-                readonly property var daySlots: view.schedule?.week?.[index] ?? []
-                readonly property int enabledSlots: daySlots.filter(slot => slot.enabled).length
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                leftPadding: 3
-                rightPadding: 3
-                primaryAction: weekday.currentIndex === index
-                text: view.width < 820 ? qsTr("%1 · %2").arg(modelData.slice(0, 3)).arg(enabledSlots)
-                      : qsTr("%1 · %2").arg(modelData).arg(enabledSlots)
-                Accessible.name: qsTr("%1, aktywne przerwy: %2").arg(modelData).arg(enabledSlots)
-                ToolTip.visible: hovered
-                ToolTip.delay: 450
-                ToolTip.text: daySlots.length ? daySlots.map(row =>
-                    qsTr("%1–%2 · %3%4").arg(row.start).arg(row.end).arg(row.name)
-                        .arg(row.enabled ? "" : qsTr(" · wyłączona"))).join("\n")
-                    : qsTr("Brak przerw w planie dnia.")
-                onClicked: {
-                    weekday.currentIndex = index
-                    view.resetForm()
-                }
+        ScheduleButton {
+            shape: 1
+            text: qsTr("Plan tygodniowy")
+            primaryAction: !view.exceptionMode
+            Accessible.description: primaryAction ? qsTr("Bieżący widok") : ""
+            onClicked: {
+                view.exceptionMode = false
+                view.resetForm()
+            }
+        }
+        ScheduleButton {
+            shape: 6
+            text: qsTr("Wyjątki według daty")
+            primaryAction: view.exceptionMode
+            Accessible.description: primaryAction ? qsTr("Bieżący widok") : ""
+            onClicked: {
+                view.exceptionMode = true
+                view.resetForm()
             }
         }
     }
@@ -109,21 +92,27 @@ ColumnLayout {
             id: weekday
             objectName: "scheduleWeekday"
             model: view.weekdays
-            Layout.preferredWidth: 188
-            displayText: qsTr("Dzień: %1").arg(currentText)
+            Layout.preferredWidth: view.width >= 920 ? 212 : 164
+            Layout.minimumWidth: 130
+            displayText: view.width >= 920 ? qsTr("Dzień: %1").arg(currentText) : currentText
+            background: StudioSurface { theme: view.theme; inset: true; accented: weekday.activeFocus }
             Accessible.name: qsTr("Edytowany dzień tygodnia")
             onActivated: view.resetForm()
         }
         ComboBox {
             id: copyTarget
             model: view.weekdays
-            Layout.preferredWidth: 220
+            Layout.preferredWidth: view.width >= 920 ? 228 : 180
+            Layout.minimumWidth: 140
             displayText: qsTr("Kopiuj do: %1").arg(currentText)
+            background: StudioSurface { theme: view.theme; inset: true; accented: copyTarget.activeFocus }
             Accessible.name: qsTr("Dzień docelowy kopiowania")
             onActivated: confirmCopy.checked = false
         }
+        Item { Layout.fillWidth: true }
         ScheduleButton {
             objectName: "copyScheduleDay"
+            shape: 15
             text: qsTr("Kopiuj plan")
             enabled: weekday.currentIndex !== copyTarget.currentIndex && confirmCopy.checked
             onClicked: {
@@ -133,6 +122,15 @@ ColumnLayout {
                 }
             }
         }
+        ScheduleButton {
+            objectName: "addScheduleSlot"
+            shape: 25
+            text: qsTr("Dodaj przerwę")
+            primaryAction: true
+            Layout.minimumWidth: 0
+            enabled: (view.library?.playlists.length ?? 0) > 0
+            onClicked: view.edit(-1, null)
+        }
     }
     CheckBox {
         id: confirmCopy
@@ -140,9 +138,19 @@ ColumnLayout {
         text: qsTr("Zastąp cały plan dnia docelowego")
     }
 
-    ColumnLayout {
+    Frame {
         visible: view.exceptionMode
         Layout.fillWidth: true
+        padding: 12
+        background: StudioSurface { theme: view.theme }
+        contentItem: ColumnLayout {
+            spacing: 8
+            StudioHeading {
+                Layout.fillWidth: true
+                theme: view.theme
+                shape: 6
+                title: qsTr("Plan dla wybranej daty")
+            }
         ComboBox {
             objectName: "savedCalendarExceptions"
             Layout.fillWidth: true
@@ -199,6 +207,7 @@ ColumnLayout {
                 onClicked: if (view.schedule.removeException(exceptionDate.text)) view.resetForm()
             }
         }
+        }
     }
 
     Hint {
@@ -211,98 +220,262 @@ ColumnLayout {
                 ? qsTr("Zmiana odrzucona. Sprawdź datę, nazwę, playlistę i godziny. Przerwy nie mogą się nakładać.")
               : status === "storage_error" ? qsTr("Nie można odczytać lub zapisać harmonogramu.") : ""
     }
-    Hint {
-        visible: view.rows.length > 0
-        text: view.exceptionMode ? qsTr("Przerwy dla wyjątku · %1").arg(view.dateScope)
-              : qsTr("Przerwy · %1").arg(view.weekdays[weekday.currentIndex])
-        color: view.theme.ink
-        font.bold: true
-        font.pixelSize: 17
-        Accessible.role: Accessible.Heading
-    }
-    Hint {
-        visible: view.rows.length === 0
-        text: view.exceptionMode && view.exception ? qsTr("Dzień zamknięty dla emisji.")
-              : view.exceptionMode ? qsTr("Zapisz wyjątek, aby dodać przerwy zastępcze.")
-              : qsTr("Brak przerw w tym dniu.")
-    }
-    Repeater {
-        model: view.rows
-        delegate: Frame {
-            id: row
-            required property int index
-            required property var modelData
+    GridLayout {
+        Layout.fillWidth: true
+        columns: view.wide && !view.exceptionMode ? 2 : 1
+        columnSpacing: 12
+        rowSpacing: 12
+        Frame {
+            visible: !view.exceptionMode
             Layout.fillWidth: true
-            background: Rectangle { radius: 5; color: view.theme.surface; border.color: view.theme.border }
+            Layout.fillHeight: true
+            Layout.preferredWidth: view.wide ? 730 : 500
+            Layout.minimumWidth: 0
+            padding: 6
+            background: StudioSurface { theme: view.theme; inset: true }
             contentItem: RowLayout {
-                Hint {
-                    color: view.theme.ink
-                    text: qsTr("%1–%2 · %3 · %4%5").arg(row.modelData.start).arg(row.modelData.end)
-                          .arg(row.modelData.name).arg(row.modelData.playlist || qsTr("Brak playlisty"))
-                          .arg(row.modelData.enabled ? "" : qsTr(" · Wyłączona"))
-                }
-                ScheduleButton {
-                    text: qsTr("Edytuj")
-                    Accessible.description: row.modelData.name
-                    onClicked: view.edit(row.index, row.modelData)
-                }
-                ScheduleButton {
-                    text: qsTr("Usuń")
-                    Accessible.description: row.modelData.name
-                    onClicked: if (view.schedule.removeSlot(weekday.currentIndex, view.dateScope, row.index))
-                                   view.resetForm()
+                spacing: 4
+                uniformCellSizes: true
+                Repeater {
+                    model: view.weekdays
+                    delegate: Frame {
+                        id: day
+                        required property int index
+                        required property string modelData
+                        readonly property var daySlots: view.schedule?.week?.[index] ?? []
+                        readonly property bool chosen: weekday.currentIndex === index
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumWidth: 0
+                        padding: 3
+                        background: StudioSurface { theme: view.theme; accented: day.chosen }
+                        contentItem: ColumnLayout {
+                            spacing: 4
+                            ScheduleButton {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                leftPadding: 1
+                                rightPadding: 1
+                                font.pixelSize: 12
+                                font.bold: true
+                                primaryAction: day.chosen
+                                text: width >= 98 ? day.modelData : day.modelData.slice(0, 3) + "."
+                                Accessible.name: day.modelData
+                                onClicked: {
+                                    weekday.currentIndex = day.index
+                                    view.resetForm()
+                                }
+                            }
+                            Hint {
+                                visible: day.daySlots.length === 0
+                                text: qsTr("Brak przerw")
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: 11
+                            }
+                            Repeater {
+                                model: day.daySlots.slice(0, 5)
+                                delegate: Frame {
+                                    id: slot
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    padding: 4
+                                    background: StudioSurface {
+                                        theme: view.theme
+                                        inset: !slot.modelData.enabled
+                                        radius: 5
+                                    }
+                                    contentItem: ColumnLayout {
+                                        spacing: 1
+                                        Label {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            text: slot.modelData.name
+                                            elide: Text.ElideRight
+                                            textFormat: Text.PlainText
+                                            color: slot.modelData.enabled ? view.theme.ink : view.theme.secondaryInk
+                                            font.bold: slot.modelData.enabled
+                                            font.pixelSize: 11
+                                        }
+                                        Label {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            text: slot.modelData.start + "–" + slot.modelData.end
+                                            elide: Text.ElideRight
+                                            color: view.theme.secondaryInk
+                                            font.pixelSize: 11
+                                        }
+                                        Label {
+                                            visible: !slot.modelData.enabled
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            text: qsTr("Wyłączona")
+                                            elide: Text.ElideRight
+                                            color: view.theme.warning
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                }
+                            }
+                            Hint {
+                                visible: day.daySlots.length > 5
+                                text: qsTr("+%1 w tym dniu").arg(day.daySlots.length - 5)
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: 11
+                            }
+                            Item { Layout.fillHeight: true; Layout.minimumHeight: 8 }
+                        }
+                    }
                 }
             }
         }
-    }
-
-    ScheduleButton {
-        objectName: "addScheduleSlot"
-        text: qsTr("Dodaj przerwę")
-        enabled: (!view.exceptionMode || !!view.exception) && (view.library?.playlists.length ?? 0) > 0
-        onClicked: view.edit(-1, null)
+        Frame {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: view.wide ? 335 : 500
+            Layout.minimumWidth: view.wide ? 282 : 0
+            padding: 11
+            background: StudioSurface { theme: view.theme; accented: view.rows.some(row => row.enabled) }
+            contentItem: ColumnLayout {
+                spacing: 6
+                StudioHeading {
+                    Layout.fillWidth: true
+                    theme: view.theme
+                    shape: 1
+                    title: view.exceptionMode ? qsTr("Przerwy dla wyjątku · %1").arg(view.dateScope)
+                         : view.weekdays[weekday.currentIndex]
+                }
+                Hint {
+                    readonly property int count: view.rows.filter(row => row.enabled).length
+                    color: count > 0 ? view.theme.good : view.theme.secondaryInk
+                    text: count > 0 ? qsTr("Aktywne przerwy: %1").arg(count)
+                          : view.exceptionMode && view.exception && view.rows.length === 0
+                            ? qsTr("Dzień zamknięty dla emisji.")
+                            : view.exceptionMode && !view.exception
+                              ? qsTr("Zapisz wyjątek, aby dodać przerwy zastępcze.")
+                              : qsTr("Brak aktywnych przerw w tym dniu.")
+                }
+                Repeater {
+                    model: view.rows
+                    delegate: Frame {
+                        id: row
+                        required property int index
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        padding: 5
+                        background: StudioSurface { theme: view.theme; inset: !row.modelData.enabled; radius: 5 }
+                        contentItem: RowLayout {
+                            spacing: 5
+                            StudioIcon {
+                                shape: row.modelData.enabled ? 8 : 24
+                                ink: row.modelData.enabled ? view.theme.accent : view.theme.secondaryInk
+                                Layout.preferredWidth: 17
+                                Layout.preferredHeight: 17
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                spacing: 1
+                                Hint { text: row.modelData.name; font.bold: true; color: view.theme.ink }
+                                Hint {
+                                    font.pixelSize: 11
+                                    text: [row.modelData.start + "–" + row.modelData.end,
+                                           row.modelData.playlist || qsTr("Brak playlisty")].join(" · ")
+                                }
+                            }
+                            ScheduleButton {
+                                shape: 26
+                                text: view.wide ? "" : qsTr("Edytuj")
+                                Accessible.name: qsTr("Edytuj przerwę %1").arg(row.modelData.name)
+                                onClicked: view.edit(row.index, row.modelData)
+                                leftPadding: 6
+                                rightPadding: 6
+                            }
+                            ScheduleButton {
+                                shape: 27
+                                text: view.wide ? "" : qsTr("Usuń")
+                                Accessible.name: qsTr("Usuń przerwę %1").arg(row.modelData.name)
+                                onClicked: if (view.schedule.removeSlot(weekday.currentIndex, view.dateScope, row.index))
+                                               view.resetForm()
+                                leftPadding: 6
+                                rightPadding: 6
+                            }
+                        }
+                    }
+                }
+                ScheduleButton {
+                    visible: view.exceptionMode
+                    shape: 25
+                    primaryAction: true
+                    text: qsTr("Dodaj przerwę zastępczą")
+                    enabled: !!view.exception && (view.library?.playlists.length ?? 0) > 0
+                    onClicked: view.edit(-1, null)
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
     }
     Hint {
         visible: (view.library?.playlists.length ?? 0) === 0
         text: qsTr("Aby dodać przerwę, utwórz playlistę w bibliotece muzyki.")
     }
 
-    GroupBox {
+    Frame {
         visible: view.formOpen
         Layout.fillWidth: true
-        title: view.editing < 0 ? qsTr("Nowa przerwa") : qsTr("Edycja przerwy")
-        ColumnLayout {
-            anchors.fill: parent
-            Field { id: slotName; objectName: "scheduleSlotName"; placeholderText: qsTr("Nazwa przerwy") }
-            RowLayout {
+        padding: 12
+        background: StudioSurface { theme: view.theme; accented: true }
+        contentItem: ColumnLayout {
+            spacing: 8
+            StudioHeading {
                 Layout.fillWidth: true
+                theme: view.theme
+                shape: 25
+                title: view.editing < 0 ? qsTr("Dodaj przerwę") : qsTr("Edytuj przerwę")
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: view.wide ? 4 : 2
+                columnSpacing: 8
+                rowSpacing: 8
+                Field {
+                    id: slotName
+                    objectName: "scheduleSlotName"
+                    placeholderText: qsTr("Nazwa przerwy")
+                    Layout.preferredWidth: 240
+                }
                 Field {
                     id: slotStart
                     objectName: "scheduleSlotStart"
                     placeholderText: qsTr("Początek (GG:MM)")
                     maximumLength: 5
+                    Layout.preferredWidth: 140
                 }
                 Field {
                     id: slotEnd
                     objectName: "scheduleSlotEnd"
                     placeholderText: qsTr("Koniec (GG:MM)")
                     maximumLength: 5
+                    Layout.preferredWidth: 140
+                }
+                ComboBox {
+                    id: playlist
+                    objectName: "scheduleSlotPlaylist"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 220
+                    model: view.library?.playlists ?? []
+                    textRole: "name"
+                    valueRole: "playlistId"
+                    displayText: currentIndex < 0 ? qsTr("Wybierz playlistę") : currentText
+                    Accessible.name: qsTr("Playlista przerwy")
                 }
             }
-            ComboBox {
-                id: playlist
-                objectName: "scheduleSlotPlaylist"
-                Layout.fillWidth: true
-                model: view.library?.playlists ?? []
-                textRole: "name"
-                valueRole: "playlistId"
-                displayText: currentIndex < 0 ? qsTr("Wybierz playlistę") : currentText
-                Accessible.name: qsTr("Playlista przerwy")
-            }
-            CheckBox { id: slotEnabled; text: qsTr("Przerwa aktywna") }
-            Flow {
+            RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
+                CheckBox { id: slotEnabled; text: qsTr("Przerwa aktywna") }
+                Item { Layout.fillWidth: true }
                 ScheduleButton {
                     objectName: "saveScheduleSlot"
                     text: qsTr("Zapisz przerwę")

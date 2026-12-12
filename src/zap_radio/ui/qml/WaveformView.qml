@@ -1,4 +1,4 @@
-﻿pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
@@ -12,6 +12,7 @@ Item {
     required property real cutoff
     implicitHeight: 76
     Accessible.name: qsTr("Przebieg amplitudy bieżącego utworu")
+    Accessible.description: qsTr("Skala dopasowana do szczytu tego utworu.")
     onSamplesChanged: plot.requestPaint()
     onPlayedChanged: plot.requestPaint()
     onCutoffChanged: plot.requestPaint()
@@ -22,8 +23,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: view.theme.background
-        border.color: view.theme.border
+        color: view.theme.well
+        border.color: view.theme.separator
         radius: 5
     }
     Canvas {
@@ -49,16 +50,21 @@ Item {
             ctx.moveTo(0, center)
             ctx.lineTo(width, center)
             ctx.stroke()
+            let peak = 8192
+            for (const sample of view.samples)
+                peak = Math.max(peak, Math.abs(sample))
+            const scale = 0.84 * center / peak
             ctx.lineWidth = Math.max(1, width / bins * 0.62)
+            ctx.lineCap = "round"
             for (let bin = 0; bin < bins; bin++) {
                 const fraction = (bin + 0.5) / bins
                 const x = fraction * width
-                const low = view.samples[bin * 2] / 32768
-                const high = view.samples[bin * 2 + 1] / 32768
+                const low = view.samples[bin * 2] * scale
+                const high = view.samples[bin * 2 + 1] * scale
                 ctx.strokeStyle = fraction < view.played ? view.theme.accent : view.theme.secondaryInk
                 ctx.beginPath()
-                ctx.moveTo(x, center - high * center)
-                ctx.lineTo(x, center - low * center + 0.5)
+                ctx.moveTo(x, center - high)
+                ctx.lineTo(x, center - low + 0.5)
                 ctx.stroke()
             }
             function mark(fraction, color) {
@@ -68,8 +74,12 @@ Item {
             }
             if (view.played >= 0)
                 mark(view.played, view.theme.ink)
-            if (view.cutoff >= 0)
-                mark(view.cutoff, view.theme.warning)
+            if (view.cutoff >= 0) {
+                ctx.fillStyle = view.theme.warning
+                const x = Math.min(width - 1, view.cutoff * width)
+                for (let y = 0; y < height; y += 7)
+                    ctx.fillRect(x, y, 2, 4)
+            }
         }
     }
     Label {

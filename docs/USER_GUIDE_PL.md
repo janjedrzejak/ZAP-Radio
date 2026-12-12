@@ -104,7 +104,8 @@ i zapisać blokadę, użyj **STOP awaryjny**.
 ## Harmonogram
 
 1. Otwórz **Harmonogram** i wybierz **Plan tygodniowy** oraz dzień tygodnia.
-   Liczba przy dniu pokazuje aktywne przerwy. Wskaż dzień kursorem, aby zobaczyć jego plan.
+   Kolumny tygodnia pokazują zapisane przerwy i ich godziny. Wybierz nagłówek
+   dnia, aby zobaczyć pełny plan, playlisty i przyciski edycji.
 2. Wybierz **Dodaj przerwę** lub **Edytuj**. Wpisz nazwę i godziny w formacie
    `GG:MM`, wybierz playlistę i zapisz. Godzina `24:00` może być końcem
    przerwy. Przerwy w jednym dniu przypadają na rozłączne przedziały.
@@ -138,10 +139,10 @@ i zapisać blokadę, użyj **STOP awaryjny**.
    Przyciskiem **Rosnąco** lub **Malejąco** zmienisz kierunek sortowania.
    **Usuń z biblioteki** usuwa pozycję z katalogu programu bez usuwania
    pliku muzycznego z dysku.
-5. Wybierz **Kolejność playlisty** i przeciągnij uchwyt obok utworu.
+5. Wybierz **Utwory w playliście** i przeciągnij uchwyt obok utworu.
    Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
    Zapisana kolejność decyduje o emisji sekwencyjnej.
-6. Zaznacz **Kolejność losowa**, jeśli chcesz mieszać kolejność. Opcja
+6. Wybierz **Kolejność losowa** lub **Kolejność sekwencyjna**. Opcja
    **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
    utworu po ostatnio uruchomionym.
 

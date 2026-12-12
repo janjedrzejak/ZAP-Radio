@@ -10,31 +10,49 @@ Frame {
     required property string heading
     required property string value
     required property string detail
-    property color valueColor: theme.number
-    padding: 13
-    background: Rectangle { radius: 8; color: readout.theme.surface; border.color: readout.theme.border }
-    contentItem: ColumnLayout {
-        spacing: 3
-        Label {
-            text: readout.heading
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: readout.theme.secondaryInk
-            font.bold: true
+    required property int shape
+    property color valueColor: theme.ink
+    property bool compact: false
+
+    padding: compact ? 11 : 17
+    background: StudioSurface { theme: readout.theme }
+
+    contentItem: RowLayout {
+        spacing: readout.compact ? 9 : 15
+        StudioIcon {
+            shape: readout.shape
+            ink: readout.theme.accent
+            Layout.preferredWidth: readout.compact ? 24 : 34
+            Layout.preferredHeight: readout.compact ? 24 : 34
+            Layout.alignment: Qt.AlignTop
         }
-        Label {
-            text: readout.value
-            color: readout.valueColor
-            font.family: "Consolas"
-            font.pixelSize: 34
-            font.bold: true
-        }
-        Label {
-            text: readout.detail
+        ColumnLayout {
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            textFormat: Text.PlainText
-            color: readout.theme.secondaryInk
+            Layout.minimumWidth: 0
+            spacing: 3
+            Label {
+                text: readout.heading
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: readout.theme.ink
+                font.pixelSize: readout.compact ? 13 : 16
+                font.bold: true
+            }
+            Label {
+                text: readout.value
+                color: readout.valueColor
+                font.family: "Consolas"
+                font.pixelSize: readout.compact ? 29 : 46
+                font.bold: true
+            }
+            Label {
+                text: readout.detail
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: readout.theme.secondaryInk
+                font.pixelSize: readout.compact ? 12 : 14
+            }
         }
     }
 }
