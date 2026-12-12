@@ -46,6 +46,10 @@ class MasterControls(QObject):
     def percent(self) -> int:
         return self._accepted.percent
 
+    @Property(int, notify=changed)
+    def requestedPercent(self) -> int:
+        return self._accepted.percent if self._failed else self._desired.percent
+
     @Property(str, notify=changed)
     def decibels(self) -> str:
         gain = self._accepted.gain

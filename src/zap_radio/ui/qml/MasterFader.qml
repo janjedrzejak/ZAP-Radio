@@ -92,17 +92,48 @@ Frame {
                     from: 0
                     to: 100
                     stepSize: 1
-                    snapMode: Slider.SnapAlways
                     orientation: Qt.Vertical
                     Layout.preferredHeight: view.travelHeight
                     Layout.preferredWidth: view.compact ? 29 : 38
                     topPadding: view.handleHeight / 2
                     bottomPadding: topPadding
                     enabled: !!view.master && !view.master.failed
-                    value: view.master?.percent ?? 100
+                    value: view.master?.requestedPercent ?? 100
                     Accessible.name: qsTr("MASTER, procent amplitudy")
                     Accessible.description: qsTr("Poziom względem zapisanego limitu wyjścia, od −∞ do 0 dB.")
                     onMoved: view.master.setPercent(Math.round(value))
+
+                    MouseArea {
+                        id: pointer
+                        anchors.fill: parent
+                        z: 1
+                        preventStealing: true
+                        property real startY: 0
+                        property real startPercent: 0
+
+                        function requestPercent(percent: real): void {
+                            view.master.setPercent(Math.round(Math.max(0, Math.min(100, percent))));
+                        }
+
+                        onPressed: function(mouse) {
+                            const onHandle = sliderHandle.contains(Qt.point(mouse.x - sliderHandle.x,
+                                                                             mouse.y - sliderHandle.y));
+                            // Keep the grab point even if focusing the control scrolls the viewport.
+                            startY = mapToItem(null, mouse.x, mouse.y).y;
+                            startPercent = onHandle ? fader.value
+                                : 100 * (1 - (mouse.y - fader.topPadding) / fader.availableHeight);
+                            fader.forceActiveFocus(Qt.MouseFocusReason);
+                            if (!onHandle)
+                                requestPercent(startPercent);
+                        }
+                        onPositionChanged: function(mouse) {
+                            if (pressed) {
+                                const distance = mapToItem(null, mouse.x, mouse.y).y - startY;
+                                requestPercent(startPercent - 100 * distance / fader.availableHeight);
+                            }
+                        }
+                    }
+
                     background: Rectangle {
                         x: (fader.width - width) / 2
                         y: fader.topPadding
@@ -121,7 +152,7 @@ Frame {
                         height: view.handleHeight
                         radius: 4
                         border.width: fader.visualFocus ? 2 : 1
-                        border.color: fader.visualFocus || fader.pressed ? view.theme.accent : view.theme.well
+                        border.color: fader.visualFocus || fader.pressed || pointer.pressed ? view.theme.accent : view.theme.well
                         gradient: Gradient {
                             GradientStop { position: 0; color: "#DEE6E9" }
                             GradientStop { position: 0.12; color: "#8C9AA4" }
@@ -147,7 +178,7 @@ Frame {
                             anchors.centerIn: parent
                             width: sliderHandle.width - 4
                             height: 2
-                            color: fader.pressed ? view.theme.accent : "#F4FAFD"
+                            color: fader.pressed || pointer.pressed ? view.theme.accent : "#F4FAFD"
                         }
                     }
                 }
@@ -237,7 +268,9 @@ Frame {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            visible: (view.master?.failed ?? false) || (view.master?.pending ?? false)
+            // Reserve the status line so a pending write cannot shift the fader.
+            opacity: view.master?.failed || view.master?.pending ? 1 : 0
+            Accessible.ignored: opacity === 0
             text: view.master?.failed ? qsTr("Błąd ustawień MASTER. Wyjście zablokowane.") : qsTr("Zapisywanie ustawień…")
             color: view.master?.failed ? view.theme.danger : view.theme.secondaryInk
         }

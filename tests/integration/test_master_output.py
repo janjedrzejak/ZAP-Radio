@@ -4,7 +4,8 @@ from threading import Event
 from unittest.mock import Mock, call
 
 import pytest
-from PySide6.QtCore import QMetaObject, QObject, Qt
+from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, Qt
+from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 
 from zap_radio.core.safety import SafetyService, SafetyStorageError
@@ -12,6 +13,7 @@ from zap_radio.database.master import MasterState, MasterStore
 from zap_radio.database.recovery import ConfigurationRecovery
 from zap_radio.database.store import MIGRATIONS, Database
 from zap_radio.main import load_shell
+from zap_radio.ui.audio_output import AudioOutputControls
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.master import MasterControls
 
@@ -157,5 +159,77 @@ def test_fader_keyboard_and_mute_use_same_state_in_dashboard_and_audio(qapp, qtb
         assert not safety.snapshot.automation_allowed
     finally:
         controls.finish()
+        safety.finish()
+        window.close()
+
+
+@pytest.mark.parametrize("page", [0, 3], ids=["dashboard", "sound-settings"])
+def test_fader_drag_keeps_grab_offset_and_tracks_mouse_while_saving(qapp, qtbot, tmp_path, page):
+    profile = Database(tmp_path / "radio.sqlite3")
+    safety = SafetyService(profile)
+    persisted = MasterStore(profile)
+    persisted.save(MasterState(60, True))
+    store = Mock(spec=MasterStore, wraps=persisted)
+    writing = Event()
+    proceed = Event()
+
+    def save(state):
+        writing.set()
+        assert proceed.wait(5)
+        persisted.save(state)
+
+    store.save.side_effect = save
+    backend = Mock()
+    backend.outputs.return_value = ()
+    configuration = Mock()
+    configuration.read.return_value = None
+    output = AudioOutputControls(backend, configuration)
+    apply = Mock()
+    controls = MasterControls(store, apply, Mock(), Mock())
+    controller = ShellController(safety, audio_output=output, master=controls)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    try:
+        window.setProperty("currentPage", page)
+        faders = window.findChildren(QQuickItem, "masterFader")
+        qtbot.waitUntil(lambda: any(item.isVisible() and item.height() > 0 for item in faders))
+        fader = next(item for item in faders if item.isVisible())
+        handle = fader.property("handle")
+        grab = QPointF(handle.width() / 2, handle.height() - 3)
+        qtbot.wait(80)
+        start = handle.mapToScene(grab).toPoint()
+        travel = fader.property("availableHeight")
+        button = Qt.MouseButton.LeftButton
+        modifier = Qt.KeyboardModifier.NoModifier
+
+        QTest.mousePress(window, button, modifier, start)
+        assert fader.property("value") == 60
+        assert not controls.pending
+        for delta in (4, 9, 17):
+            QTest.mouseMove(window, start + QPoint(0, delta))
+            assert fader.property("value") == pytest.approx(60 - 100 * delta / travel, abs=1)
+            assert handle.mapToScene(grab).y() == pytest.approx(start.y() + delta, abs=2)
+        qtbot.waitUntil(writing.is_set)
+
+        for delta in (31, 16, -24):
+            destination = start + QPoint(-55, delta)
+            QTest.mouseMove(window, destination)
+            assert fader.property("value") == pytest.approx(60 - 100 * delta / travel, abs=1)
+        final_percent = round(fader.property("value"))
+        QTest.mouseRelease(window, button, modifier, destination)
+        assert all(item.property("value") == final_percent for item in faders)
+        assert controls.percent == persisted.read().percent == 60
+        apply.assert_called_once_with(0.6, True)
+
+        proceed.set()
+        qtbot.waitUntil(lambda: not controls.pending)
+        assert controls.percent == final_percent
+        assert persisted.read() == MasterState(final_percent, True)
+        assert all(item.property("value") == final_percent for item in faders)
+        assert apply.call_args_list == [call(0.6, True), call(final_percent / 100, True)]
+    finally:
+        proceed.set()
+        controls.finish()
+        output.close()
         safety.finish()
         window.close()

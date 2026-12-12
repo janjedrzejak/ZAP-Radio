@@ -90,7 +90,9 @@ testowy.
 
 Suwak **MASTER** na pulpicie i w ustawieniach dźwięku steruje tym samym
 wyjściem. Przeciągnij uchwyt lub przejdź do niego klawiszem Tab i użyj
-strzałek. 100% amplitudy (0 dB) odpowiada zapisanemu limitowi dla urządzenia.
+strzałek. Uchwyt podąża za kursorem od miejsca chwycenia. Odczyt w dB
+i procentach aktualizuje się po zatwierdzeniu ustawienia przez aplikację.
+100% amplitudy (0 dB) odpowiada zapisanemu limitowi dla urządzenia.
 0% (−∞ dB) wycisza zwykłą emisję. Kalibracja i próba ręczna używają własnego
 poziomu i wymagają wcześniejszego wyłączenia MUTE.
 

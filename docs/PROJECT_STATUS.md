@@ -43,7 +43,7 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 | [M5.5-01](https://github.com/janjedrzejak/ZAP-Radio/issues/44) | Candidate | Six studio views, both themes, ZST brand and shared status. [Acceptance](tasks/M5.5.md) |
 | [M5.5-02](https://github.com/janjedrzejak/ZAP-Radio/issues/43) | Candidate | Warsaw clock and independent timetable/grant countdowns. [Acceptance](tasks/M5.5.md) |
 | [M5.5-03](https://github.com/janjedrzejak/ZAP-Radio/issues/42) | Candidate | Actual validated PCM envelope and deadline marker. [Acceptance](tasks/M5.5.md) |
-| [M5.5-04](https://github.com/janjedrzejak/ZAP-Radio/issues/45) | Candidate | Shared fader, mute-first output and SQLite v10 preferences. [Acceptance](tasks/M5.5.md) |
+| [M5.5-04](https://github.com/janjedrzejak/ZAP-Radio/issues/45) | Candidate | Shared fader, stable mouse dragging during preference writes, mute-first output and SQLite v10 preferences. [Acceptance](tasks/M5.5.md#master-fader-pointer-follow-up) |
 
 ## Repository and publication
 
@@ -132,6 +132,10 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- The MASTER pointer follow-up passed 194 tests with pinned FFmpeg and the
+  11 master tests also passed with the native Windows Qt platform.
+  [Drag regression and installer checks](tasks/M5.5.md#master-fader-pointer-follow-up)
 
 - The M5.5 mockup refinement passed 192 local tests, Ruff, QML lint and
   source/frozen Windows smoke. The local 0.1.0.7 installer is built and its
