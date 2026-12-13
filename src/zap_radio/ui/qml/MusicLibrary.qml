@@ -90,14 +90,6 @@ ColumnLayout {
         }
     }
 
-    FileDialog {
-        id: files
-        modality: Qt.NonModal
-        title: qsTr("Wybierz pliki muzyczne")
-        nameFilters: [qsTr("Muzyka (*.mp3 *.wav)")]
-        fileMode: FileDialog.OpenFiles
-        onAccepted: view.library.importFiles(selectedFiles)
-    }
     FolderDialog {
         id: folder
         modality: Qt.NonModal
@@ -108,7 +100,12 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: 8
-        LibraryButton { shape: 4; text: qsTr("Importuj pliki"); onClicked: files.open() }
+        LibraryButton {
+            objectName: "importMusicFilesButton"
+            shape: 4
+            text: qsTr("Importuj pliki")
+            onClicked: view.library.chooseMusicFiles()
+        }
         LibraryButton { shape: 15; text: qsTr("Importuj folder"); onClicked: folder.open() }
         LibraryButton { shape: 16; text: qsTr("Sprawdź ponownie"); onClicked: view.library.retry() }
     }

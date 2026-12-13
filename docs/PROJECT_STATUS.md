@@ -135,6 +135,14 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 
 ## Latest automated tests
 
+- The library multi-file follow-up passed 197 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and source smoke startup. The picker test
+  also passed with the Windows Qt platform plugin. It exercises Ctrl and Shift
+  selection, cancellation, STOP and submission of the selected paths to a mocked
+  import queue. The library integration suite separately exercises real FFmpeg
+  import and normalization of synthetic media. Packaged and on-site validation
+  remain pending for this follow-up.
+
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.
   Source and frozen smoke passed. The local Windows rehearsal passed
