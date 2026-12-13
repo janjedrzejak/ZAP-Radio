@@ -141,7 +141,7 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   selection, cancellation, STOP and submission of the selected paths to a mocked
   import queue. The library integration suite separately exercises real FFmpeg
   import and normalization of synthetic media. Packaged and on-site validation
-  remain pending for this follow-up.
+  remain pending for this follow-up. [PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.
