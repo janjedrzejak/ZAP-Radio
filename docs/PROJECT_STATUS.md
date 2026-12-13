@@ -268,7 +268,8 @@ PyInstaller 6.19.0 and uv 0.11.26.
   The nine steps use the existing controls and preserve deliberate operator
   action for trials, STOP acknowledgement and automation consent.
   [Operator guide](USER_GUIDE_PL.md#samouczek) ·
-  [Commissioning issue #21](https://github.com/janjedrzejak/ZAP-Radio/issues/21)
+  [Commissioning issue #21](https://github.com/janjedrzejak/ZAP-Radio/issues/21) ·
+  [Tutorial PR #53](https://github.com/janjedrzejak/ZAP-Radio/pull/53)
 - The full suite passed 198 tests with pinned FFmpeg. The tutorial and
   commissioning suite passed 11 tests with the native Windows Qt platform.
   It verified first launch and restart with an isolated profile, skip, reopen,
