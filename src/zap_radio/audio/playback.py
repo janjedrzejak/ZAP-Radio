@@ -7,9 +7,11 @@ from math import isfinite
 from pathlib import Path
 from typing import Protocol
 
-from zap_radio.scheduler.runtime import PlaybackBackendError, PlaybackCommand
-
-CUTOFF_MARGIN_SECONDS = 0.050
+from zap_radio.scheduler.runtime import (
+    CUTOFF_MARGIN_SECONDS,
+    PlaybackBackendError,
+    PlaybackCommand,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,10 +28,14 @@ class PlaybackGrant:
     source: Path | None
     levels: GainSettings
     fade_lead_seconds: float
+    position_ms: int = 0
+    await_confirmation: bool = False
+    latest_start: float | None = None
 
 
 class MediaTransport(Protocol):
     def start_muted(self, generation: int, source: Path) -> None: ...
+    def start_at_muted(self, generation: int, source: Path, position_ms: int) -> None: ...
     def set_gain(self, gain: float) -> None: ...
     def stop_muted(self) -> None: ...
 
@@ -47,6 +53,8 @@ class _Session:
     fade_master: float | None = None
     envelope_gain: float = 0.0
     use_master: bool = False
+    await_confirmation: bool = False
+    latest_start: float | None = None
 
 
 class PlaybackEngine:
@@ -86,7 +94,14 @@ class PlaybackEngine:
         fade_lead = (command.occurrence.ends_at - command.occurrence.fades_at).total_seconds()
         self.start_grant(
             PlaybackGrant(
-                command.generation, command.monotonic_deadline, source, levels, fade_lead
+                command.generation,
+                command.monotonic_deadline,
+                source,
+                levels,
+                fade_lead,
+                command.position_ms,
+                command.await_confirmation,
+                command.latest_start,
             ),
             use_master=True,
         )
@@ -131,21 +146,32 @@ class PlaybackEngine:
             min(levels.requested, levels.maximum),
             levels.fade_in_seconds,
             use_master=use_master,
+            await_confirmation=grant.await_confirmation,
+            latest_start=grant.latest_start,
         )
         try:
-            self._transport.start_muted(grant.generation, source)
+            if grant.position_ms:
+                self._transport.start_at_muted(grant.generation, source, grant.position_ms)
+            else:
+                self._transport.start_muted(grant.generation, source)
         except RuntimeError as error:
             self._halt()
             raise PlaybackBackendError("The selected output could not start") from error
 
-    def started(self, generation: int) -> None:
+    def started(self, generation: int, *, confirmed: bool = False) -> None:
         session = self._session
         if session is not None and session.generation == generation and session.began_at is None:
+            if session.await_confirmation and not confirmed:
+                return
             try:
-                session.began_at = self._time()
+                now = self._time()
             except PlaybackBackendError:
                 self._finish(generation, failed=True)
                 return
+            if session.latest_start is not None and now >= session.latest_start:
+                self._finish(generation, failed=True)
+                return
+            session.began_at = now
             self.tick()
 
     def fade_out(self, command: PlaybackCommand) -> None:
@@ -174,6 +200,13 @@ class PlaybackEngine:
             return
         try:
             now = self._time()
+            if (
+                session.began_at is None
+                and session.latest_start is not None
+                and now >= session.latest_start
+            ):
+                self._finish(session.generation, failed=True)
+                return
             if now < session.cutoff:
                 self._apply_gain(session, now)
                 return

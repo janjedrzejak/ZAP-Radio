@@ -77,7 +77,10 @@ class WaveformControls(QObject):
                 self._publish("ready", self._cache[key])
             else:
                 library = self._playback.library
-                pinned = library.cache.pin(track.track, library.snapshot.settings, record)
+                settings = library.snapshot.settings
+                if track.announcement:
+                    settings = settings.for_announcement()
+                pinned = library.cache.pin(track.track, settings, record)
                 if pinned is None:
                     self._publish("unavailable")
                     return

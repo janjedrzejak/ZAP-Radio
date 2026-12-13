@@ -2,6 +2,17 @@
 
 ## 0.1.0-dev
 
+### Broadcast queue and controls
+
+- Enable per-playlist continuation on upgrade and for new playlists. Persist the
+  last actual music start and the current shuffle cycle.
+- Add scheduled music pause and resume, one prepared announcement with a shared
+  screen and USB MIDI trigger, and the Warsaw dashboard air queue.
+- Add an option to skip loudness correction and prepare PCM at the original
+  level with independent peak validation.
+
+### Foundation through M5.5
+
 - Define delivery milestones, product requirements and safety acceptance criteria.
 - Add a Polish Qt Quick shell with local ZST branding, light and dark themes and a persistent emergency lockout.
 - Bootstrap versioned local SQLite storage with disabled automation by default.

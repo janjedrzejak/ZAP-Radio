@@ -16,6 +16,17 @@ ColumnLayout {
     readonly property var calendar: controller.dashboard?.data ?? ({})
     readonly property var track: controller.stopActive ? ({}) : controller.library?.nowPlaying ?? ({})
     readonly property var waveform: controller.library?.waveform
+    readonly property var broadcast: controller.broadcast?.data ?? ({})
+    readonly property var announcementReasons: ({
+        unassigned: qsTr("Przypisz nagranie w ustawieniach systemu."),
+        unavailable: qsTr("Nagranie nie jest gotowe lub straciło ważność. Sprawdź bibliotekę."),
+        outside: qsTr("Komunikat dostępny podczas uprawnionej emisji muzyki, przed wyciszaniem."),
+        busy: qsTr("Trwa nadawanie komunikatu."),
+        too_long: qsTr("Nagranie nie zmieści się przed końcem emisji."),
+        switch_failed: qsTr("Nie udało się bezpiecznie przełączyć odtwarzania."),
+        storage_error: qsTr("Błąd odczytu danych nagrania."),
+        import_failed: qsTr("Nie można zaimportować nagrania.")
+    })
     readonly property bool granted: !controller.stopActive && !!calendar.activeMode
     readonly property int durationMs: track.durationMs ?? 0
     readonly property int positionMs: Math.max(0, Math.min(durationMs, track.positionMs ?? 0))
@@ -272,6 +283,37 @@ ColumnLayout {
                             : qsTr("Czas utworu %1").arg(view.duration(Math.floor(view.durationMs / 1000)))
                         color: view.cutoff >= 0 ? view.theme.warning : view.theme.secondaryInk
                     }
+                    Flow {
+                        Layout.fillWidth: true
+                        visible: !!view.controller.broadcast
+                        spacing: 8
+                        ActionButton {
+                            objectName: "pauseMusicButton"
+                            theme: view.theme
+                            text: view.broadcast.paused ? qsTr("Wznów") : qsTr("Pauza")
+                            enabled: !!view.broadcast.pauseEnabled && !view.controller.stopActive
+                            onClicked: view.controller.broadcast.togglePause()
+                        }
+                        ActionButton {
+                            objectName: "sendAnnouncementButton"
+                            theme: view.theme
+                            text: qsTr("Nadaj komunikat")
+                            enabled: view.broadcast.announcementStatus === "ready"
+                                     && !view.controller.stopActive
+                            onClicked: view.controller.broadcast.sendAnnouncement()
+                        }
+                    }
+                    Caption {
+                        visible: !!view.broadcast.paused
+                        text: qsTr("Muzyka w pauzie. Przerwa trwa, a godziny wejść zależą od chwili wznowienia.")
+                        color: view.theme.warning
+                    }
+                    Caption {
+                        visible: !!view.controller.broadcast
+                        text: [view.broadcast.announcement,
+                               view.announcementReasons[view.broadcast.actionResult
+                                    || view.broadcast.announcementStatus]].filter(Boolean).join(" · ")
+                    }
                 }
             }
 
@@ -327,6 +369,14 @@ ColumnLayout {
             tall: true
             compact: view.compact
             controller: view.controller
+        }
+    }
+
+    Card {
+        visible: !!view.controller.airQueue
+        contentItem: AirQueue {
+            theme: view.theme
+            queueModel: view.controller.airQueue
         }
     }
 

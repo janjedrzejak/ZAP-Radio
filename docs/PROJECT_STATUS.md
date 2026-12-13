@@ -94,6 +94,33 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 
 ## Decisions and known limitations
 
+- The broadcast queue follow-up for M3-04 targets `develop` independently of the
+  multi-file import review. Schema v11 enables existing playlist continuation
+  once and leaves settings for new announcements and MIDI unassigned. The
+  same controls apply to both new and migrated profiles.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18) ·
+  [Review PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Multi-file import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
+- The local development computer exposed two Qt output endpoints and no WinMM
+  MIDI input. Native Qt tests on silent PCM exercise position capture and
+  seeking on one configured Windows output. A simulated controller exercises
+  learning, duplicate suppression, release, simultaneous screen requests and
+  reconnect arming. Physical MIDI and school PA acceptance remain pending.
+- The broadcast queue follow-up passed 217 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and an offline dependency lock check.
+  The frozen Windows program returned exit code 0 on native Qt and invoked the
+  bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
+  separate from the native silent PCM seek test.
+  [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
+- Schema v12 adds original-level preparation and retains normalization as the
+  enabled default. The operator can interrupt an active render by switching
+  modes. Each recipe still validates the delivered PCM and peak ceiling.
+  Quick announcements keep loudness correction in either music mode.
+  One local timing sample on 120 seconds of synthetic WAV measured 17.13 s
+  for normalized rendering and 5.90 s for original-level rendering. The
+  timing excludes import and covers this fixture on the development computer.
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),

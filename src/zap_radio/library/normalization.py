@@ -4,7 +4,7 @@ import json
 import re
 import wave
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -25,6 +25,7 @@ PREPARE = f"aformat=channel_layouts=stereo,aresample={RATE}"
 class NormalizationSettings:
     target_lufs: int = -18
     maximum_dbtp: int = -2
+    enabled: bool = True
 
     def __post_init__(self) -> None:
         if (
@@ -32,12 +33,25 @@ class NormalizationSettings:
             or not -30 <= self.target_lufs <= -12
             or type(self.maximum_dbtp) is not int
             or not -9 <= self.maximum_dbtp <= -1
+            or type(self.enabled) is not bool
         ):
             raise ValueError("Invalid loudness settings")
 
     def key(self, digest: str) -> str:
-        recipe = f"{PCM_PIPELINE}:{self.target_lufs}:{self.maximum_dbtp}:{digest}"
+        mode = self.target_lufs if self.enabled else "original-level-v1"
+        recipe = f"{PCM_PIPELINE}:{mode}:{self.maximum_dbtp}:{digest}"
         return sha256(recipe.encode("ascii")).hexdigest()
+
+    def for_announcement(self) -> "NormalizationSettings":
+        return self if self.enabled else replace(self, enabled=True)
+
+    def accepts(self, integrated: float, true_peak: float, range_lu: float) -> bool:
+        return (
+            all(map(isfinite, (integrated, true_peak, range_lu)))
+            and range_lu >= 0
+            and true_peak <= self.maximum_dbtp
+            and (not self.enabled or abs(integrated - self.target_lufs) <= LOUDNESS_TOLERANCE)
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,13 +130,15 @@ class Normalizer:
     ) -> Loudness:
         if FileStamp.read(source.path) != source.stamp:
             raise MediaToolError("source_changed")
-        first = self.measure(source.path, settings)
-        filter_spec = (
-            f"{PREPARE},loudnorm={self._limits(settings)}:linear=true:"
-            f"measured_I={first.integrated}:measured_TP={first.true_peak}:"
-            f"measured_LRA={first.range_lu}:measured_thresh={first.threshold}:"
-            f"offset={first.offset}"
-        )
+        filter_spec = PREPARE
+        if settings.enabled:
+            first = self.measure(source.path, settings)
+            filter_spec += (
+                f",loudnorm={self._limits(settings)}:linear=true:"
+                f"measured_I={first.integrated}:measured_TP={first.true_peak}:"
+                f"measured_LRA={first.range_lu}:measured_thresh={first.threshold}:"
+                f"offset={first.offset}"
+            )
         self._invoke(
             source.path,
             filter_spec,
@@ -143,10 +159,7 @@ class Normalizer:
         )
         self._validate_pcm(destination, source.duration_ms)
         measured = self.measure(destination, settings)
-        if (
-            abs(measured.integrated - settings.target_lufs) > LOUDNESS_TOLERANCE
-            or measured.true_peak > settings.maximum_dbtp
-        ):
+        if not settings.accepts(measured.integrated, measured.true_peak, measured.range_lu):
             raise MediaToolError("outside_tolerance")
         if (
             FileStamp.read(source.path) != source.stamp

@@ -125,7 +125,7 @@ ColumnLayout {
         visible: view.editsLocked
         wrapMode: Text.Wrap
         color: view.theme.secondaryInk
-        text: qsTr("Edycja playlist będzie dostępna po zakończeniu normalizacji.")
+        text: qsTr("Edycja playlist będzie dostępna po przygotowaniu utworów.")
     }
 
     Frame {
@@ -479,7 +479,7 @@ ColumnLayout {
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.artistWidth; text: qsTr("Wykonawca"); font.bold: true }
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.durationWidth; text: qsTr("Czas"); font.bold: true }
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.statusWidth; text: qsTr("Gotowość"); font.bold: true }
-            Cell { visible: view.wideTable; Layout.preferredWidth: view.normalizationWidth; text: qsTr("Normalizacja"); font.bold: true }
+            Cell { visible: view.wideTable; Layout.preferredWidth: view.normalizationWidth; text: qsTr("Przygotowanie"); font.bold: true }
             Cell { visible: view.wideTable; Layout.preferredWidth: view.membershipWidth; text: qsTr("Playlisty"); font.bold: true }
             Item { visible: !view.orderMode; Layout.preferredWidth: view.rowActionsWidth }
         }
@@ -665,7 +665,8 @@ ColumnLayout {
                         Layout.row: 0
                         Layout.column: 4
                         Layout.preferredWidth: view.normalizationWidth
-                        text: row.modelData.status === "ready" ? qsTr("Znormalizowany")
+                        text: row.modelData.status === "ready"
+                              ? view.library?.normalizationEnabled ? qsTr("Znormalizowany") : qsTr("Poziom oryginalny")
                               : view.problems[row.modelData.problem] || "—"
                         color: row.modelData.status === "ready" ? view.theme.good : view.theme.secondaryInk
                         font.pixelSize: 12

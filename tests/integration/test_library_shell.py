@@ -11,8 +11,10 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QSignalSpy, QTest
 
+from zap_radio.audio.tools import MediaToolError
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
+from zap_radio.library.normalization import Loudness
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.library.sources import FileStamp, Source, fingerprint
@@ -261,6 +263,7 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
     library, controller, safety = library_shell(tmp_path)
     controls = controller.library
     playlist_id = library.playlists.create("Przerwy")
+    library.playlists.configure(playlist_id, shuffle=False, resume=False)
     for number, content in enumerate((b"track 1", b"track 2", b"track 2"), start=1):
         source = tmp_path / f"Utwór {number}.wav"
         source.write_bytes(content)
@@ -467,6 +470,61 @@ def test_playlist_management_shows_current_name_and_updates_membership_tags(qapp
         assert named("libraryPlaylistPicker").property("currentIndex") == -1
         assert library.playlists.playlists()[0].id == other_id
         assert len(library.tracks.tracks()) == 2
+    finally:
+        window.close()
+        library.close()
+        safety.finish()
+
+
+def test_disable_normalization_from_settings_cancels_the_active_render(
+    qapp, qtbot, tmp_path, monkeypatch
+):
+    library, controller, safety = library_shell(tmp_path)
+    source = tmp_path / "track.wav"
+    source.write_bytes(b"synthetic source")
+    digest = fingerprint(source)
+    library.tracks.register(
+        source, Source(source, FileStamp.read(source), digest, "Track", "", 1000), "verified"
+    )
+    library._tools.directory.mkdir()
+    for tool in ("ffmpeg", "ffprobe"):
+        library._tools.executable(tool).touch()
+    started = Event()
+    normal = library.normalization.settings()
+
+    def render(_source, destination, settings):
+        destination.write_bytes(b"prepared fixture")
+        if settings.enabled:
+            started.set()
+            assert library._render_cancelled.wait(5)
+            raise MediaToolError("cancelled", retryable=True)
+        return Loudness(-24, -6, 1, -28, 0)
+
+    monkeypatch.setattr(library.cache.normalizer, "render", render)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 5)
+    button = window.findChild(QQuickItem, "toggleNormalizationButton")
+    library.start()
+    try:
+        qtbot.waitUntil(started.is_set, timeout=5000)
+        controller.library.refresh()
+        assert button.isEnabled() and button.property("text") == "Wyłącz normalizację"
+        assert QMetaObject.invokeMethod(button, "clicked")
+
+        def bypass_ready():
+            controller.library.refresh()
+            return (
+                not controller.library.normalizationEnabled and controller.library.readyCount == 1
+            )
+
+        qtbot.waitUntil(bypass_ready, timeout=5000)
+        assert button.property("text") == "Włącz normalizację"
+        records = library.normalization.records()
+        assert records[normal.key(digest)].attempts == 0
+        assert records[normal.key(digest)].status == "pending"
+        assert records[library.snapshot.settings.key(digest)].status == "ready"
+        assert not list(library.cache.directory.glob("*.part.wav"))
     finally:
         window.close()
         library.close()

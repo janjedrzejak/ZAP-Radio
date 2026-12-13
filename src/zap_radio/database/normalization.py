@@ -54,17 +54,18 @@ class NormalizationStore:
         with self.database.connect() as connection:
             self.database.require_current_schema(connection)
             row = connection.execute(
-                "SELECT target_lufs,maximum_dbtp FROM normalization_settings WHERE id=1"
+                "SELECT target_lufs,maximum_dbtp,enabled FROM normalization_settings WHERE id=1"
             ).fetchone()
-            if row is None:
-                raise SchemaError("Missing normalization settings")
-            return NormalizationSettings(*row)
+            if row is None or row[2] not in (0, 1):
+                raise SchemaError("Missing or invalid normalization settings")
+            return NormalizationSettings(row[0], row[1], bool(row[2]))
 
     def set_settings(self, settings: NormalizationSettings) -> None:
         with self._transaction() as connection:
             cursor = connection.execute(
-                "UPDATE normalization_settings SET target_lufs=?,maximum_dbtp=? WHERE id=1",
-                (settings.target_lufs, settings.maximum_dbtp),
+                """UPDATE normalization_settings SET target_lufs=?,maximum_dbtp=?,enabled=?
+                    WHERE id=1""",
+                (settings.target_lufs, settings.maximum_dbtp, settings.enabled),
             )
             if cursor.rowcount != 1:
                 raise SchemaError("Missing normalization settings")
@@ -107,6 +108,14 @@ class NormalizationStore:
                 (retryable, MAX_ATTEMPTS, code, retry_at, key),
             )
 
+    def cancel(self, key: str) -> None:
+        with self._transaction() as connection:
+            connection.execute(
+                """UPDATE normalized_audio SET status='pending',attempts=attempts-1,retry_at=0
+                    WHERE key=? AND status='working' AND attempts>0""",
+                (key,),
+            )
+
     def publish(
         self,
         key: str,
@@ -124,7 +133,11 @@ class NormalizationStore:
                     WHERE key=? AND status='working'
                     AND EXISTS (SELECT 1 FROM tracks WHERE id=? AND digest=? AND status='verified')
                     AND EXISTS (SELECT 1 FROM normalization_settings
-                        WHERE id=1 AND target_lufs=? AND maximum_dbtp=?)""",
+                        WHERE id=1 AND target_lufs=? AND maximum_dbtp=? AND (
+                            enabled=? OR (?=1 AND EXISTS (
+                                SELECT 1 FROM broadcast_controls WHERE id=1 AND announcement_track=?
+                            ))
+                        ))""",
                 (
                     stamp.size,
                     stamp.modified_ns,
@@ -138,6 +151,9 @@ class NormalizationStore:
                     digest,
                     settings.target_lufs,
                     settings.maximum_dbtp,
+                    settings.enabled,
+                    settings.enabled,
+                    track_id,
                 ),
             )
             return cursor.rowcount == 1

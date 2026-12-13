@@ -4,7 +4,6 @@ import os
 import re
 from collections.abc import Callable
 from contextlib import suppress
-from math import isfinite
 from pathlib import Path
 from threading import RLock
 from time import time
@@ -13,7 +12,6 @@ from zap_radio.audio.tools import MediaToolError
 from zap_radio.database.library import Track
 from zap_radio.database.normalization import CacheRecord, NormalizationStore
 from zap_radio.library.normalization import (
-    LOUDNESS_TOLERANCE,
     NormalizationSettings,
     Normalizer,
     output_budget,
@@ -69,10 +67,7 @@ class NormalizationCache:
             or record.integrated is None
             or record.true_peak is None
             or record.range_lu is None
-            or not all(isfinite(x) for x in (record.integrated, record.true_peak, record.range_lu))
-            or abs(record.integrated - settings.target_lufs) > LOUDNESS_TOLERANCE
-            or record.true_peak > settings.maximum_dbtp
-            or record.range_lu < 0
+            or not settings.accepts(record.integrated, record.true_peak, record.range_lu)
         ):
             return None
         path = self._path(record.key)
@@ -183,7 +178,10 @@ class NormalizationCache:
         except (MediaToolError, OSError) as error:
             retryable = isinstance(error, OSError) or error.retryable
             code = error.code if isinstance(error, MediaToolError) else "write_failed"
-            self.store.failure(key, code, retryable, self.now() + 10)
+            if code == "cancelled":
+                self.store.cancel(key)
+            else:
+                self.store.failure(key, code, retryable, self.now() + 10)
         finally:
             with suppress(OSError):
                 staged.unlink(missing_ok=True)

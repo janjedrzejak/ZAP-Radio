@@ -1,6 +1,7 @@
 """Expose the background library snapshot and queue operator requests."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from time import monotonic
@@ -36,6 +37,7 @@ class LibraryControls(QObject):
         self._playback = playback
         self._waveform = waveform
         self._snapshot = service.snapshot
+        self._preparation_pending = service.preparation_pending
         self._playing = None
         self._playing_generation: int | None = None
         self._playback_status: tuple[int, int, int, str] | None = None
@@ -62,15 +64,18 @@ class LibraryControls(QObject):
         snapshot, playing = self._service.snapshot, self._playback.playing
         title = playing.track.title if playing and playing.started else None
         generation = playing.command.generation if playing is not None else None
+        pending = self._service.preparation_pending
         if (
             snapshot is not self._snapshot
             or title != self._playing
             or generation != self._playing_generation
+            or pending != self._preparation_pending
         ):
             previous = self._snapshot
             playlists_changed = snapshot.playlists != previous.playlists
             tracks_changed = snapshot.tracks != previous.tracks
             self._snapshot, self._playing = snapshot, title
+            self._preparation_pending = pending
             self._playing_generation = generation
             if playlists_changed:
                 self._memberships = self._index_memberships()
@@ -120,8 +125,13 @@ class LibraryControls(QObject):
         if playing is None:
             return {}
         status = self._playback_status
-        if status is None or status[0] != playing.command.generation:
-            status = (playing.command.generation, 0, 0, "playing" if playing.started else "loading")
+        if playing.paused or status is None or status[0] != playing.command.generation:
+            status = (
+                playing.command.generation,
+                playing.position_ms,
+                playing.track.duration_ms,
+                "paused" if playing.paused else "playing" if playing.started else "loading",
+            )
         generation, position, duration, mode = status
         effective = self._effective_gain
         advancing = self._advancing and monotonic() - self._status_at < 0.6
@@ -129,7 +139,7 @@ class LibraryControls(QObject):
             "generation": generation,
             "title": playing.track.title,
             "artist": playing.track.artist,
-            "playlist": playing.playlist.name,
+            "playlist": "Komunikat" if playing.announcement else playing.playlist.name,
             "effectiveGain": effective[1] if effective and effective[0] == generation else 0.0,
             "advancing": advancing if status is self._playback_status else False,
             "sampleAgeMs": max(0, round((monotonic() - self._status_at) * 1000))
@@ -176,6 +186,14 @@ class LibraryControls(QObject):
     @Property(int, notify=stateChanged)
     def maximumDbtp(self) -> int:
         return self._snapshot.settings.maximum_dbtp
+
+    @Property(bool, notify=stateChanged)
+    def normalizationEnabled(self) -> bool:
+        return self._snapshot.settings.enabled
+
+    @Property(bool, notify=stateChanged)
+    def preparationPending(self) -> bool:
+        return self._service.preparation_pending
 
     @Property(int, notify=progressChanged)
     def normalizationCompleted(self) -> int:
@@ -304,7 +322,7 @@ class LibraryControls(QObject):
                 "when": datetime.fromtimestamp(
                     entry.occurred_at, ZoneInfo(SCHOOL_TIME_ZONE)
                 ).strftime("%d.%m.%Y %H:%M"),
-                "playlist": entry.playlist_name,
+                "playlist": "Komunikat" if entry.source == "announcement" else entry.playlist_name,
                 "title": entry.track_title,
                 "event": entry.event,
             }
@@ -391,14 +409,17 @@ class LibraryControls(QObject):
 
     @Slot(int, int)
     def setNormalization(self, target: int, maximum: int) -> None:
+        previous = self._snapshot.settings
         try:
-            settings = NormalizationSettings(target, maximum)
+            settings = NormalizationSettings(target, maximum, previous.enabled)
         except ValueError:
             return
-        if settings != self._snapshot.settings:
+        if settings != previous:
+            self._accepted(self._service.set_preparation(settings))
+
+    @Slot(bool)
+    def setNormalizationEnabled(self, enabled: bool) -> None:
+        if enabled != self._snapshot.settings.enabled:
             self._accepted(
-                self._service.submit(
-                    lambda: self._service.normalization.set_settings(settings),
-                    invalidate=True,
-                )
+                self._service.set_preparation(replace(self._snapshot.settings, enabled=enabled))
             )

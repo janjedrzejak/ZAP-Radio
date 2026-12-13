@@ -136,3 +136,30 @@ Calibration and the finite manual STOP test use their own approved trial gains.
 MUTE blocks new trials and cancels an active trial. The trial must be started
 again explicitly. Scheduled and trial gain are both subordinate to STOP, route
 loss and expiry.
+
+## Scheduled source switches
+
+Music pause parks the media offset and keeps the occurrence and its original
+monotonic deadline. The media loop synchronously captures the position and
+stops muted. A parked source or a source held for an announcement resumes in
+a fresh generation after rechecking the schedule, clock, authorization,
+calibrated endpoint and source stamps. Audio stays muted through media load
+and seeking. New source transitions stop once the break fade begins.
+STOP, failed authorization, a discontinuity, route loss and expiry cancel the
+temporary state. Pause does not change automation opt-in.
+
+Announcements use the verified PCM frame count and reserve a 300 ms start
+allowance including the media loop's cutoff margin. The sound thread enforces
+the last acceptable gain start as well as the original break deadline.
+The UI action and MIDI input use the same checks. A too-long or unavailable
+announcement leaves the music session in place. If the remaining time becomes
+insufficient during a confirmed stop, the runtime can restore the music offset
+subject to the same authorization. A completed announcement can restore
+previously paused music to its parked state. Announcement failure stays silent.
+Master MUTE, the calibration cap and STOP apply to every scheduled source.
+
+The air queue simulates the timetable and selection logic against a library
+snapshot in a worker. It uses no audio or persistence operations. Future times
+are estimates because decoder startup, operator actions and file availability
+can change them. During pause the displayed order and baseline depend on when
+music resumes. Other school audio sources retain their separate hardware gate.
