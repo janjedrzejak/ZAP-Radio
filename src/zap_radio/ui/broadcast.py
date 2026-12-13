@@ -45,6 +45,8 @@ class BroadcastControls(QObject):
         self._edit_result = ""
         self._action_result = ""
         self._action_expires = 0.0
+        self._announcing = False
+        self._midi_suppress_through = float("-inf")
 
     def start(self) -> None:
         self._timer.start()
@@ -66,6 +68,12 @@ class BroadcastControls(QObject):
             self._midi_revision += 1
             self._controls.reset(state.broadcast.binding)
         playing = self._music.playing
+        announcing = bool(playing and playing.announcement)
+        if self._announcing and not announcing:
+            # A packet queued while the announcement was on air stays suppressed
+            # even if the announcement finishes before the next MIDI poll.
+            self._midi_suppress_through = monotonic()
+        self._announcing = announcing
         track = state.tracks.get(state.broadcast.track_id)
         binding = self._controls.binding
         poll = self._poll
@@ -210,7 +218,7 @@ class BroadcastControls(QObject):
                     )
                 except (OSError, RuntimeError, ValueError):
                     self._poll = MidiPoll(error=True)
-                self._controls.receive(self._poll)
+                self._controls.receive(self._poll, suppress_through=self._midi_suppress_through)
                 if self._poll != previous or self._poll.messages:
                     self.refresh()
         self._job = (

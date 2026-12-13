@@ -31,13 +31,14 @@ microphones, emergencies and amplifier priority remain separate systems.
 | ID | Requirement and acceptance |
 | --- | --- |
 | A-01 | Import MP3 and WAV files individually or by folder in the background. Keep source bytes unchanged. Extract metadata and duration; detect corrupt, modified and missing files and skip them. |
-| A-02 | Manage multiple playlists, sequential or shuffled playback, text search and removal from the catalog without deleting source audio. Record playback history and continue each playlist from the track after its last observed start, including after a restart. Enable continuation for new playlists and on upgrade, with a per-playlist opt-out. |
+| A-02 | Manage multiple playlists, sequential or shuffled playback, text search and removal from the catalog without deleting source audio. Record playback history and optionally retain a playlist cursor between breaks. |
 | A-03 | Measure integrated loudness, true peak and loudness range with FFmpeg using the EBU R128 / ITU-R BS.1770 approach. Run two-pass loudnorm with first-pass measurements, then independently measure the final encoded/resampled artifact. |
 | A-04 | Default target −18 LUFS and true peak limit −2 dBTP. Configure loudness target and maximum volume. Accept within ±1 LU and at or below the true peak limit; reject or flag everything else. Preserve dynamics as far as acceptance permits. No uncontrolled real-time gain. |
 | A-05 | Manage a bounded reproducible cache keyed by source fingerprint, normalization settings, format and pipeline version. Process and retry in the background. Report error and readiness. Neither scheduled nor manual user music can play from an unverified source or stale/failed cache artifact. |
 | A-06 | Let the administrator explicitly select the audio output and calibrate master volume under a configured cap. Monitor device changes and player failures; cancel obsolete track transitions. Test offline on actual Windows audio and the school PA. |
 | A-08 | Pause and resume music inside the same authorized break. Keep the break clock running, restore the saved media offset after revalidation and discard the offset on STOP or grant expiry. Pausing automation remains a separate action. |
 | A-09 | Assign one local MP3 or WAV as a quick announcement and prepare it through the library pipeline. Start it only within the authorized scheduled grant, with enough time left, on the same calibrated output after confirmed music shutdown. Restore music to its saved offset only when authorization still holds. Record the announcement outcome and apply the existing MUTE, cap and deadline. |
+| A-10 | Continue each playlist from the track after its last observed start, including after a restart. Enable continuation for new playlists and on upgrade, with a per-playlist opt-out. |
 
 ## P1 operator interface and Windows deployment
 

@@ -14,10 +14,16 @@ class MidiDevice:
 
 
 @dataclass(frozen=True, slots=True)
+class MidiPacket:
+    value: int
+    received_at: float
+
+
+@dataclass(frozen=True, slots=True)
 class MidiPoll:
     devices: tuple[MidiDevice, ...] = ()
     session: int | None = None
-    messages: tuple[int, ...] = ()
+    messages: tuple[MidiPacket, ...] = ()
     error: bool = False
 
 
@@ -53,7 +59,7 @@ class MidiTrigger:
         self.learning = False
         self.armed = False
 
-    def receive(self, poll: MidiPoll) -> None:
+    def receive(self, poll: MidiPoll, *, suppress_through: float = float("-inf")) -> None:
         if poll.session != self.session:
             self.session = poll.session
             self.armed = False
@@ -66,8 +72,8 @@ class MidiTrigger:
         # A buffered burst can contain several press/release pairs. At most one
         # pair in that burst can request emission, even if the request is rejected.
         used = False
-        for message in poll.messages:
-            event = button_event(message)
+        for packet in poll.messages:
+            event = button_event(packet.value)
             if event is None:
                 continue
             binding, pressed = event
@@ -82,6 +88,6 @@ class MidiTrigger:
                     self.armed = True
                 elif self.armed:
                     self.armed = False
-                    if not used:
+                    if not used and packet.received_at > suppress_through:
                         self._trigger()
                         used = True

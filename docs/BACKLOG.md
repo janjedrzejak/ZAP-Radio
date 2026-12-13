@@ -217,6 +217,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 
 ### M3-04 follow-up · Broadcast queue and controls
 
+- **Status** Open for review against the M5.5 integration baseline.
+  [PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
 - **Scope** Persist and project the per-playlist queue, add music pause and resume,
   add a prepared announcement, and let one USB MIDI button request the same action.
 - **Acceptance** Verify ABC across cutoff and restart, alternating playlists,

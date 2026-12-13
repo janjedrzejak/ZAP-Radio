@@ -63,5 +63,7 @@ the reported name. Indistinguishable endpoints are excluded. Disconnect,
 driver errors, queue overflow and stale events discard the input session.
 The learned channel and note number or on/off controller number apply only to
 that endpoint. An initial release after opening a session arms the binding.
-Learning consumes the press. The MIDI adapter has no access to the audio port.
+Learning consumes the press. Packet capture times suppress late arrivals from
+an announcement that has already finished. The MIDI adapter has no access to
+the audio port.
 [Microsoft WinMM MIDI input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiinopen)

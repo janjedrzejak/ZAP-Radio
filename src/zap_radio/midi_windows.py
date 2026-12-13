@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from queue import Empty, Full, Queue
 from time import monotonic
 
-from zap_radio.core.midi import MidiDevice, MidiPoll
+from zap_radio.core.midi import MidiDevice, MidiPacket, MidiPoll
 
 MIM_CLOSE = 0x3C2
 MIM_DATA = 0x3C3
@@ -33,7 +33,7 @@ class _Connection:
     endpoint: tuple[MidiDevice, int]
     handle: ctypes.c_void_p
     callback: object
-    messages: Queue[tuple[float, int]]
+    messages: Queue[MidiPacket]
     fault: bool = False
 
 
@@ -94,7 +94,7 @@ class WindowsMidiInput:
         def receive(_handle, notification, _instance, datum, _timestamp):
             if notification == MIM_DATA:
                 try:
-                    connection.messages.put_nowait((monotonic(), datum))
+                    connection.messages.put_nowait(MidiPacket(datum, monotonic()))
                 except Full:
                     connection.fault = True
             elif notification in (MIM_CLOSE, MIM_ERROR, MIM_MOREDATA):
@@ -141,8 +141,8 @@ class WindowsMidiInput:
         messages = []
         try:
             while len(messages) < 64:
-                received, message = connection.messages.get_nowait()
-                if monotonic() - received > MAX_EVENT_AGE:
+                message = connection.messages.get_nowait()
+                if monotonic() - message.received_at > MAX_EVENT_AGE:
                     connection.fault = True
                     break
                 messages.append(message)

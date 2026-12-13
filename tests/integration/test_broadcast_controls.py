@@ -7,7 +7,7 @@ import pytest
 from PySide6.QtCore import QMetaObject
 from PySide6.QtQuick import QQuickItem
 
-from zap_radio.core.midi import MidiPoll, MidiTrigger
+from zap_radio.core.midi import MidiPacket, MidiPoll, MidiTrigger
 from zap_radio.core.safety import SafetyService, SafetySnapshot
 from zap_radio.database.broadcast import MidiBinding
 from zap_radio.database.store import MIGRATIONS, Database
@@ -433,8 +433,8 @@ def test_midi_learn_release_hold_reconnect_and_screen_use_the_same_gate(station)
         seen.append(music.announce(runtime))
 
     midi = MidiTrigger(lambda binding: saved.append(binding) or True, trigger)
-    on = 0x7F3C90
-    off = 0x003C90
+    on = MidiPacket(0x7F3C90, 1)
+    off = MidiPacket(0x003C90, 1)
     midi.receive(MidiPoll(session=1))
     midi.learning = True
     midi.receive(MidiPoll(session=1, messages=(on, on)))
@@ -446,6 +446,8 @@ def test_midi_learn_release_hold_reconnect_and_screen_use_the_same_gate(station)
     station.observed_start()
     runtime.playback_ended(runtime.scheduled.generation)
     station.observed_start()
+    midi.receive(MidiPoll(session=1, messages=(off, on)), suppress_through=2)
+    assert len(station.output.started) == 3
     midi.receive(MidiPoll(session=2, messages=(off, on, on)))
     assert len(station.output.started) == 3
     midi.receive(MidiPoll(session=2, messages=(off, on)))

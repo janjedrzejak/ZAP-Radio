@@ -99,6 +99,7 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   once and leaves settings for new announcements and MIDI unassigned. The
   same controls apply to both new and migrated profiles.
   [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18) ·
+  [Review PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
   [Multi-file import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
 - The local development computer exposed two Qt output endpoints and no WinMM
   MIDI input. Native Qt tests on silent PCM exercise position capture and
@@ -145,6 +146,13 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
+
+- The broadcast queue follow-up passed 217 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and an offline dependency lock check.
+  The frozen Windows program returned exit code 0 on native Qt and invoked the
+  bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
+  separate from the native silent PCM seek test.
+  [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.

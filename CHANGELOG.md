@@ -2,6 +2,15 @@
 
 ## 0.1.0-dev
 
+### Broadcast queue and controls
+
+- Enable per-playlist continuation on upgrade and for new playlists. Persist the
+  last actual music start and the current shuffle cycle.
+- Add scheduled music pause and resume, one prepared announcement with a shared
+  screen and USB MIDI trigger, and the Warsaw dashboard air queue.
+
+### Foundation through M5.5
+
 - Define delivery milestones, product requirements and safety acceptance criteria.
 - Add a Polish Qt Quick shell with local ZST branding, light and dark themes and a persistent emergency lockout.
 - Bootstrap versioned local SQLite storage with disabled automation by default.
@@ -41,7 +50,3 @@
 - Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
 - Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
 - Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.
-- Enable per-playlist continuation on upgrade and for new playlists. Persist the
-  last actual music start and the current shuffle cycle.
-- Add scheduled music pause and resume, one prepared announcement with a shared
-  screen and USB MIDI trigger, and the Warsaw dashboard air queue.
