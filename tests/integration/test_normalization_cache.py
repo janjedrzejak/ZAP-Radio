@@ -3,9 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from zap_radio.database.broadcast import BroadcastStore
 from zap_radio.database.library import LibraryStore
 from zap_radio.database.normalization import NormalizationStore
-from zap_radio.database.store import Database
+from zap_radio.database.store import MIGRATIONS, Database
 from zap_radio.library.cache import NormalizationCache
 from zap_radio.library.normalization import Loudness, NormalizationSettings
 from zap_radio.library.service import LibraryService
@@ -139,3 +140,49 @@ def test_playlist_edits_stay_locked_during_normalization_retry_delay(tmp_path):
     progress = library._publish().progress
     assert not progress.active and progress.completed == progress.total == 1
     assert library.submit(lambda: None, playlist_edit=True)
+
+
+def test_upgrade_preserves_existing_recipe_and_stores_opt_out(tmp_path):
+    database = Database(tmp_path / "v11.sqlite3")
+    with database.transaction() as connection:
+        for migration in MIGRATIONS[:11]:
+            for statement in migration:
+                connection.execute(statement)
+        connection.execute("PRAGMA user_version=11")
+        connection.execute("UPDATE normalization_settings SET target_lufs=-21,maximum_dbtp=-4")
+    database.initialize()
+    store = NormalizationStore(database)
+    assert store.settings() == NormalizationSettings(-21, -4)
+    original = NormalizationSettings(-21, -4, enabled=False)
+    store.set_settings(original)
+    database.initialize()
+    assert NormalizationStore(database).settings() == original
+
+
+def test_cache_cannot_use_an_artifact_from_the_other_mode(cache_fixture):
+    store, cache, renderer, _now = cache_fixture
+    cache.capacity = 600000
+    track = store.tracks()[0]
+    enabled = cache.store.settings()
+    disabled = NormalizationSettings(enabled=False)
+    assert cache.build(track, enabled)
+    normalized_key = enabled.key(track.digest)
+    normalized = cache.store.records()[normalized_key]
+    assert cache.path_if_current(track, disabled, normalized) is None
+
+    # Even though the target and peak settings still match, a render from the
+    # previous mode cannot publish after a recipe change.
+    second = store.tracks()[1]
+    renderer.after_render = lambda: cache.store.set_settings(disabled)
+    assert cache.build(second, enabled)
+    assert cache.store.records()[enabled.key(second.digest)].status == "failed"
+    BroadcastStore(store.database).add_announcement(second.id, second.title)
+    cache.store.retry_failed()
+    assert cache.build(second, disabled.for_announcement())
+    assert cache.store.records()[enabled.key(second.digest)].status == "ready"
+    assert cache.build(track, disabled)
+    before = cache.path_if_current(track, enabled, normalized)
+    after = cache.path_if_current(
+        track, disabled, cache.store.records()[disabled.key(track.digest)]
+    )
+    assert before and after and before != after

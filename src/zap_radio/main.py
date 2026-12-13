@@ -26,9 +26,12 @@ from zap_radio.database.store import Database
 from zap_radio.diagnostics import Diagnostics, local_diagnostics
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
+from zap_radio.midi_windows import WindowsMidiInput
 from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE, ScheduleEvaluator, SystemClock
 from zap_radio.scheduler.runtime import PlaybackBackendError, RuntimeCoordinator
+from zap_radio.ui.air_queue import AirQueueModel
 from zap_radio.ui.audio_output import AudioOutputControls
+from zap_radio.ui.broadcast import BroadcastControls
 from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.dashboard import DashboardControls
@@ -152,14 +155,35 @@ def _run_shell(
     audio_output = AudioOutputControls(audio_backend, audio_store)
     library = LibraryService(database, tool_directory())
 
-    def output_ready() -> bool:
-        return audio_output.ready_identifier() is not None and operator_audio.calibratedPercent > 0
+    def output_identity() -> tuple[bytes, int] | None:
+        endpoint = audio_output.ready_identifier()
+        limit = operator_audio.calibratedPercent
+        return (endpoint, limit) if endpoint is not None and limit > 0 else None
 
-    music = PlaylistPlayback(library, audio_backend, output_ready)
+    def output_ready() -> bool:
+        return output_identity() is not None
 
     clock = SystemClock()
     evaluator = ScheduleEvaluator(clock)
     schedule = ScheduleControls(store, evaluator, lambda: library_controls.playlist_names())
+    controller: ShellController | None = None
+
+    def on_storage_fault() -> None:
+        safety.inhibit_after_storage_failure()
+        runtime.tick()
+        if controller is not None:
+            controller.stateChanged.emit()
+
+    music = PlaylistPlayback(
+        library,
+        audio_backend,
+        output_ready,
+        now=lambda: clock.now().timestamp(),
+        confirm_started=audio_backend.confirm_started,
+        allow_started=lambda generation: runtime.accepts_start(generation),
+        storage_fault=on_storage_fault,
+        output_identity=output_identity,
+    )
     runtime = RuntimeCoordinator(
         clock=clock,
         monotonic=monotonic,
@@ -170,6 +194,9 @@ def _run_shell(
         audio=music,
         continue_track=music.ended,
         current_track_valid=music.current_track_valid,
+        complete_overlay=lambda generation, failed: music.complete_announcement(
+            runtime, generation, failed
+        ),
     )
     operator_audio = OperatorAudioControls(
         runtime,
@@ -192,16 +219,21 @@ def _run_shell(
         if runtime.operator_session is not None:
             operator_audio.cancel()
 
-    def on_master_fault() -> None:
-        safety.inhibit_after_storage_failure()
-        runtime.tick()
-
     def apply_master(gain: float, muted: bool) -> None:
         if not muted and not runtime.validate_active_output():
             raise PlaybackBackendError("The previous audio output could not be stopped")
         audio_backend.set_master(gain, muted)
 
-    master = MasterControls(MasterStore(database), apply_master, on_master_muted, on_master_fault)
+    master = MasterControls(MasterStore(database), apply_master, on_master_muted, on_storage_fault)
+    broadcast = BroadcastControls(runtime, music, WindowsMidiInput(), on_storage_fault)
+    air_queue = AirQueueModel(
+        clock,
+        evaluator,
+        lambda: schedule.current,
+        runtime,
+        music,
+        lambda: library_controls.nowPlaying,
+    )
     controller = ShellController(
         safety,
         runtime,
@@ -212,6 +244,8 @@ def _run_shell(
         schedule,
         commissioning,
         master,
+        broadcast,
+        air_queue,
     )
     schedule.edited.connect(controller.refresh_runtime)
     library_controls.playlistsChanged.connect(schedule.refresh_playlists)
@@ -232,6 +266,8 @@ def _run_shell(
     if not engine.rootObjects():
         diagnostics.event("interface_load_failed")
         waveform.close()
+        broadcast.close()
+        air_queue.close()
         master.finish()
         audio_output.close()
         audio_backend.close()
@@ -243,6 +279,8 @@ def _run_shell(
             or not _verify_smoke_tools()
         ):
             waveform.close()
+            broadcast.close()
+            air_queue.close()
             master.finish()
             audio_output.close()
             audio_backend.close()
@@ -288,12 +326,15 @@ def _run_shell(
     library_running = not smoke_test and controller.storageAvailable
     if library_running:
         library.start()
+        broadcast.start()
     controller.refresh_runtime()
     record_state()
     try:
         exit_code = app.exec()
     finally:
         output_stopped = controller.close_runtime()
+        broadcast.close()
+        air_queue.close()
         master.finish()
         waveform.close()
         app.commitDataRequest.disconnect(handle_logout)
@@ -303,6 +344,7 @@ def _run_shell(
             output_stopped = audio_backend.close() and output_stopped
             if desktop is not None:
                 desktop.close()
+            library_controls.close_file_picker()
             if library_running:
                 library.close()
             recovery.finish_backup()

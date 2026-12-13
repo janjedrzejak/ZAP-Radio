@@ -17,6 +17,7 @@ Keep the original installer available to reverse the replacement.
 | Local FFmpeg/FFprobe tools | Shared Windows build `n8.1.4-3-gdda796fddf-20261205`, LGPL-3.0. See the upstream license and `ffmpeg-tools-build.txt` for the actual flags. [Upstream package](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-05-12-43) · [Matching FFmpeg source](https://github.com/FFmpeg/FFmpeg/tree/dda796fddf41aaf3131fd154c56f367fed1d9cff) · [Build recipes and pinned inputs](https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/451e14d68f79cb7aa7916ff7f50961fc306ffb1f) |
 | Microsoft Visual C++ runtime | Redistributable runtime files delivered with the Python and Qt distributions. [Microsoft redistribution terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) |
 | tzdata 2026.6 | The wheel's license and Apache 2.0 notice accompany the package. [Source distribution](https://pypi.org/project/tzdata/2026.6/) |
+| Windows WinMM | MIDI input uses the operating system's winmm.dll through Python's standard ctypes module. The package does not redistribute WinMM. [Microsoft WinMM MIDI input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiinopen) |
 | Inno Setup 6.4.3 | The pinned compiler creates the installer. The accompanying Inno Setup notice covers the installer and uninstaller stub. [Release and source](https://github.com/jrsoftware/issrc/releases/tag/is-6_4_3) |
 
 Build-specific Qt, PySide6 and FFmpeg dependency notices and corresponding

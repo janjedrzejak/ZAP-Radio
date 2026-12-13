@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ColumnLayout {
@@ -47,6 +46,8 @@ ColumnLayout {
         "storage_error": qsTr("Błąd zapisu lub odczytu biblioteki."),
         "tools_unavailable": qsTr("Narzędzia do przetwarzania dźwięku są niedostępne."),
         "import_complete": qsTr("Import zakończony. Sprawdź stan utworów na liście."),
+        "import_incomplete": qsTr("Import zakończony. Część folderów była niedostępna."),
+        "import_access_error": qsTr("Nie można uzyskać dostępu do wybranego pliku lub folderu."),
         "no_importable_files": qsTr("Nie znaleziono plików MP3 ani WAV do zaimportowania."),
         "operation_complete": qsTr("Operacja zakończona.")
     })
@@ -90,26 +91,21 @@ ColumnLayout {
         }
     }
 
-    FileDialog {
-        id: files
-        modality: Qt.NonModal
-        title: qsTr("Wybierz pliki muzyczne")
-        nameFilters: [qsTr("Muzyka (*.mp3 *.wav)")]
-        fileMode: FileDialog.OpenFiles
-        onAccepted: view.library.importFiles(selectedFiles)
-    }
-    FolderDialog {
-        id: folder
-        modality: Qt.NonModal
-        title: qsTr("Wybierz folder muzyczny")
-        onAccepted: view.library.importFolder(selectedFolder)
-    }
-
     Flow {
         Layout.fillWidth: true
         spacing: 8
-        LibraryButton { shape: 4; text: qsTr("Importuj pliki"); onClicked: files.open() }
-        LibraryButton { shape: 15; text: qsTr("Importuj folder"); onClicked: folder.open() }
+        LibraryButton {
+            objectName: "importMusicFilesButton"
+            shape: 4
+            text: qsTr("Importuj pliki")
+            onClicked: view.library.chooseMusicFiles()
+        }
+        LibraryButton {
+            objectName: "importMusicFolderButton"
+            shape: 15
+            text: qsTr("Importuj folder")
+            onClicked: view.library.chooseMusicFolder()
+        }
         LibraryButton { shape: 16; text: qsTr("Sprawdź ponownie"); onClicked: view.library.retry() }
     }
     Label {
@@ -125,7 +121,7 @@ ColumnLayout {
         visible: view.editsLocked
         wrapMode: Text.Wrap
         color: view.theme.secondaryInk
-        text: qsTr("Edycja playlist będzie dostępna po zakończeniu normalizacji.")
+        text: qsTr("Edycja playlist będzie dostępna po przygotowaniu utworów.")
     }
 
     Frame {
@@ -479,7 +475,7 @@ ColumnLayout {
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.artistWidth; text: qsTr("Wykonawca"); font.bold: true }
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.durationWidth; text: qsTr("Czas"); font.bold: true }
             Cell { visible: !view.orderMode; Layout.preferredWidth: view.statusWidth; text: qsTr("Gotowość"); font.bold: true }
-            Cell { visible: view.wideTable; Layout.preferredWidth: view.normalizationWidth; text: qsTr("Normalizacja"); font.bold: true }
+            Cell { visible: view.wideTable; Layout.preferredWidth: view.normalizationWidth; text: qsTr("Przygotowanie"); font.bold: true }
             Cell { visible: view.wideTable; Layout.preferredWidth: view.membershipWidth; text: qsTr("Playlisty"); font.bold: true }
             Item { visible: !view.orderMode; Layout.preferredWidth: view.rowActionsWidth }
         }
@@ -665,7 +661,8 @@ ColumnLayout {
                         Layout.row: 0
                         Layout.column: 4
                         Layout.preferredWidth: view.normalizationWidth
-                        text: row.modelData.status === "ready" ? qsTr("Znormalizowany")
+                        text: row.modelData.status === "ready"
+                              ? view.library?.normalizationEnabled ? qsTr("Znormalizowany") : qsTr("Poziom oryginalny")
                               : view.problems[row.modelData.problem] || "—"
                         color: row.modelData.status === "ready" ? view.theme.good : view.theme.secondaryInk
                         font.pixelSize: 12

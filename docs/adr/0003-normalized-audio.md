@@ -23,6 +23,23 @@ independent measurement of the actual delivered PCM must remain within
 truncated and out-of-tolerance renders. Targets may be set to −30 through
 −12 LUFS and maximum true peak to −9 through −1 dBTP.
 
+### Original-level preparation
+
+The operator can disable loudness correction for music. That recipe decodes and
+converts to the same stereo PCM format at the source's level, then measures
+the delivered PCM once. It accepts a wider range of integrated loudness while
+requiring a finite measurement and the same configured true-peak ceiling.
+Quick announcements keep the normalized recipe even if the same recording
+can also be selected as music.
+The source inspection, format and duration checks, source fingerprint and
+atomic publication apply to both recipes.
+
+The two recipes have distinct cache keys. Normalized entries retain their
+existing keys. Both modes can reuse their matching artifacts while within
+the cache quota. Changing the recipe cancels an active render and restores its
+retry allowance. The commissioning fingerprint changes with the recipe, so
+scheduled playback requires fresh opt-in after audio preparation is ready.
+
 ## Cache and playback
 
 The cache key combines SHA-256, normalization settings, the tool build and
@@ -51,6 +68,27 @@ of the previous one. No transition starts in the fade-out interval. The
 playback port uses the commissioned output and gain cap from M2. SQLite v8
 stores playlist membership, an optional next-track resume cursor and up to
 5,000 playback events for 90 days.
+
+The broadcast follow-up commits a track's cursor and start event after the
+transport reports playing and before the media generation can request gain.
+An unconfirmed write inhibits output. The cursor identifies the last started
+track in that playlist. An interrupted track is consumed even if the break
+ends before the track completes. Resuming a parked offset and playing an
+announcement leave the music cursor alone.
+
+Sequential order follows the current membership after the last started
+track. Removing that anchor restarts at the head. Shuffle persists the actual
+cycle order and skips removed or unavailable members. Additions and reordering
+affect the next generated cycle. Both modes wrap when the current cycle has no
+eligible successor. Switching modes or turning off continuation clears the
+stored cursor. Turning continuation off still allows progression inside a break.
+
+Each named announcement references a catalog source and uses independently
+verified, normalized PCM, including when music uses the original-level recipe.
+The worker prioritizes these normalized renders. Announcements have a separate
+history source marker and never occupy a music queue position. Removing a
+catalog source deletes its announcement entries and their direct MIDI mappings
+through database foreign keys.
 
 Renaming a playlist keeps its stable ID, order and timetable references.
 Deleting it removes its memberships and leaves source tracks and past history

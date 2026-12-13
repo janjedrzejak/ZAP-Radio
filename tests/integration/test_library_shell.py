@@ -1,24 +1,162 @@
 import math
+import sys
 import wave
 from array import array
+from pathlib import Path
 from threading import Event
 from unittest.mock import Mock
 
 import pytest
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt, QUrl
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QSignalSpy, QTest
+from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QFileDialog
 
+from zap_radio.audio.tools import MediaToolError
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
+from zap_radio.library.normalization import Loudness
 from zap_radio.library.playlists import PlaylistPlayback
 from zap_radio.library.service import LibraryService
 from zap_radio.library.sources import FileStamp, Source, fingerprint
 from zap_radio.main import load_shell
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.library import LibraryControls
+
+
+def test_file_picker_imports_multiple_selected_files(qapp, qtbot, tmp_path, monkeypatch):
+    library, controller, safety = library_shell(tmp_path)
+    import_paths = Mock(return_value=True)
+    monkeypatch.setattr(library, "import_paths", import_paths)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 2)
+    button = window.findChild(QQuickItem, "importMusicFilesButton")
+    first = tmp_path / "A Piosenka ą.wav"
+    middle = tmp_path / "B Przerwa.wav"
+    last = tmp_path / "C Piosenka ć.mp3"
+    for path in (first, middle, last):
+        path.touch()
+
+    def open_picker():
+        assert QMetaObject.invokeMethod(button, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        assert picker.windowModality() == Qt.WindowModality.NonModal
+        picker.setDirectory(str(tmp_path))
+        (file_list,) = [
+            view
+            for view in picker.findChildren(QAbstractItemView)
+            if view.objectName() in ("listView", "treeView") and view.isVisible()
+        ]
+        qtbot.waitUntil(lambda: file_list.model().rowCount(file_list.rootIndex()) == 3)
+        return picker, file_list
+
+    def select(file_list, path, modifiers=Qt.KeyboardModifier.NoModifier):
+        index = file_list.model().index(str(path))
+        QTest.mouseClick(
+            file_list.viewport(),
+            Qt.MouseButton.LeftButton,
+            modifiers,
+            file_list.visualRect(index).center(),
+        )
+
+    try:
+        picker, file_list = open_picker()
+        select(file_list, first)
+        select(file_list, last, Qt.KeyboardModifier.ShiftModifier)
+        assert set(picker.selectedFiles()) == {path.as_posix() for path in (first, middle, last)}
+        QTest.keyClick(picker, Qt.Key.Key_Escape)
+        import_paths.assert_not_called()
+
+        picker, file_list = open_picker()
+        select(file_list, first)
+        select(file_list, last, Qt.KeyboardModifier.ControlModifier)
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop
+        buttons = picker.findChild(QDialogButtonBox)
+        add = buttons.button(QDialogButtonBox.StandardButton.Open)
+        assert add.isEnabled()
+        QTest.mouseClick(add, Qt.MouseButton.LeftButton)
+        assert not picker.isVisible()
+        import_paths.assert_called_once()
+        (selection,) = import_paths.call_args.args
+        assert len(selection) == 2
+        assert set(selection) == {first, last}
+    finally:
+        controller.library.close_file_picker()
+        window.close()
+        safety.finish()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows drive letters")
+def test_folder_picker_changes_windows_drives(qapp, qtbot, tmp_path, monkeypatch):
+    if not Path("C:/Windows").is_dir() or not Path("D:/").is_dir():
+        pytest.skip("This test needs both C: and D:")
+    library, controller, safety = library_shell(tmp_path)
+    submit = Mock(return_value=True)
+    monkeypatch.setattr(library, "import_paths", submit)
+    monkeypatch.chdir("D:/")
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 2)
+    button = window.findChild(QQuickItem, "importMusicFolderButton")
+
+    def open_picker():
+        assert QMetaObject.invokeMethod(button, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        return picker
+
+    def click_drive(picker, drive):
+        urls = [Path(url.toLocalFile()) for url in picker.sidebarUrls()]
+        sidebar = picker.findChild(QAbstractItemView, "sidebar")
+        index = sidebar.model().index(urls.index(Path(drive)), 0)
+        sidebar.scrollTo(index)
+        QTest.mouseClick(
+            sidebar.viewport(), Qt.MouseButton.LeftButton, pos=sidebar.visualRect(index).center()
+        )
+        qtbot.waitUntil(lambda: Path(picker.directory().absolutePath()) == Path(drive))
+
+    try:
+        picker = open_picker()
+        assert Path(picker.directory().absolutePath()) == Path("D:/")
+        click_drive(picker, "C:/")
+        click_drive(picker, "D:/")
+        QTest.keyClick(picker, Qt.Key.Key_Escape)
+        submit.assert_not_called()
+        picker = open_picker()
+        click_drive(picker, "C:/")
+        (view,) = [
+            item
+            for item in picker.findChildren(QAbstractItemView)
+            if item.objectName() in ("listView", "treeView") and item.isVisible()
+        ]
+        index = view.model().index("C:/Windows")
+        qtbot.waitUntil(lambda: view.visualRect(index).isValid())
+        view.scrollTo(index)
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, pos=view.visualRect(index).center()
+        )
+        assert [Path(path) for path in picker.selectedFiles()] == [Path("C:/Windows")]
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert stop.isEnabled() and QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop and picker.isVisible()
+        picker.accept()
+        submit.assert_called_once_with((Path("C:/Windows"),))
+    finally:
+        controller.library.close_file_picker()
+        window.close()
+        safety.finish()
 
 
 def test_shell_imports_and_normalizes_without_blocking_operator(
@@ -36,8 +174,9 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
     engine = load_shell(controller)
     (window,) = engine.rootObjects()
     music = tmp_path / "music"
-    music.mkdir()
-    with wave.open(str(music / "synthetic.wav"), "wb") as stream:
+    nested = music / "nested"
+    nested.mkdir(parents=True)
+    with wave.open(str(nested / "synthetic.wav"), "wb") as stream:
         rate = 16000
         stream.setparams((1, 2, rate, 0, "NONE", "not compressed"))
         samples = array(
@@ -55,12 +194,19 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
         tracks = window.findChild(QObject, "libraryTracks")
         name = window.findChild(QObject, "newPlaylistName")
         create = window.findChild(QObject, "createPlaylistButton")
-        assert QMetaObject.invokeMethod(
-            controls, "importFolder", Q_ARG(QUrl, QUrl.fromLocalFile(str(music)))
-        )
+        folder = window.findChild(QQuickItem, "importMusicFolderButton")
+        assert QMetaObject.invokeMethod(folder, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        picker.setDirectory(str(music))
         stop = window.findChild(QObject, "emergencyStopButton")
         assert QMetaObject.invokeMethod(stop, "clicked")
         assert safety.snapshot.emergency_stop
+        assert picker.isVisible()
+        picker.accept()
         qtbot.waitUntil(ready, timeout=25000)
         assert tracks.property("count") == 1
         name.setProperty("text", "Długa przerwa")
@@ -261,6 +407,7 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
     library, controller, safety = library_shell(tmp_path)
     controls = controller.library
     playlist_id = library.playlists.create("Przerwy")
+    library.playlists.configure(playlist_id, shuffle=False, resume=False)
     for number, content in enumerate((b"track 1", b"track 2", b"track 2"), start=1):
         source = tmp_path / f"Utwór {number}.wav"
         source.write_bytes(content)
@@ -467,6 +614,61 @@ def test_playlist_management_shows_current_name_and_updates_membership_tags(qapp
         assert named("libraryPlaylistPicker").property("currentIndex") == -1
         assert library.playlists.playlists()[0].id == other_id
         assert len(library.tracks.tracks()) == 2
+    finally:
+        window.close()
+        library.close()
+        safety.finish()
+
+
+def test_disable_normalization_from_settings_cancels_the_active_render(
+    qapp, qtbot, tmp_path, monkeypatch
+):
+    library, controller, safety = library_shell(tmp_path)
+    source = tmp_path / "track.wav"
+    source.write_bytes(b"synthetic source")
+    digest = fingerprint(source)
+    library.tracks.register(
+        source, Source(source, FileStamp.read(source), digest, "Track", "", 1000), "verified"
+    )
+    library._tools.directory.mkdir()
+    for tool in ("ffmpeg", "ffprobe"):
+        library._tools.executable(tool).touch()
+    started = Event()
+    normal = library.normalization.settings()
+
+    def render(_source, destination, settings):
+        destination.write_bytes(b"prepared fixture")
+        if settings.enabled:
+            started.set()
+            assert library._render_cancelled.wait(5)
+            raise MediaToolError("cancelled", retryable=True)
+        return Loudness(-24, -6, 1, -28, 0)
+
+    monkeypatch.setattr(library.cache.normalizer, "render", render)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 5)
+    button = window.findChild(QQuickItem, "toggleNormalizationButton")
+    library.start()
+    try:
+        qtbot.waitUntil(started.is_set, timeout=5000)
+        controller.library.refresh()
+        assert button.isEnabled() and button.property("text") == "Wyłącz normalizację"
+        assert QMetaObject.invokeMethod(button, "clicked")
+
+        def bypass_ready():
+            controller.library.refresh()
+            return (
+                not controller.library.normalizationEnabled and controller.library.readyCount == 1
+            )
+
+        qtbot.waitUntil(bypass_ready, timeout=5000)
+        assert button.property("text") == "Włącz normalizację"
+        records = library.normalization.records()
+        assert records[normal.key(digest)].attempts == 0
+        assert records[normal.key(digest)].status == "pending"
+        assert records[library.snapshot.settings.key(digest)].status == "ready"
+        assert not list(library.cache.directory.glob("*.part.wav"))
     finally:
         window.close()
         library.close()

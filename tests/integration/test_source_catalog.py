@@ -93,3 +93,25 @@ def test_real_probe_and_decode_for_wav_and_mp3(media_tools, tmp_path):
     assert (tracks[mp3.name].title, tracks[mp3.name].artist) == ("Fixture name", "Fixture artist")
     assert tracks[corrupted.name].status == "invalid"
     assert [fingerprint(path) for path in (source, mp3, corrupted)] == originals
+
+
+def test_folder_import_continues_when_one_subfolder_is_denied(tmp_path, monkeypatch):
+    database = Database(tmp_path / "radio.sqlite3")
+    database.initialize()
+    denied = tmp_path / "denied"
+    original = tmp_path / "reachable" / "track.wav"
+    original.parent.mkdir()
+    write_wave(original)
+    store = LibraryStore(database)
+    catalog = Catalog(store, LocalDecoder(), lambda: False)
+    errors = []
+
+    def walk(root, *, follow_symlinks, on_error):
+        assert root == tmp_path and not follow_symlinks
+        on_error(PermissionError(str(denied)))
+        yield original.parent, [], [original.name]
+
+    monkeypatch.setattr(Path, "walk", walk)
+    assert catalog.import_paths([tmp_path], lambda: None, on_error=errors.append) == 1
+    assert isinstance(errors[0], PermissionError)
+    assert [track.path for track in store.tracks()] == [original]

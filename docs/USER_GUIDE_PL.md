@@ -127,8 +127,15 @@ i zapisać blokadę, użyj **STOP awaryjny**.
 
 ## Biblioteka muzyki i playlisty
 
-1. W **Bibliotece muzyki** wybierz **Importuj pliki** lub **Importuj folder**.
-   Aplikacja sprawdzi pliki MP3 i WAV w tle. Import folderu obejmuje podfoldery.
+1. W **Bibliotece muzyki** wybierz **Importuj pliki**. Przytrzymaj **Ctrl** i klikaj
+   wybrane pliki MP3 lub WAV. Aby zaznaczyć zakres, kliknij pierwszy plik,
+   a następnie ostatni z wciśniętym **Shift**. Kliknij **Dodaj**, aby przesłać
+   zaznaczone pliki do jednego importu w tle. Po wybraniu **Importuj folder**
+   kliknij dysk na liście po lewej (np. **C:** lub **D:**), przejdź do katalogu
+   i kliknij **Dodaj**. Import obejmuje podfoldery. Niedostępne katalogi są
+   pomijane, a wynik importu pojawia się w bibliotece.
+   **Anuluj** pozostawia bibliotekę bez zmian. Przy otwartym oknie wyboru
+   możesz wrócić do głównego okna i nacisnąć **STOP awaryjny**.
 2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
@@ -150,8 +157,18 @@ i zapisać blokadę, użyj **STOP awaryjny**.
    Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
    Zapisana kolejność decyduje o emisji sekwencyjnej.
 6. Wybierz **Kolejność losowa** lub **Kolejność sekwencyjna**. Opcja
-   **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
-   utworu po ostatnio uruchomionym.
+   **Kontynuuj kolejkę przy następnej przerwie** jest włączona dla nowych i
+   zaktualizowanych playlist. Jeśli przerwa skończy się w połowie utworu A,
+   następna przerwa z tą samą playlistą zacznie się od utworu B, również po
+   ponownym uruchomieniu programu. Każda playlista pamięta własne miejsce.
+   Wyłącz tę opcję dla playlist, które mają zaczynać od początku przy każdej
+   przerwie.
+
+Program pomija utwory niedostępne i po dojściu do końca kolejki zaczyna nowy
+cykl. Po zmianie kolejności sekwencyjnej wybiera kolejny utwór za ostatnim
+odtworzonym. Jeśli usuniesz ostatnio odtworzony utwór, zacznie od początku
+listy. W trybie losowym program kończy zapisaną kolejność bieżącego cyklu,
+pomija usunięte utwory, a nowe pozycje uwzględnia w kolejnym losowaniu.
 
 Aby zmienić nazwę wybranej playlisty, kliknij **Zmień nazwę**, wpisz nową
 nazwę i wybierz **Zapisz nazwę**. Utwory, kolejność i przypisania w harmonogramie
@@ -159,14 +176,71 @@ zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potw
 Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
 wyciszone do czasu zmiany przypisania.
 
-W **Ustawieniach systemu** rozwiń **Ustawienia zaawansowane**, aby zmienić
-docelową głośność i limit wartości szczytowej. Domyślne wartości to −18 LUFS
-i −2 dBTP. Po zapisaniu utwory zostaną przeliczone w tle.
+W **Ustawieniach systemu**, w sekcji **Normalizacja głośności**, wybierz
+**Wyłącz normalizację**, by skrócić przygotowanie nagrań. Program zachowa
+poziom z pliku i sprawdzi limit szczytowy gotowego nagrania. Pozycje
+przekraczające limit zostaną pominięte. Różnice głośności między nagraniami
+będą słyszalne. Przycisk **Włącz normalizację** przywraca wyrównywanie poziomów.
+Nagrane komunikaty przechodzą normalizację, nawet jeśli muzyka gra z
+oryginalnym poziomem.
+
+Zmiana trybu przerywa bieżące przeliczanie i wstrzymuje automatyzację.
+Po przygotowaniu biblioteki włącz automatyzację ponownie. W **Ustawieniach
+zaawansowanych** możesz ustawić poziom docelowy i limit szczytowy.
+Domyślne wartości to −18 LUFS i −2 dBTP. Limit szczytowy obowiązuje w obu trybach.
+
+## Pauza i lista emisyjna
+
+Na **Pulpicie emisyjnym** wybierz **Pauza**, aby wyciszyć muzykę i zachować
+miejsce w utworze. **Wznów** wraca do zapamiętanego miejsca po sprawdzeniu
+przerwy, wyjścia i nagrania. Odliczanie przerwy biegnie podczas pauzy.
+Gdy zacznie się końcowe wyciszanie, wznowienie nie będzie już dostępne.
+Kolejna przerwa zacznie się zgodnie z kolejką playlisty. **Wstrzymaj
+automatyzację** wyłącza kolejne zaplanowane emisje. **STOP awaryjny**
+przerywa także komunikat i anuluje oczekujące wznowienie.
+
+Przewijana **Lista emisyjna** grupuje utwory od bieżącej przerwy do końca dnia.
+Godziny są podane w czasie warszawskim. Bieżący utwór pokazuje rzeczywisty
+start. Następne wejścia to prognozy. Podczas pauzy ich godziny zależą od chwili
+wznowienia. Zapis **1:20 z 3:45** oznacza, że w zaplanowanym czasie zmieści się
+minuta i 20 sekund utworu trwającego 3 minuty i 45 sekund.
+
+## Nagrane komunikaty i USB MIDI
+
+1. W **Ustawieniach systemu** odszukaj **Nagrane komunikaty**. Wpisz nazwę i wybierz
+   **Dodaj z MP3 lub WAV**. Przy pustej nazwie program użyje tytułu z biblioteki.
+   Możesz dodać kilka nagrań. Wybierz nagranie z listy, by sprawdzić jego stan,
+   zmienić nazwę lub ustawić je jako szybki komunikat na pulpicie.
+2. Na pulpicie wybierz **Nadaj komunikat** albo wybierz inne nagranie z listy
+   w ustawieniach i kliknij **Nadaj wybrany**. Gotowy komunikat może wejść
+   przed rozpoczęciem końcowego wyciszania, jeśli mieści się w czasie przerwy.
+   Muzyka ustąpi na tym samym wyjściu i wróci od zapisanego miejsca, jeśli nadal
+   trwa uprawniona przerwa. Utwór wcześniej wstrzymany pozostanie w pauzie.
+3. W **Przypisaniach MIDI** wybierz urządzenie i jedną z akcji
+   **Nadaj wybrany komunikat**, **Pauza muzyki** lub **Wznów muzykę**.
+   Dla nadawania wybierz nazwane nagranie lub szybki komunikat z pulpitu.
+   Kliknij **Naucz sygnału i zapisz**, naciśnij i zwolnij fizyczny przycisk.
+   Nauka zapisuje sygnał bez emisji. Możesz też wpisać kanał 1–16 oraz numer
+   nuty lub CC od 0 do 127 i kliknąć **Zapisz przypisanie**.
+4. Zapisane przypisanie ma własne urządzenie, kanał, sygnał i akcję.
+   Wybierz **Edytuj** albo **Usuń** w odpowiednim wierszu. Ten sam sygnał
+   urządzenia można zapisać tylko raz. Usunięcie nagrania usuwa przypisania
+   wskazujące to nagranie. Szybki komunikat i dawne przypisanie są przenoszone
+   podczas aktualizacji.
+
+Przycisk CC powinien wysyłać 127 przy naciśnięciu i 0 przy zwolnieniu.
+Po uruchomieniu programu lub ponownym podłączeniu kontrolera pierwsze
+zwolnienie przygotowuje funkcję do użycia. **Wznów muzykę** wraca wyłącznie
+do zapamiętanego miejsca w tej samej nadal uprawnionej przerwie.
+Ekran działa też bez kontrolera. Komunikaty zawsze przechodzą normalizację
+i podlegają temu samemu MUTE, STOP oraz limitowi głośności co muzyka.
+Priorytet dzwonka i mikrofonu zależy od szkolnej instalacji nagłośnieniowej.
 
 ## Historia emisji
 
 **Historia emisji** pokazuje ostatnie 100 zapisanych zdarzeń w czasie
-warszawskim. Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
+warszawskim. Przebieg nadawania nagrania znajdziesz pod etykietą **Komunikat**.
+Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
 aby zawęzić listę. Filtr dotyczy widocznej historii.
 
 ## Kopia zapasowa konfiguracji

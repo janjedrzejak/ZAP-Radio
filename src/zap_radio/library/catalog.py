@@ -42,10 +42,16 @@ class Catalog:
         else:
             self.store.register(path, source, "verified")
 
-    def import_paths(self, paths: Iterable[Path], progress: Callable[[], None]) -> int:
+    def import_paths(
+        self,
+        paths: Iterable[Path],
+        progress: Callable[[], None],
+        *,
+        on_error: Callable[[OSError], None] = lambda _error: None,
+    ) -> int:
         checked = 0
         for selection in paths:
-            for path in source_paths(selection):
+            for path in source_paths(selection, on_error):
                 if self.cancelled():
                     return checked
                 if self.excluded_directory is not None and path.is_relative_to(

@@ -94,6 +94,33 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 
 ## Decisions and known limitations
 
+- The broadcast queue follow-up for M3-04 targets `develop` independently of the
+  multi-file import review. Schema v11 enables existing playlist continuation
+  once and leaves settings for new announcements and MIDI unassigned. The
+  same controls apply to both new and migrated profiles.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18) ·
+  [Review PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Multi-file import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
+- The local development computer exposed two Qt output endpoints and no WinMM
+  MIDI input. Native Qt tests on silent PCM exercise position capture and
+  seeking on one configured Windows output. A simulated controller exercises
+  learning, duplicate suppression, release, simultaneous screen requests and
+  reconnect arming. Physical MIDI and school PA acceptance remain pending.
+- The broadcast queue follow-up passed 217 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and an offline dependency lock check.
+  The frozen Windows program returned exit code 0 on native Qt and invoked the
+  bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
+  separate from the native silent PCM seek test.
+  [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
+- Schema v12 adds original-level preparation and retains normalization as the
+  enabled default. The operator can interrupt an active render by switching
+  modes. Each recipe still validates the delivered PCM and peak ceiling.
+  Quick announcements keep loudness correction in either music mode.
+  One local timing sample on 120 seconds of synthetic WAV measured 17.13 s
+  for normalized rendering and 5.90 s for original-level rendering. The
+  timing excludes import and covers this fixture on the development computer.
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),
@@ -133,7 +160,47 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   The Windows preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
 
+## Library selection and MIDI follow-up
+
+- The feature branch includes the changes reviewed in PR #49 and PR #50
+  against `develop` at `1f75218`. It keeps the dashboard quick action and
+  adds named normalized recordings and editable per-device MIDI mappings.
+  Schema v13 preserves the earlier recording and binding from v11 and v12.
+  [Import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49) ·
+  [Broadcast PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Integration review PR #52](https://github.com/janjedrzejak/ZAP-Radio/pull/52)
+- The baseline Qt Quick folder picker was inspected from `D:/` with the
+  offscreen Qt plugin and exposed the folder list without a drive sidebar.
+  With the native Windows platform plugin the new picker passed Qt input tests
+  for C: ↔ D:, folder selection, cancellation and STOP. The 35-test native
+  run also exercised Ctrl and Shift in the file picker. The desktop automation
+  session was interrupted before the manual navigation and STOP check.
+- The automated suite passed 231 tests with pinned FFmpeg. Coverage includes
+  read-only recursive import, simulated denial, v11/v12 migration, MIDI
+  learning and duplicate suppression, release/hold, device reconnect, screen
+  competition, parked resume and single-source STOP. Ruff lint and formatting,
+  QML lint and the offline lock check passed.
+- WinMM reported zero MIDI inputs on this computer. The MIDI events in this
+  follow-up were simulated. Physical controller and school PA verification
+  remain pending.
+- The frozen Windows application passed native startup smoke with the bundled
+  FFmpeg and FFprobe. Inno Setup built the offline per-user candidate
+  `ZAP-Radio-0.1.0.12-x64.exe`. Its verified SHA-256 is
+  `ebe472b8bbb764eab69214f11c85945c1539902cac1e2c35ffcfcc0f046f3fab`.
+  The isolated rehearsal passed installation, the running-instance guard,
+  upgrade from 0.1.0.11, startup cleanup, rollback and uninstall. The
+  rehearsal retained the synthetic profile marker throughout. The SQLite
+  migration tests separately verify preservation of v11 and v12 profiles.
+
 ## Latest automated tests
+
+- The library multi-file follow-up passed 197 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and source smoke startup. The picker test
+  also passed with the Windows Qt platform plugin. It exercises Ctrl and Shift
+  selection, cancellation, STOP and submission of the selected paths to a mocked
+  import queue. The library integration suite separately exercises real FFmpeg
+  import and normalization of synthetic media. Packaged and on-site validation
+  remain pending for this follow-up. [PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.

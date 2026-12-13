@@ -167,6 +167,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M3-01 · Import and verify source files in the background
 
 - **Status** Integrated into `develop` through [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36).
+- **Operator follow-up** Select multiple MP3 and WAV files with Ctrl or Shift and submit them in one background import. Cancel leaves the catalog unchanged and STOP stays accessible while the picker is open.
 - **Business objective** Make local MP3/WAV usable without changing source files.
 - **Technical scope** File/folder import, fingerprints, metadata, corruption and missing-file status.
 - **Priority** P0
@@ -201,6 +202,16 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit queue and cleanup tests with quota evidence.
 
+### M3-03 follow-up · Optional loudness correction
+
+- **Scope** Add a persisted option to prepare tracks at their original level.
+  Keep the verified PCM requirement and peak ceiling. Abort an active render
+  when the operator changes the recipe and validate work for the selected mode.
+- **Acceptance** Check original-level rendering, over-limit rejection,
+  preference migration, restart, cache separation and operator controls.
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
+
 ## M3-04 · Play validated playlists and record history
 
 - **Status** Integrated into `develop`. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.
@@ -214,6 +225,19 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Test requirements** Test skips, history, resume, deterministic shuffle and end/cancel races.
 - **Estimated complexity** L
 - **Definition of Done** Commit track transitions and retention tests.
+
+### M3-04 follow-up · Broadcast queue and controls
+
+- **Status** Open for review against the M5.5 integration baseline.
+  [PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+- **Scope** Persist and project the per-playlist queue, add music pause and resume,
+  add a prepared announcement, and let one USB MIDI button request the same action.
+- **Acceptance** Verify ABC across cutoff and restart, alternating playlists,
+  shuffle and sequence edits, invalidated media, schedule exceptions, STOP and
+  source isolation, MIDI edge filtering, and the Warsaw dashboard queue.
+- **Hardware gate** Verify one real controller with learn, hold, release,
+  disconnect and reconnect. Verify PA priority and the acoustic cutoff in M6.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18)
 
 ## M4-01 · Finish dashboard and accessible navigation
 
@@ -311,6 +335,20 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 The Product Owner approved the M5.5 source baseline for integration and
 promotion. [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
 [Acceptance evidence](tasks/M5.5.md) · [Post-M7 wishlist](WISHLIST.md)
+
+## M3-01 and M3-04 follow-up · Library selection and broadcast controls
+
+- **Dependencies** [Library import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
+  and [broadcast controls PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50).
+- **Scope** One background import for a multi-file selection. Select a folder
+  across local Windows drives, recurse into readable subfolders and report
+  access failures. Keep STOP available in both pickers.
+- **Acceptance** Name multiple normalized announcements and retain the quick
+  screen action. List, learn, edit and delete mapped announcement, pause and
+  resume actions. Migrate the current recording and binding. Preserve STOP,
+  the authorized break and the single audio source during action dispatch.
+- **Evidence** [Project status](PROJECT_STATUS.md#library-selection-and-midi-follow-up).
+  Physical controller and school PA acceptance remain in M6.
 
 ## M6-01 · Run full school-day and failure rehearsal
 
