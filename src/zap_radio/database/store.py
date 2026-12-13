@@ -83,6 +83,10 @@ MIGRATIONS: Final = (
         ) STRICT""",
         "INSERT INTO broadcast_controls(id) VALUES (1)",
     ),
+    (
+        """ALTER TABLE normalization_settings ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1
+            CHECK(enabled IN (0,1))""",
+    ),
 )
 
 

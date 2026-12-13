@@ -52,7 +52,8 @@ class LibrarySnapshot:
 class LibraryService:
     def __init__(self, database: Database, tool_directory: Path) -> None:
         self._stop = Event()
-        self._commands: Queue[tuple[Callable[[], None], bool]] = Queue(maxsize=24)
+        self._render_cancelled = Event()
+        self._commands: Queue[tuple[Callable[[], None], bool, bool]] = Queue(maxsize=24)
         self._history: deque[HistoryEntry] = deque(maxlen=256)
         self._history_lock = Lock()
         self._cursor_lock = Lock()
@@ -66,7 +67,9 @@ class LibraryService:
         self.cache = NormalizationCache(
             database.path.parent / "normalized",
             self.normalization,
-            Normalizer(self._tools, self._stop.is_set),
+            Normalizer(
+                MediaTools(tool_directory, self._render_cancelled), self._render_cancelled.is_set
+            ),
         )
         self.catalog = Catalog(
             self.tracks,
@@ -136,17 +139,36 @@ class LibraryService:
 
     def close(self) -> None:
         self._stop.set()
+        self._render_cancelled.set()
         self._thread.join()
 
+    @property
+    def preparation_pending(self) -> bool:
+        return self._render_cancelled.is_set()
+
+    def set_preparation(self, settings: NormalizationSettings) -> bool:
+        return self.submit(
+            lambda: self.normalization.set_settings(settings), invalidate=True, change_recipe=True
+        )
+
     def submit(
-        self, action: Callable[[], None], *, invalidate: bool = False, playlist_edit: bool = False
+        self,
+        action: Callable[[], None],
+        *,
+        invalidate: bool = False,
+        playlist_edit: bool = False,
+        change_recipe: bool = False,
     ) -> bool:
         try:
             with self._pending_lock:
                 if playlist_edit and self.snapshot.progress.active:
                     return False
-                self._commands.put_nowait((action, invalidate))
+                if change_recipe and self.preparation_pending:
+                    return False
+                self._commands.put_nowait((action, invalidate, change_recipe))
                 self._pending_changes += int(invalidate)
+                if change_recipe:
+                    self._render_cancelled.set()
             return True
         except Full:
             return False
@@ -275,7 +297,7 @@ class LibraryService:
             self._publish(busy="importing")
 
     def _normalize(self, state: LibrarySnapshot) -> bool:
-        if not self.tools_available:
+        if not self.tools_available or self.preparation_pending:
             return False
         for track in state.tracks.values():
             if track.status != "verified":
@@ -306,21 +328,27 @@ class LibraryService:
             or state.tracks != previous.tracks
             or state.settings != previous.settings
         ):
-            keys = {state.settings.key(t.digest) for t in state.tracks.values() if t.digest}
+            other_mode = replace(state.settings, enabled=not state.settings.enabled)
+            keys = {
+                settings.key(track.digest)
+                for track in state.tracks.values()
+                if track.digest
+                for settings in (state.settings, other_mode)
+            }
             self.cache.cleanup(keys, dict(state.records))
             self._last_cleanup = current
 
     def _run(self) -> None:
         initialized = False
         while not self._stop.is_set():
-            action, invalidate = None, False
+            action, invalidate, change_recipe = None, False, False
             try:
                 if not initialized:
                     self.cache.recover()
                     self.playlists.write_history((), int(time()))
                     initialized = True
                 try:
-                    action, invalidate = self._commands.get(timeout=0.75)
+                    action, invalidate, change_recipe = self._commands.get(timeout=0.75)
                     self._notice = "operation_complete"
                     action()
                 except Empty:
@@ -345,6 +373,8 @@ class LibraryService:
                 if invalidate:
                     with self._pending_lock:
                         self._pending_changes -= 1
+                        if change_recipe and not self._stop.is_set():
+                            self._render_cancelled.clear()
         try:
             if initialized:
                 self._flush_history()

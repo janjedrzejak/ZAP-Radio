@@ -112,6 +112,16 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
   separate from the native silent PCM seek test.
   [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
+- Schema v12 adds original-level preparation and retains normalization as the
+  enabled default. The operator can interrupt an active render by switching
+  modes. Each recipe still validates the delivered PCM and peak ceiling.
+  One local timing sample on 120 seconds of synthetic WAV measured 17.13 s
+  for normalized rendering and 5.90 s for original-level rendering. The
+  timing excludes import and covers this fixture on the development computer.
+  The updated suite passed 222 local tests with pinned FFmpeg. Ruff lint and
+  formatting, QML lint, the offline dependency lock check, and native Windows
+  bundle startup also passed.
+  [Develop review and main promotion reference](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),

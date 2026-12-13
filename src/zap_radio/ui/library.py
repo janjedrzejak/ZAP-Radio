@@ -1,6 +1,7 @@
 """Expose the background library snapshot and queue operator requests."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from time import monotonic
@@ -36,6 +37,7 @@ class LibraryControls(QObject):
         self._playback = playback
         self._waveform = waveform
         self._snapshot = service.snapshot
+        self._preparation_pending = service.preparation_pending
         self._playing = None
         self._playing_generation: int | None = None
         self._playback_status: tuple[int, int, int, str] | None = None
@@ -62,15 +64,18 @@ class LibraryControls(QObject):
         snapshot, playing = self._service.snapshot, self._playback.playing
         title = playing.track.title if playing and playing.started else None
         generation = playing.command.generation if playing is not None else None
+        pending = self._service.preparation_pending
         if (
             snapshot is not self._snapshot
             or title != self._playing
             or generation != self._playing_generation
+            or pending != self._preparation_pending
         ):
             previous = self._snapshot
             playlists_changed = snapshot.playlists != previous.playlists
             tracks_changed = snapshot.tracks != previous.tracks
             self._snapshot, self._playing = snapshot, title
+            self._preparation_pending = pending
             self._playing_generation = generation
             if playlists_changed:
                 self._memberships = self._index_memberships()
@@ -181,6 +186,14 @@ class LibraryControls(QObject):
     @Property(int, notify=stateChanged)
     def maximumDbtp(self) -> int:
         return self._snapshot.settings.maximum_dbtp
+
+    @Property(bool, notify=stateChanged)
+    def normalizationEnabled(self) -> bool:
+        return self._snapshot.settings.enabled
+
+    @Property(bool, notify=stateChanged)
+    def preparationPending(self) -> bool:
+        return self._service.preparation_pending
 
     @Property(int, notify=progressChanged)
     def normalizationCompleted(self) -> int:
@@ -396,14 +409,17 @@ class LibraryControls(QObject):
 
     @Slot(int, int)
     def setNormalization(self, target: int, maximum: int) -> None:
+        previous = self._snapshot.settings
         try:
-            settings = NormalizationSettings(target, maximum)
+            settings = NormalizationSettings(target, maximum, previous.enabled)
         except ValueError:
             return
-        if settings != self._snapshot.settings:
+        if settings != previous:
+            self._accepted(self._service.set_preparation(settings))
+
+    @Slot(bool)
+    def setNormalizationEnabled(self, enabled: bool) -> None:
+        if enabled != self._snapshot.settings.enabled:
             self._accepted(
-                self._service.submit(
-                    lambda: self._service.normalization.set_settings(settings),
-                    invalidate=True,
-                )
+                self._service.set_preparation(replace(self._snapshot.settings, enabled=enabled))
             )

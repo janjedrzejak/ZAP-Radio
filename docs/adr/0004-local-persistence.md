@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended through schema v11.
+**Status** Accepted and extended through schema v12.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v11. In a private
+- Accept standalone SQLite archives for schemas v1 through v12. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -154,3 +154,11 @@ Playback history distinguishes music and announcements using a source field.
 Routine upgrade retains commissioned safety and master preferences. The
 existing export and restore rules still disarm automation and engage MUTE.
 Rolling back the app across schema v11 requires a pre-upgrade v10 backup.
+
+## Loudness correction preference
+
+Schema v12 enables correction for new and existing profiles. It preserves
+saved targets, peak limits and the keys of existing normalized artifacts.
+The preference is included in backups. Changing it in the application
+requires explicit reauthorization of scheduled playback. Rolling back across
+schema v12 requires a pre-upgrade v11 backup.

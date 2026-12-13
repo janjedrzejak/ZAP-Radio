@@ -23,6 +23,21 @@ independent measurement of the actual delivered PCM must remain within
 truncated and out-of-tolerance renders. Targets may be set to −30 through
 −12 LUFS and maximum true peak to −9 through −1 dBTP.
 
+### Original-level preparation
+
+The operator can disable loudness correction globally. That recipe decodes and
+converts to the same stereo PCM format at the source's level, then measures
+the delivered PCM once. It accepts a wider range of integrated loudness while
+requiring a finite measurement and the same configured true-peak ceiling.
+The source inspection, format and duration checks, source fingerprint and
+atomic publication apply to both recipes.
+
+The two recipes have distinct cache keys. Normalized entries retain their
+existing keys. Both modes can reuse their matching artifacts while within
+the cache quota. Changing the recipe cancels an active render and restores its
+retry allowance. The commissioning fingerprint changes with the recipe, so
+scheduled playback requires fresh opt-in after audio preparation is ready.
+
 ## Cache and playback
 
 The cache key combines SHA-256, normalization settings, the tool build and

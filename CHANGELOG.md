@@ -8,6 +8,8 @@
   last actual music start and the current shuffle cycle.
 - Add scheduled music pause and resume, one prepared announcement with a shared
   screen and USB MIDI trigger, and the Warsaw dashboard air queue.
+- Add an option to skip loudness correction and prepare PCM at the original
+  level with independent peak validation.
 
 ### Foundation through M5.5
 

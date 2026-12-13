@@ -201,6 +201,15 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit queue and cleanup tests with quota evidence.
 
+### M3-03 follow-up · Optional loudness correction
+
+- **Scope** Add a persisted option to prepare tracks at their original level.
+  Keep the verified PCM requirement and peak ceiling. Abort an active render
+  when the operator changes the recipe and validate work for the selected mode.
+- **Acceptance** Check original-level rendering, over-limit rejection,
+  preference migration, restart, cache separation and operator controls.
+  [Review PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+
 ## M3-04 · Play validated playlists and record history
 
 - **Status** Integrated into `develop`. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.

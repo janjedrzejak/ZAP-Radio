@@ -169,9 +169,16 @@ zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potw
 Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
 wyciszone do czasu zmiany przypisania.
 
-W **Ustawieniach systemu** rozwiń **Ustawienia zaawansowane**, aby zmienić
-docelową głośność i limit wartości szczytowej. Domyślne wartości to −18 LUFS
-i −2 dBTP. Po zapisaniu utwory zostaną przeliczone w tle.
+W **Ustawieniach systemu**, w sekcji **Normalizacja głośności**, wybierz
+**Wyłącz normalizację**, by skrócić przygotowanie nagrań. Program zachowa
+poziom z pliku i sprawdzi limit szczytowy gotowego nagrania. Pozycje
+przekraczające limit zostaną pominięte. Różnice głośności między nagraniami
+będą słyszalne. Przycisk **Włącz normalizację** przywraca wyrównywanie poziomów.
+
+Zmiana trybu przerywa bieżące przeliczanie i wstrzymuje automatyzację.
+Po przygotowaniu biblioteki włącz automatyzację ponownie. W **Ustawieniach
+zaawansowanych** możesz ustawić poziom docelowy i limit szczytowy.
+Domyślne wartości to −18 LUFS i −2 dBTP. Limit szczytowy obowiązuje w obu trybach.
 
 ## Pauza i lista emisyjna
 

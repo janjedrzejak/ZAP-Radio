@@ -275,7 +275,9 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         color: theme.ink
                         elide: Text.ElideRight
-                        text: (normalizationPanel.active ? qsTr("Normalizacja %1 z %2")
+                        text: (normalizationPanel.active
+                              ? window.library?.normalizationEnabled ? qsTr("Normalizacja %1 z %2")
+                                                                    : qsTr("Weryfikacja %1 z %2")
                               : qsTr("Zakończono %1 z %2 zadań"))
                               .arg(window.library?.normalizationCompleted ?? 0)
                               .arg(window.library?.normalizationTotal ?? 0)
@@ -283,7 +285,7 @@ ApplicationWindow {
                     ProgressBar {
                         objectName: "normalizationProgress"
                         Layout.fillWidth: true
-                        Accessible.name: qsTr("Postęp normalizacji")
+                        Accessible.name: qsTr("Postęp przygotowania utworów")
                         from: 0
                         to: Math.max(1, window.library?.normalizationTotal ?? 0)
                         value: window.library?.normalizationCompleted ?? 0
@@ -1050,12 +1052,33 @@ ApplicationWindow {
                                         title: qsTr("Normalizacja głośności")
                                     }
                                     Label {
-                                        text: qsTr("Zapisane ustawienia: %1 LUFS, maks. %2 dBTP.")
-                                              .arg(window.library?.targetLufs ?? -18)
+                                        text: window.library?.normalizationEnabled
+                                            ? qsTr("Normalizacja włączona · %1 LUFS, maks. %2 dBTP.")
+                                              .arg(window.library.targetLufs)
+                                              .arg(window.library.maximumDbtp)
+                                            : qsTr("Normalizacja wyłączona · poziom z nagrania, maks. %1 dBTP.")
                                               .arg(window.library?.maximumDbtp ?? -2)
                                         color: theme.secondaryInk
                                         wrapMode: Text.Wrap
                                         Layout.fillWidth: true
+                                    }
+                                    ShellButton {
+                                        objectName: "toggleNormalizationButton"
+                                        shape: 12
+                                        text: window.library?.preparationPending
+                                            ? qsTr("Zapisywanie ustawienia…")
+                                            : window.library?.normalizationEnabled
+                                              ? qsTr("Wyłącz normalizację") : qsTr("Włącz normalizację")
+                                        enabled: !!window.library && !window.library.preparationPending
+                                        onClicked: window.library.setNormalizationEnabled(
+                                            !window.library.normalizationEnabled
+                                        )
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.Wrap
+                                        color: theme.secondaryInk
+                                        text: qsTr("Zmiana trybu wstrzymuje automatyzację. Program nadal sprawdza pliki i limit szczytowy.")
                                     }
                                     Label {
                                         Layout.fillWidth: true
@@ -1074,6 +1097,7 @@ ApplicationWindow {
                                             from: -30
                                             to: -12
                                             value: window.library?.targetLufs ?? -18
+                                            enabled: !!window.library?.normalizationEnabled
                                             Accessible.name: qsTr("Docelowa głośność w LUFS")
                                             textFromValue: function(value, locale) { return Number(value).toLocaleString(locale, "f", 0) + " LUFS" }
                                             implicitWidth: 158
@@ -1091,10 +1115,15 @@ ApplicationWindow {
                                         ShellButton {
                                             shape: 12
                                             text: qsTr("Zapisz ustawienia normalizacji")
-                                            enabled: loudnessTarget.value !== window.library?.targetLufs
-                                                     || truePeakLimit.value !== window.library?.maximumDbtp
-                                            onClicked: window.library.setNormalization(loudnessTarget.value,
-                                                                                      truePeakLimit.value)
+                                            enabled: !!window.library && !window.library.preparationPending
+                                                     && (truePeakLimit.value !== window.library.maximumDbtp
+                                                         || (window.library.normalizationEnabled
+                                                             && loudnessTarget.value !== window.library.targetLufs))
+                                            onClicked: window.library.setNormalization(
+                                                window.library.normalizationEnabled ? loudnessTarget.value
+                                                                                    : window.library.targetLufs,
+                                                truePeakLimit.value
+                                            )
                                         }
                                     }
                                     Label {
@@ -1244,7 +1273,9 @@ ApplicationWindow {
                             { icon: 1, show: true, label: window.autoLabel,
                                 ink: window.controller.automationAllowed ? theme.good : theme.secondaryInk },
                             { icon: 22, show: true, label: window.library
-                                ? qsTr("%1 LUFS · maks. %2 dBTP").arg(window.library.targetLufs).arg(window.library.maximumDbtp)
+                                ? window.library.normalizationEnabled
+                                  ? qsTr("%1 LUFS · maks. %2 dBTP").arg(window.library.targetLufs).arg(window.library.maximumDbtp)
+                                  : qsTr("Bez normalizacji · maks. %1 dBTP").arg(window.library.maximumDbtp)
                                 : qsTr("Brak ustawień normalizacji"), ink: theme.ink }
                         ]
                         delegate: RowLayout {
