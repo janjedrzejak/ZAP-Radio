@@ -49,6 +49,7 @@ microphones, emergencies and amplifier priority remain separate systems.
 | A-07 | M5.5 provides a shared relative master amplitude and independent MUTE. Preserve the calibrated cap, finite trials, STOP, output selection and the independent audio deadline. On uncertain persistence, inhibit output and require recovery. |
 | W-01 | Provide per-user Windows data, tray and tray STOP, minimize-to-tray, explicit exit and optional startup after login. Preserve user data on upgrade; require a deliberate choice on uninstall. Document power, sleep, lid, notification, output and restart settings. |
 | W-02 | Ship an offline Windows installer including runtime and FFmpeg. Use bounded logs, safe recovery, configuration backup and restore, and license notices. Preserve operator data when distributing diagnostics and keep local history bounded. |
+| U-08 | Offer a skippable walkthrough on the first launch of a fresh profile. Let operators reopen or dismiss it at any time. Highlight real controls and status text from output selection through automation consent. Keep highlighted controls usable and STOP available. Trials and authorization require deliberate operator action. |
 
 ## Acceptance and release
 

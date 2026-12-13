@@ -20,6 +20,8 @@ Frame {
     readonly property int testSeconds: operatorAudio?.mode === "manual" ? operatorAudio.remainingSeconds : 0
     readonly property bool needsSetup: !checks.output || !checks.normalization
         || !checks.timetable || !checks.calibration || !checks.stopCheck
+    readonly property Item tutorialStopTarget: stopTrial.visible ? stopTrial : instructionLabel
+    readonly property Item tutorialConsentTarget: confirmed.visible ? confirmed : instructionLabel
     property bool stopAttempted: false
     property bool enableRejected: false
 
@@ -102,6 +104,7 @@ Frame {
                 onClicked: panel.openPage(3)
             }
             PanelButton {
+                id: stopTrial
                 objectName: "commissioningManualTest"
                 visible: !panel.checks.stopCheck
                 enabled: !!panel.operatorAudio && !!panel.checks.calibration && !panel.checks.locked
@@ -116,6 +119,7 @@ Frame {
         }
 
         Label {
+            id: instructionLabel
             objectName: "commissioningInstruction"
             Layout.fillWidth: true
             color: panel.theme.secondaryInk

@@ -24,6 +24,24 @@ pokazuje stan wyjścia, gotowe utwory i zapisane ustawienia normalizacji.
 Między elementami przechodź klawiszem Tab lub Shift+Tab. Przycisk uruchomisz
 Spacją, a STOP możesz wywołać skrótem **Ctrl+Shift+S**.
 
+## Samouczek
+
+Przy pierwszym uruchomieniu na nowym profilu na pulpicie pojawi się
+zaproszenie. Wybierz **Rozpocznij samouczek** albo **Pomiń**. Jeśli masz już
+profil, także po aktualizacji aplikacji, otwórz instruktaż przyciskiem
+**Samouczek** w menu po lewej.
+
+Dymek u dołu okna objaśnia podświetlony element. Możesz używać wskazanych
+przycisków i pól. Kroki prowadzą przez wybór wyjścia, import muzyki, playlistę,
+harmonogram, kalibrację i przygotowanie automatyzacji. Przechodź między nimi
+przyciskami **Wstecz** i **Dalej**. Jeśli samodzielnie zmienisz stronę,
+**Pokaż na ekranie** wróci do bieżącego kroku.
+
+W dowolnym kroku wybierz **Zakończ samouczek**. Gdy fokus jest na przycisku
+w dymku, możesz użyć też klawisza Esc. Ponowne otwarcie z menu zacznie od
+pierwszego kroku. Próbę dźwięku uruchamiasz samodzielnie i osobno wyrażasz
+zgodę na emisję. Przycisk **STOP awaryjny** oraz jego skrót pozostają dostępne.
+
 ## STOP awaryjny
 
 Przycisk **STOP awaryjny** jest widoczny na każdej stronie. Komunikat

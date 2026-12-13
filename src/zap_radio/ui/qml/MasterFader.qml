@@ -8,6 +8,7 @@ Frame {
     id: view
     required property var controller
     required property Theme theme
+    readonly property alias tutorialMuteTarget: muteButton
     property bool compact: false
     property bool tall: false
     readonly property var master: controller.master
@@ -239,6 +240,7 @@ Frame {
                         }
                     }
                     ActionButton {
+                        id: muteButton
                         objectName: "masterMute"
                         theme: view.theme
                         text: qsTr("MUTE")

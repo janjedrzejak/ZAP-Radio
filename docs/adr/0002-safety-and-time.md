@@ -105,6 +105,15 @@ an order for unrelated actions.
 The enable action checks current source and artifact stamps in the scheduled
 playlists before committing the opt-in.
 
+The tutorial is a modeless QML guide with a click-through outline. Its
+navigation selects a page, reveals the relevant control and can open the
+Automation panel. Audio trials, STOP acknowledgement and the automation
+consent still use the existing operator controls and runtime checks.
+The profile lock is already held when startup checks whether the profile
+database exists. The first successful initialization can offer the tutorial
+and subsequent launches use the manual entry in the navigation. Routine
+upgrades retain the profile database and need no tutorial schema migration.
+
 On clean restart, the application waits silently for the library snapshot and
 compares the live prerequisites with the committed fingerprint. A missing
 device, unavailable schedule, loss of a scheduled playlist's ready tracks, or

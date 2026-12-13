@@ -252,6 +252,15 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit the wizard with full gate tests.
 
+## M4-03 follow-up · First-run walkthrough
+
+- **Reference** [Commissioning issue #21](https://github.com/janjedrzejak/ZAP-Radio/issues/21)
+- **Acceptance** Offer the walkthrough once for a fresh local profile. Keep the
+  manual entry and a dismiss action. Highlight the output, import, playlist,
+  timetable, calibration, STOP and consent controls in order.
+- **Test requirements** Exercise new and existing profiles, skip, reopen, step
+  navigation, compact layout, STOP and consent. See [project status](PROJECT_STATUS.md#first-run-tutorial).
+
 ## M5-01 · Integrate Windows tray, startup and diagnostics
 
 - **Status** Implemented. Native tray and isolated HKCU operations were verified on Windows 10. [Acceptance](tasks/M5-01-02.md#m5-01-desktop-operation)
