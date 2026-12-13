@@ -6,7 +6,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtWidgets import QFileDialog
 
 from zap_radio.core.midi import MidiInput, MidiPoll, MidiTrigger
 from zap_radio.database.broadcast import MidiBinding
@@ -47,11 +48,14 @@ class BroadcastControls(QObject):
         self._action_expires = 0.0
         self._announcing = False
         self._midi_suppress_through = float("-inf")
+        self._file_picker: QFileDialog | None = None
 
     def start(self) -> None:
         self._timer.start()
 
     def close(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.reject()
         self._timer.stop()
         self._worker.submit(self._midi.close)
         self._worker.shutdown(wait=True)
@@ -140,13 +144,41 @@ class BroadcastControls(QObject):
         self._action_expires = monotonic() + 3
         self.refresh()
 
-    @Slot(QUrl)
-    def importAnnouncement(self, url: QUrl) -> None:
-        accepted = url.isLocalFile() and self._music.library.import_announcement(
-            Path(url.toLocalFile())
-        )
+    @Slot()
+    def chooseAnnouncement(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.raise_()
+            self._file_picker.activateWindow()
+            return
+        picker = QFileDialog()
+        picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+        picker.setOption(QFileDialog.Option.ReadOnly)
+        picker.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        picker.setWindowModality(Qt.WindowModality.NonModal)
+        picker.setWindowTitle("Wybierz nagrany komunikat")
+        picker.setFileMode(QFileDialog.FileMode.ExistingFile)
+        picker.setNameFilter("Nagrania MP3 i WAV (*.mp3 *.wav)")
+        picker.setLabelText(QFileDialog.DialogLabel.Accept, "Przygotuj")
+        picker.setLabelText(QFileDialog.DialogLabel.Reject, "Anuluj")
+        picker.accepted.connect(self._import_selected_announcement)
+        picker.finished.connect(self._release_file_picker)
+        self._file_picker = picker
+        picker.show()
+
+    @Slot()
+    def _import_selected_announcement(self) -> None:
+        if self._file_picker is None:
+            return
+        selected = self._file_picker.selectedFiles()
+        accepted = len(selected) == 1 and self._music.library.import_announcement(Path(selected[0]))
         self._edit_result = "preparing" if accepted else "import_failed"
         self.refresh()
+
+    @Slot()
+    def _release_file_picker(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.deleteLater()
+            self._file_picker = None
 
     @Slot()
     def clearAnnouncement(self) -> None:

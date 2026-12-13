@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ColumnLayout {
@@ -13,15 +12,6 @@ ColumnLayout {
     readonly property var devices: [{key: "", name: qsTr("Bez urządzenia")}]
         .concat(state.devices ?? [])
     readonly property int selectedDevice: devices.findIndex(item => item.key === state.device)
-
-    FileDialog {
-        id: picker
-        title: qsTr("Wybierz nagrany komunikat")
-        nameFilters: [qsTr("Nagrania MP3 i WAV (*.mp3 *.wav)")]
-        fileMode: FileDialog.OpenFile
-        modality: Qt.NonModal
-        onAccepted: view.controls.importAnnouncement(selectedFile)
-    }
 
     StudioHeading {
         Layout.fillWidth: true
@@ -42,10 +32,11 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         ActionButton {
+            objectName: "chooseAnnouncementButton"
             theme: view.theme
             text: qsTr("Wybierz MP3 lub WAV")
             enabled: view.state.configured ?? false
-            onClicked: picker.open()
+            onClicked: view.controls.chooseAnnouncement()
         }
         ActionButton {
             theme: view.theme

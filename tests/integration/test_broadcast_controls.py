@@ -4,8 +4,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from PySide6.QtCore import QMetaObject
+from PySide6.QtCore import QMetaObject, Qt
 from PySide6.QtQuick import QQuickItem
+from PySide6.QtWidgets import QFileDialog
 
 from zap_radio.core.midi import MidiPacket, MidiPoll, MidiTrigger
 from zap_radio.core.safety import SafetyService, SafetySnapshot
@@ -501,7 +502,17 @@ def test_dashboard_connects_pause_announcement_and_air_queue(qapp, qtbot, statio
         assert pause.property("text") == "Wznów" and station.output.active is None
         assert QMetaObject.invokeMethod(announce, "clicked")
         assert not announce.isEnabled() and station.music.playing.announcement
-        controller.requestStop()
+        window.setProperty("currentPage", 5)
+        choose = window.findChild(QQuickItem, "chooseAnnouncementButton")
+        assert QMetaObject.invokeMethod(choose, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        assert picker.windowModality() == Qt.WindowModality.NonModal
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert stop.isEnabled() and QMetaObject.invokeMethod(stop, "clicked")
         assert station.output.active is None and not pause.isEnabled()
     finally:
         controller.close_runtime()
