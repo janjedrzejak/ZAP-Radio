@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from zap_radio.database.broadcast import BroadcastStore
 from zap_radio.database.library import LibraryStore
 from zap_radio.database.normalization import NormalizationStore
 from zap_radio.database.store import MIGRATIONS, Database
@@ -175,6 +176,10 @@ def test_cache_cannot_use_an_artifact_from_the_other_mode(cache_fixture):
     renderer.after_render = lambda: cache.store.set_settings(disabled)
     assert cache.build(second, enabled)
     assert cache.store.records()[enabled.key(second.digest)].status == "failed"
+    BroadcastStore(store.database).assign(second.id)
+    cache.store.retry_failed()
+    assert cache.build(second, disabled.for_announcement())
+    assert cache.store.records()[enabled.key(second.digest)].status == "ready"
     assert cache.build(track, disabled)
     before = cache.path_if_current(track, enabled, normalized)
     after = cache.path_if_current(

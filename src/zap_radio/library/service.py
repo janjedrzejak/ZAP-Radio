@@ -4,6 +4,7 @@ import sqlite3
 from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
+from itertools import chain
 from pathlib import Path
 from queue import Empty, Full, Queue
 from threading import Event, Lock, Thread
@@ -257,11 +258,11 @@ class LibraryService:
             for track_id, key in keys.items()
             if self.cache.path_if_current(tracks[track_id], settings, records.get(key))
         )
-        progress = self._batch_progress(
-            settings,
-            {key for track_id, key in keys.items() if tracks[track_id].status == "verified"},
-            records,
-        )
+        required = {key for track_id, key in keys.items() if tracks[track_id].status == "verified"}
+        announcement = tracks.get(broadcast.track_id)
+        if announcement is not None and announcement.status == "verified":
+            required.add(settings.for_announcement().key(announcement.digest))
+        progress = self._batch_progress(settings, required, records)
         snapshot = LibrarySnapshot(
             tracks,
             records=records,
@@ -299,17 +300,22 @@ class LibraryService:
     def _normalize(self, state: LibrarySnapshot) -> bool:
         if not self.tools_available or self.preparation_pending:
             return False
-        for track in state.tracks.values():
+        announcement = state.tracks.get(state.broadcast.track_id)
+        priority = ((announcement, state.settings.for_announcement()),) if announcement else ()
+        music = ((track, state.settings) for track in state.tracks.values())
+        for track, settings in chain(priority, music):
+            if self.preparation_pending:
+                return False
             if track.status != "verified":
                 continue
-            key = state.settings.key(track.digest)
+            key = settings.key(track.digest)
             record = state.records.get(key)
             if record and (record.status != "pending" or record.retry_at > self.cache.now()):
                 continue
             self.snapshot = replace(
                 self.snapshot, progress=replace(self.snapshot.progress, current_title=track.title)
             )
-            if self.cache.build(track, state.settings):
+            if self.cache.build(track, settings):
                 return True
         return False
 

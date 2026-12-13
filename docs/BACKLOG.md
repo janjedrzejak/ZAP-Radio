@@ -208,7 +208,8 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
   when the operator changes the recipe and validate work for the selected mode.
 - **Acceptance** Check original-level rendering, over-limit rejection,
   preference migration, restart, cache separation and operator controls.
-  [Review PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
 
 ## M3-04 · Play validated playlists and record history
 

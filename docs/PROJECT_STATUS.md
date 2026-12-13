@@ -115,13 +115,12 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 - Schema v12 adds original-level preparation and retains normalization as the
   enabled default. The operator can interrupt an active render by switching
   modes. Each recipe still validates the delivered PCM and peak ceiling.
+  Quick announcements keep loudness correction in either music mode.
   One local timing sample on 120 seconds of synthetic WAV measured 17.13 s
   for normalized rendering and 5.90 s for original-level rendering. The
   timing excludes import and covers this fixture on the development computer.
-  The updated suite passed 222 local tests with pinned FFmpeg. Ruff lint and
-  formatting, QML lint, the offline dependency lock check, and native Windows
-  bundle startup also passed.
-  [Develop review and main promotion reference](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),

@@ -25,10 +25,12 @@ truncated and out-of-tolerance renders. Targets may be set to −30 through
 
 ### Original-level preparation
 
-The operator can disable loudness correction globally. That recipe decodes and
+The operator can disable loudness correction for music. That recipe decodes and
 converts to the same stereo PCM format at the source's level, then measures
 the delivered PCM once. It accepts a wider range of integrated loudness while
 requiring a finite measurement and the same configured true-peak ceiling.
+Quick announcements keep the normalized recipe even if the same recording
+can also be selected as music.
 The source inspection, format and duration checks, source fingerprint and
 atomic publication apply to both recipes.
 

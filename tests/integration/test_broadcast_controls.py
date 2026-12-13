@@ -405,6 +405,17 @@ def test_forecast_exception_active_track_cutoff_and_durations(station):
     assert station.library.snapshot.playlists[key].cursor_track == playing.track.id
 
 
+def test_announcement_uses_normalized_cache_when_music_uses_original_level(station):
+    library = station.library
+    expected = station.music._announcement_asset(library.snapshot)
+    settings = replace(library.snapshot.settings, enabled=False)
+    library.normalization.set_settings(settings)
+    library._publish()
+    assert expected is not None
+    assert expected[0].id not in library.snapshot.ready_tracks
+    assert station.music._announcement_asset(library.snapshot) == expected
+
+
 def test_announcement_that_outlasts_switch_budget_restores_music(station):
     station.runtime.tick()
     station.observed_start()

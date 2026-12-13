@@ -4,7 +4,7 @@ import json
 import re
 import wave
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
@@ -41,6 +41,9 @@ class NormalizationSettings:
         mode = self.target_lufs if self.enabled else "original-level-v1"
         recipe = f"{PCM_PIPELINE}:{mode}:{self.maximum_dbtp}:{digest}"
         return sha256(recipe.encode("ascii")).hexdigest()
+
+    def for_announcement(self) -> "NormalizationSettings":
+        return self if self.enabled else replace(self, enabled=True)
 
     def accepts(self, integrated: float, true_peak: float, range_lu: float) -> bool:
         return (

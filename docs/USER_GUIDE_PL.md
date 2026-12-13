@@ -174,6 +174,8 @@ W **Ustawieniach systemu**, w sekcji **Normalizacja głośności**, wybierz
 poziom z pliku i sprawdzi limit szczytowy gotowego nagrania. Pozycje
 przekraczające limit zostaną pominięte. Różnice głośności między nagraniami
 będą słyszalne. Przycisk **Włącz normalizację** przywraca wyrównywanie poziomów.
+Szybki komunikat nadal przechodzi normalizację, nawet jeśli muzyka gra z
+oryginalnym poziomem.
 
 Zmiana trybu przerywa bieżące przeliczanie i wstrzymuje automatyzację.
 Po przygotowaniu biblioteki włącz automatyzację ponownie. W **Ustawieniach

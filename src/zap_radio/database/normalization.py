@@ -133,7 +133,11 @@ class NormalizationStore:
                     WHERE key=? AND status='working'
                     AND EXISTS (SELECT 1 FROM tracks WHERE id=? AND digest=? AND status='verified')
                     AND EXISTS (SELECT 1 FROM normalization_settings
-                        WHERE id=1 AND target_lufs=? AND maximum_dbtp=? AND enabled=?)""",
+                        WHERE id=1 AND target_lufs=? AND maximum_dbtp=? AND (
+                            enabled=? OR (?=1 AND EXISTS (
+                                SELECT 1 FROM broadcast_controls WHERE id=1 AND announcement_track=?
+                            ))
+                        ))""",
                 (
                     stamp.size,
                     stamp.modified_ns,
@@ -148,6 +152,8 @@ class NormalizationStore:
                     settings.target_lufs,
                     settings.maximum_dbtp,
                     settings.enabled,
+                    settings.enabled,
+                    track_id,
                 ),
             )
             return cursor.rowcount == 1

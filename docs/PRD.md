@@ -39,7 +39,7 @@ microphones, emergencies and amplifier priority remain separate systems.
 | A-08 | Pause and resume music inside the same authorized break. Keep the break clock running, restore the saved media offset after revalidation and discard the offset on STOP or grant expiry. Pausing automation remains a separate action. |
 | A-09 | Assign one local MP3 or WAV as a quick announcement and prepare it through the library pipeline. Start it only within the authorized scheduled grant, with enough time left, on the same calibrated output after confirmed music shutdown. Restore music to its saved offset only when authorization still holds. Record the announcement outcome and apply the existing MUTE, cap and deadline. |
 | A-10 | Continue each playlist from the track after its last observed start, including after a restart. Enable continuation for new playlists and on upgrade, with a per-playlist opt-out. |
-| A-11 | Allow the operator to disable loudness correction for the library. Convert at the original level and independently verify the delivered PCM and peak limit before use. Changing mode cancels an active render, invalidates the previous playback authorization and preserves read-only source media. |
+| A-11 | Allow the operator to disable loudness correction for music. Convert at the original level and independently verify the delivered PCM and peak limit before use. Changing mode cancels an active render, invalidates the previous playback authorization and preserves read-only source media. Keep the quick announcement normalized. |
 
 ## P1 operator interface and Windows deployment
 

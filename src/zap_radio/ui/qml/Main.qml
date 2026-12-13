@@ -277,7 +277,7 @@ ApplicationWindow {
                         elide: Text.ElideRight
                         text: (normalizationPanel.active
                               ? window.library?.normalizationEnabled ? qsTr("Normalizacja %1 z %2")
-                                                                    : qsTr("Weryfikacja %1 z %2")
+                                                                    : qsTr("Przygotowanie %1 z %2")
                               : qsTr("Zakończono %1 z %2 zadań"))
                               .arg(window.library?.normalizationCompleted ?? 0)
                               .arg(window.library?.normalizationTotal ?? 0)
@@ -1078,7 +1078,7 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                         wrapMode: Text.Wrap
                                         color: theme.secondaryInk
-                                        text: qsTr("Zmiana trybu wstrzymuje automatyzację. Program nadal sprawdza pliki i limit szczytowy.")
+                                        text: qsTr("Zmiana trybu muzyki wstrzymuje automatyzację. Program nadal sprawdza utwory i normalizuje komunikat.")
                                     }
                                     Label {
                                         Layout.fillWidth: true

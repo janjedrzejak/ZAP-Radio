@@ -146,12 +146,15 @@ class PlaylistPlayback:
                 return
         raise PlaybackBackendError("No current validated track is available")
 
-    def _path(self, track: Track, state: LibrarySnapshot, *, pin: bool = False) -> Path | None:
+    def _path(
+        self, track: Track, state: LibrarySnapshot, *, pin: bool = False, announcement: bool = False
+    ) -> Path | None:
         if state.error or not track.digest:
             return None
         cache = self.library.cache
         lookup = cache.pin if pin else cache.path_if_current
-        return lookup(track, state.settings, state.records.get(state.settings.key(track.digest)))
+        settings = state.settings.for_announcement() if announcement else state.settings
+        return lookup(track, settings, state.records.get(settings.key(track.digest)))
 
     def _start_track(self, playing: PlayingTrack) -> None:
         self.playing = playing
@@ -246,7 +249,7 @@ class PlaylistPlayback:
                 if playing.announcement
                 else track.id in playlist.track_ids
             )
-            and self._path(track, state) == playing.path
+            and self._path(track, state, announcement=playing.announcement) == playing.path
         )
 
     def current_track_valid(self) -> bool:
@@ -316,9 +319,9 @@ class PlaylistPlayback:
 
     def _announcement_asset(self, state: LibrarySnapshot) -> tuple[Track, Path, float] | None:
         track = state.tracks.get(state.broadcast.track_id)
-        if track is None or track.id not in state.ready_tracks:
+        if track is None:
             return None
-        path = self._path(track, state)
+        path = self._path(track, state, announcement=True)
         if path is None:
             return None
         try:
@@ -344,7 +347,7 @@ class PlaylistPlayback:
         if asset is None or music is None:
             return "unavailable"
         track, expected, duration = asset
-        path = self._path(track, state, pin=True)
+        path = self._path(track, state, pin=True, announcement=True)
         if path is None:
             return "unavailable"
         handed_off = False
@@ -359,7 +362,7 @@ class PlaylistPlayback:
                 nonlocal handed_off
                 if (
                     self.library.snapshot.broadcast.track_id != track.id
-                    or self._path(track, self.library.snapshot) != path
+                    or self._path(track, self.library.snapshot, announcement=True) != path
                     or not self.output_ready()
                     or music.route != self._output_identity()
                 ):
