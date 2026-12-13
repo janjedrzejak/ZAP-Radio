@@ -167,13 +167,14 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   adds named normalized recordings and editable per-device MIDI mappings.
   Schema v13 preserves the earlier recording and binding from v11 and v12.
   [Import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49) ·
-  [Broadcast PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+  [Broadcast PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Integration review PR #52](https://github.com/janjedrzejak/ZAP-Radio/pull/52)
 - The baseline Qt Quick folder picker was inspected from `D:/` with the
   offscreen Qt plugin and exposed the folder list without a drive sidebar.
   With the native Windows platform plugin the new picker passed Qt input tests
-  for C: ↔ D:, folder selection, cancellation and STOP. The same run exercised
-  Ctrl and Shift in the file picker. The desktop automation session was
-  interrupted before the manual navigation and STOP check.
+  for C: ↔ D:, folder selection, cancellation and STOP. The 35-test native
+  run also exercised Ctrl and Shift in the file picker. The desktop automation
+  session was interrupted before the manual navigation and STOP check.
 - The automated suite passed 231 tests with pinned FFmpeg. Coverage includes
   read-only recursive import, simulated denial, v11/v12 migration, MIDI
   learning and duplicate suppression, release/hold, device reconnect, screen
@@ -182,6 +183,14 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 - WinMM reported zero MIDI inputs on this computer. The MIDI events in this
   follow-up were simulated. Physical controller and school PA verification
   remain pending.
+- The frozen Windows application passed native startup smoke with the bundled
+  FFmpeg and FFprobe. Inno Setup built the offline per-user candidate
+  `ZAP-Radio-0.1.0.12-x64.exe`. Its verified SHA-256 is
+  `ebe472b8bbb764eab69214f11c85945c1539902cac1e2c35ffcfcc0f046f3fab`.
+  The isolated rehearsal passed installation, the running-instance guard,
+  upgrade from 0.1.0.11, startup cleanup, rollback and uninstall. The
+  rehearsal retained the synthetic profile marker throughout. The SQLite
+  migration tests separately verify preservation of v11 and v12 profiles.
 
 ## Latest automated tests
 
