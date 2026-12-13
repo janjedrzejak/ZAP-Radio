@@ -93,6 +93,7 @@ class PlayingTrack:
     position_ms: int = 0
     paused: bool = False
     announcement: bool = False
+    announcement_id: int | None = None
     return_to: PlayingTrack | None = None
     route: tuple[bytes, int] | None = None
 
@@ -245,7 +246,10 @@ class PlaylistPlayback:
             and playlist.id in self.library.ready_playlists
             and track == playing.track
             and (
-                state.broadcast.track_id == track.id
+                any(
+                    item.id == playing.announcement_id and item.track_id == track.id
+                    for item in state.broadcast.announcements
+                )
                 if playing.announcement
                 else track.id in playlist.track_ids
             )
@@ -292,21 +296,28 @@ class PlaylistPlayback:
         )
 
     def toggle_pause(self, runtime: RuntimeCoordinator) -> bool:
+        return self.set_paused(runtime, not (self.playing and self.playing.paused))
+
+    def set_paused(self, runtime: RuntimeCoordinator, paused: bool) -> bool:
         playing = self.playing
         if playing is None or not playing.started or playing.announcement:
             return False
-        paused = not playing.paused
+        if playing.paused == paused:
+            return True
         return runtime.replace_scheduled(
             lambda generation: self._park(playing, generation),
             lambda command: self._restore(playing, command, paused=paused),
             paused=paused,
         )
 
-    def announcement_status(self, runtime: RuntimeCoordinator) -> str:
+    def announcement_status(
+        self, runtime: RuntimeCoordinator, announcement_id: int | None = None
+    ) -> str:
         state = self.library.snapshot
-        if state.broadcast.track_id is None:
+        item = state.broadcast.announcement(announcement_id)
+        if item is None:
             return "unassigned"
-        asset = self._announcement_asset(state)
+        asset = self._announcement_asset(state, item.id)
         if asset is None:
             return "unavailable"
         playing = self.playing
@@ -317,8 +328,11 @@ class PlaylistPlayback:
             return "outside"
         return "ready" if asset[2] + ANNOUNCEMENT_MARGIN < remaining else "too_long"
 
-    def _announcement_asset(self, state: LibrarySnapshot) -> tuple[Track, Path, float] | None:
-        track = state.tracks.get(state.broadcast.track_id)
+    def _announcement_asset(
+        self, state: LibrarySnapshot, announcement_id: int | None = None
+    ) -> tuple[Track, Path, float] | None:
+        item = state.broadcast.announcement(announcement_id)
+        track = state.tracks.get(item.track_id) if item else None
         if track is None:
             return None
         path = self._path(track, state, announcement=True)
@@ -337,12 +351,15 @@ class PlaylistPlayback:
             return None
         return (track, path, duration) if duration > 0 else None
 
-    def announce(self, runtime: RuntimeCoordinator) -> str:
-        status = self.announcement_status(runtime)
+    def announce(self, runtime: RuntimeCoordinator, announcement_id: int | None = None) -> str:
+        state = self.library.snapshot
+        item = state.broadcast.announcement(announcement_id)
+        if item is None:
+            return "unassigned"
+        status = self.announcement_status(runtime, item.id)
         if status != "ready":
             return status
-        state = self.library.snapshot
-        asset = self._announcement_asset(state)
+        asset = self._announcement_asset(state, item.id)
         music = self.playing
         if asset is None or music is None:
             return "unavailable"
@@ -361,7 +378,10 @@ class PlaylistPlayback:
             def start(command: PlaybackCommand) -> None:
                 nonlocal handed_off
                 if (
-                    self.library.snapshot.broadcast.track_id != track.id
+                    not any(
+                        current.id == item.id and current.track_id == track.id
+                        for current in self.library.snapshot.broadcast.announcements
+                    )
                     or self._path(track, self.library.snapshot, announcement=True) != path
                     or not self.output_ready()
                     or music.route != self._output_identity()
@@ -380,6 +400,7 @@ class PlaylistPlayback:
                         path,
                         None,
                         announcement=True,
+                        announcement_id=item.id,
                         return_to=music,
                         route=music.route,
                     )

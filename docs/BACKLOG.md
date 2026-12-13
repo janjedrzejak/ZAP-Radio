@@ -336,6 +336,20 @@ The Product Owner approved the M5.5 source baseline for integration and
 promotion. [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/46) ·
 [Acceptance evidence](tasks/M5.5.md) · [Post-M7 wishlist](WISHLIST.md)
 
+## M3-01 and M3-04 follow-up · Library selection and broadcast controls
+
+- **Dependencies** [Library import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
+  and [broadcast controls PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50).
+- **Scope** One background import for a multi-file selection. Select a folder
+  across local Windows drives, recurse into readable subfolders and report
+  access failures. Keep STOP available in both pickers.
+- **Acceptance** Name multiple normalized announcements and retain the quick
+  screen action. List, learn, edit and delete mapped announcement, pause and
+  resume actions. Migrate the current recording and binding. Preserve STOP,
+  the authorized break and the single audio source during action dispatch.
+- **Evidence** [Project status](PROJECT_STATUS.md#library-selection-and-midi-follow-up).
+  Physical controller and school PA acceptance remain in M6.
+
 ## M6-01 · Run full school-day and failure rehearsal
 
 - **Business objective** Prove recovery and timing before the school pilot.

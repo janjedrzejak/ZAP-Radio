@@ -1,11 +1,13 @@
 import math
+import sys
 import wave
 from array import array
+from pathlib import Path
 from threading import Event
 from unittest.mock import Mock
 
 import pytest
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt, QUrl
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
@@ -93,6 +95,70 @@ def test_file_picker_imports_multiple_selected_files(qapp, qtbot, tmp_path, monk
         safety.finish()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows drive letters")
+def test_folder_picker_changes_windows_drives(qapp, qtbot, tmp_path, monkeypatch):
+    if not Path("C:/Windows").is_dir() or not Path("D:/").is_dir():
+        pytest.skip("This test needs both C: and D:")
+    library, controller, safety = library_shell(tmp_path)
+    submit = Mock(return_value=True)
+    monkeypatch.setattr(library, "import_paths", submit)
+    monkeypatch.chdir("D:/")
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 2)
+    button = window.findChild(QQuickItem, "importMusicFolderButton")
+
+    def open_picker():
+        assert QMetaObject.invokeMethod(button, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        return picker
+
+    def click_drive(picker, drive):
+        urls = [Path(url.toLocalFile()) for url in picker.sidebarUrls()]
+        sidebar = picker.findChild(QAbstractItemView, "sidebar")
+        index = sidebar.model().index(urls.index(Path(drive)), 0)
+        sidebar.scrollTo(index)
+        QTest.mouseClick(
+            sidebar.viewport(), Qt.MouseButton.LeftButton, pos=sidebar.visualRect(index).center()
+        )
+        qtbot.waitUntil(lambda: Path(picker.directory().absolutePath()) == Path(drive))
+
+    try:
+        picker = open_picker()
+        assert Path(picker.directory().absolutePath()) == Path("D:/")
+        click_drive(picker, "C:/")
+        click_drive(picker, "D:/")
+        QTest.keyClick(picker, Qt.Key.Key_Escape)
+        submit.assert_not_called()
+        picker = open_picker()
+        click_drive(picker, "C:/")
+        (view,) = [
+            item
+            for item in picker.findChildren(QAbstractItemView)
+            if item.objectName() in ("listView", "treeView") and item.isVisible()
+        ]
+        index = view.model().index("C:/Windows")
+        qtbot.waitUntil(lambda: view.visualRect(index).isValid())
+        view.scrollTo(index)
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, pos=view.visualRect(index).center()
+        )
+        assert [Path(path) for path in picker.selectedFiles()] == [Path("C:/Windows")]
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert stop.isEnabled() and QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop and picker.isVisible()
+        picker.accept()
+        submit.assert_called_once_with((Path("C:/Windows"),))
+    finally:
+        controller.library.close_file_picker()
+        window.close()
+        safety.finish()
+
+
 def test_shell_imports_and_normalizes_without_blocking_operator(
     qapp,
     qtbot,
@@ -108,8 +174,9 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
     engine = load_shell(controller)
     (window,) = engine.rootObjects()
     music = tmp_path / "music"
-    music.mkdir()
-    with wave.open(str(music / "synthetic.wav"), "wb") as stream:
+    nested = music / "nested"
+    nested.mkdir(parents=True)
+    with wave.open(str(nested / "synthetic.wav"), "wb") as stream:
         rate = 16000
         stream.setparams((1, 2, rate, 0, "NONE", "not compressed"))
         samples = array(
@@ -127,12 +194,19 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
         tracks = window.findChild(QObject, "libraryTracks")
         name = window.findChild(QObject, "newPlaylistName")
         create = window.findChild(QObject, "createPlaylistButton")
-        assert QMetaObject.invokeMethod(
-            controls, "importFolder", Q_ARG(QUrl, QUrl.fromLocalFile(str(music)))
-        )
+        folder = window.findChild(QQuickItem, "importMusicFolderButton")
+        assert QMetaObject.invokeMethod(folder, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        picker.setDirectory(str(music))
         stop = window.findChild(QObject, "emergencyStopButton")
         assert QMetaObject.invokeMethod(stop, "clicked")
         assert safety.snapshot.emergency_stop
+        assert picker.isVisible()
+        picker.accept()
         qtbot.waitUntil(ready, timeout=25000)
         assert tracks.property("count") == 1
         name.setProperty("text", "Długa przerwa")

@@ -160,6 +160,29 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   The Windows preview bundles the pinned tools. Production redistribution still requires
   corresponding source and notices for the final package.
 
+## Library selection and MIDI follow-up
+
+- The feature branch includes the changes reviewed in PR #49 and PR #50
+  against `develop` at `1f75218`. It keeps the dashboard quick action and
+  adds named normalized recordings and editable per-device MIDI mappings.
+  Schema v13 preserves the earlier recording and binding from v11 and v12.
+  [Import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49) ·
+  [Broadcast PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+- The baseline Qt Quick folder picker was inspected from `D:/` with the
+  offscreen Qt plugin and exposed the folder list without a drive sidebar.
+  With the native Windows platform plugin the new picker passed Qt input tests
+  for C: ↔ D:, folder selection, cancellation and STOP. The same run exercised
+  Ctrl and Shift in the file picker. The desktop automation session was
+  interrupted before the manual navigation and STOP check.
+- The automated suite passed 231 tests with pinned FFmpeg. Coverage includes
+  read-only recursive import, simulated denial, v11/v12 migration, MIDI
+  learning and duplicate suppression, release/hold, device reconnect, screen
+  competition, parked resume and single-source STOP. Ruff lint and formatting,
+  QML lint and the offline lock check passed.
+- WinMM reported zero MIDI inputs on this computer. The MIDI events in this
+  follow-up were simulated. Physical controller and school PA verification
+  remain pending.
+
 ## Latest automated tests
 
 - The library multi-file follow-up passed 197 local tests with pinned FFmpeg,

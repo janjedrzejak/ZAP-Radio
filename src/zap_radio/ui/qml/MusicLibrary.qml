@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ColumnLayout {
@@ -47,6 +46,8 @@ ColumnLayout {
         "storage_error": qsTr("Błąd zapisu lub odczytu biblioteki."),
         "tools_unavailable": qsTr("Narzędzia do przetwarzania dźwięku są niedostępne."),
         "import_complete": qsTr("Import zakończony. Sprawdź stan utworów na liście."),
+        "import_incomplete": qsTr("Import zakończony. Część folderów była niedostępna."),
+        "import_access_error": qsTr("Nie można uzyskać dostępu do wybranego pliku lub folderu."),
         "no_importable_files": qsTr("Nie znaleziono plików MP3 ani WAV do zaimportowania."),
         "operation_complete": qsTr("Operacja zakończona.")
     })
@@ -90,13 +91,6 @@ ColumnLayout {
         }
     }
 
-    FolderDialog {
-        id: folder
-        modality: Qt.NonModal
-        title: qsTr("Wybierz folder muzyczny")
-        onAccepted: view.library.importFolder(selectedFolder)
-    }
-
     Flow {
         Layout.fillWidth: true
         spacing: 8
@@ -106,7 +100,12 @@ ColumnLayout {
             text: qsTr("Importuj pliki")
             onClicked: view.library.chooseMusicFiles()
         }
-        LibraryButton { shape: 15; text: qsTr("Importuj folder"); onClicked: folder.open() }
+        LibraryButton {
+            objectName: "importMusicFolderButton"
+            shape: 15
+            text: qsTr("Importuj folder")
+            onClicked: view.library.chooseMusicFolder()
+        }
         LibraryButton { shape: 16; text: qsTr("Sprawdź ponownie"); onClicked: view.library.retry() }
     }
     Label {

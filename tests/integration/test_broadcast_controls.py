@@ -2,15 +2,16 @@ import sqlite3
 import wave
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from time import perf_counter
 
 import pytest
 from PySide6.QtCore import QMetaObject, Qt
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtWidgets import QFileDialog
 
-from zap_radio.core.midi import MidiPacket, MidiPoll, MidiTrigger
+from zap_radio.core.midi import MidiDevice, MidiPacket, MidiPoll, MidiPort, MidiTrigger
 from zap_radio.core.safety import SafetyService, SafetySnapshot
-from zap_radio.database.broadcast import MidiBinding
+from zap_radio.database.broadcast import BroadcastStore, MidiBinding, MidiMapping
 from zap_radio.database.store import MIGRATIONS, Database
 from zap_radio.library.forecast import OnAir, project_queue
 from zap_radio.library.normalization import Loudness
@@ -169,7 +170,7 @@ def station(tmp_path):
     for title in ("A", "B", "C"):
         library.playlists.add(music, register(library, title, 90))
     library.playlists.add(second, register(library, "X", 90))
-    library.broadcast.assign(register(library, "Zapowiedź", 5))
+    library.broadcast.add_announcement(register(library, "Zapowiedź", 5), "Zapowiedź")
     library._publish()
     table = Timetable(
         (
@@ -348,13 +349,19 @@ def test_rejected_announcement_keeps_playing_and_write_fault_prevents_gain(stati
     station.observed_start()
     original = output.active
     library = station.library
-    library.broadcast.assign(register(library, "Długi", 15))
+    library.broadcast.set_quick(
+        library.broadcast.add_announcement(register(library, "Długi", 15), "Długi")
+    )
     library._publish()
     station.advance(54)
     assert music.announce(runtime) == "too_long"
     assert output.active == original
     # A new station has enough room but only a verified source without a render.
-    library.broadcast.assign(register(library, "Nieprzygotowane", 5, ready=False))
+    library.broadcast.set_quick(
+        library.broadcast.add_announcement(
+            register(library, "Nieprzygotowane", 5, ready=False), "Nieprzygotowane"
+        )
+    )
     library._publish()
     current = Station(library, station.table)
     current.runtime.tick()
@@ -441,28 +448,35 @@ def test_midi_learn_release_hold_reconnect_and_screen_use_the_same_gate(station)
     seen = []
     saved = []
 
-    def trigger():
+    def trigger(_mapping):
         seen.append(music.announce(runtime))
 
-    midi = MidiTrigger(lambda binding: saved.append(binding) or True, trigger)
+    def learn(binding):
+        saved.append(binding)
+        midi.configure((MidiMapping(1, "one", binding, "announce"),), after=0)
+
+    def poll(session, *messages):
+        return MidiPoll(ports=(MidiPort("one", session, messages),))
+
+    midi = MidiTrigger(learn, trigger)
     on = MidiPacket(0x7F3C90, 1)
     off = MidiPacket(0x003C90, 1)
-    midi.receive(MidiPoll(session=1))
-    midi.learning = True
-    midi.receive(MidiPoll(session=1, messages=(on, on)))
+    midi.receive(poll(1))
+    midi.learn("one", after=0)
+    midi.receive(poll(1, on, on))
     assert saved == [MidiBinding(0x90, 0, 60)] and seen == []
-    midi.receive(MidiPoll(session=1, messages=(off,)))
+    midi.receive(poll(1, off))
     assert music.announce(runtime) == "busy"
-    midi.receive(MidiPoll(session=1, messages=(on, on, off, on)))
+    midi.receive(poll(1, on, on, off, on))
     assert seen == ["busy"] and len(station.output.started) == 2
     station.observed_start()
     runtime.playback_ended(runtime.scheduled.generation)
     station.observed_start()
-    midi.receive(MidiPoll(session=1, messages=(off, on)), suppress_through=2)
+    midi.receive(poll(1, off, on), suppress_through=2)
     assert len(station.output.started) == 3
-    midi.receive(MidiPoll(session=2, messages=(off, on, on)))
+    midi.receive(poll(2, off, on, on))
     assert len(station.output.started) == 3
-    midi.receive(MidiPoll(session=2, messages=(off, on)))
+    midi.receive(poll(2, off, on))
     assert seen == ["busy", "busy"] and len(station.output.started) == 4
 
 
@@ -545,9 +559,140 @@ def test_v10_upgrade_enables_continuation_once_and_preserves_safety(tmp_path):
     database.initialize()
     library = LibraryService(database, tmp_path / "tools")
     assert library.playlists.playlists()[0].resume
-    assert library.broadcast.read().track_id is None
+    assert library.broadcast.read().quick_id is None
     library.playlists.configure("key", shuffle=False, resume=False)
     database.initialize()
     assert not library.playlists.playlists()[0].resume
     assert library.playlists.playlists()[0].cursor_track is None
     assert database.start_safety_session("b" * 32).emergency_stop
+
+
+@pytest.mark.parametrize("version", [11, 12])
+@pytest.mark.parametrize("with_track", [False, True])
+def test_migrate_saved_announcement_and_midi_signal(tmp_path, version, with_track):
+    database = Database(tmp_path / "legacy.sqlite3")
+    with database.transaction() as connection:
+        for migration in MIGRATIONS[:version]:
+            for statement in migration:
+                connection.execute(statement)
+        connection.execute(f"PRAGMA user_version={version}")
+        connection.execute(
+            """INSERT INTO tracks(id,path,path_key,title,status)
+                VALUES(7,'legacy.wav','legacy','Dzwonek','missing')"""
+        )
+        connection.execute(
+            """UPDATE broadcast_controls SET announcement_track=?,midi_device='10:11:Deck',
+                midi_family=176,midi_channel=3,midi_control=87""",
+            (7 if with_track else None,),
+        )
+        connection.execute("UPDATE safety_state SET emergency_stop=1")
+    database.initialize()
+    store = BroadcastStore(database)
+    settings = store.read()
+    assert settings.device_id == "10:11:Deck"
+    (mapping,) = settings.mappings
+    assert mapping == MidiMapping(
+        1, "10:11:Deck", MidiBinding(176, 3, 87), "announce", 1 if with_track else None
+    )
+    if with_track:
+        assert settings.announcement().track_id == 7
+        assert settings.announcement().name == "Dzwonek"
+    else:
+        assert settings.announcement() is None
+    database.initialize()
+    assert store.read() == settings
+    assert database.start_safety_session("b" * 32).emergency_stop
+
+
+def test_mapping_editor_dispatches_multiple_devices_and_actions_without_overlap(qapp, station):
+    class SimulatedMidi:
+        def close(self):
+            pass
+
+    library = station.library
+    custom = library.broadcast.add_announcement(register(library, "Drugi", 4), "Drugi")
+    quick = library.broadcast.read().quick_id
+    library._publish()
+    broadcast = BroadcastControls(
+        station.runtime, station.music, SimulatedMidi(), station.storage_failed
+    )
+    first, second = "1:2:Pad", "3:4:Keys"
+    devices = (MidiDevice(first, "Pad"), MidiDevice(second, "Keys"))
+
+    def events(*messages, device=first, session=1):
+        poll = MidiPoll(
+            devices,
+            (
+                MidiPort(
+                    first,
+                    session,
+                    tuple(MidiPacket(packet, perf_counter()) for packet in messages)
+                    if device == first
+                    else (),
+                ),
+                MidiPort(
+                    second,
+                    2,
+                    tuple(MidiPacket(packet, perf_counter()) for packet in messages)
+                    if device == second
+                    else (),
+                ),
+            ),
+        )
+        broadcast._poll = poll
+        broadcast._controls.receive(poll, suppress_through=broadcast._midi_suppress_through)
+        broadcast.refresh()
+
+    note_off, note_on = 0x003C90, 0x7F3C90
+    pause_off, pause_on = 0x0013B1, 0x7F13B1
+    try:
+        station.runtime.tick()
+        station.observed_start()
+        events()
+        broadcast.selectDevice(first)
+        broadcast.learnMapping(0, first, "announce", custom)
+        events(note_on, note_off, note_on)
+        assert not station.music.playing.announcement
+        (learned,) = library.broadcast.read().mappings
+        assert learned.announcement_id == custom
+        assert not broadcast.saveMapping(0, first, 144, 1, 60, "resume", 0)
+        assert broadcast.data["editResult"] == "duplicate_mapping"
+        assert broadcast.saveMapping(0, second, 144, 1, 60, "resume", 0)
+        assert broadcast.saveMapping(0, first, 176, 2, 19, "pause", 0)
+
+        events(note_on)
+        assert not station.music.playing.announcement
+        events(note_off, note_on, note_on)
+        assert station.music.playing.announcement_id == custom
+        broadcast.sendAnnouncement()
+        assert station.music.playing.announcement_id == custom
+        assert len(station.output.started) == 2
+        station.observed_start()
+        station.runtime.playback_ended(station.runtime.scheduled.generation)
+        station.observed_start()
+        broadcast.refresh()
+
+        events(pause_off, pause_on, pause_on)
+        assert station.music.playing.paused and station.output.active is None
+        events(note_off, note_on, device=second)
+        assert not station.music.playing.paused
+        assert station.music.playing.position_ms == station.output.position
+        station.observed_start()
+        assert broadcast.saveMapping(learned.id, first, 144, 1, 60, "announce", quick)
+        events(note_off, note_on, session=3)
+        assert not station.music.playing.announcement
+        events(note_off, note_on, session=3)
+        assert station.music.playing.announcement_id == quick
+        generation = station.runtime.scheduled.generation
+        station.safety = replace(station.safety, emergency_stop=True)
+        station.runtime.tick()
+        events(note_off, note_on, device=second, session=3)
+        broadcast.sendSelectedAnnouncement(custom)
+        assert station.output.active is None and station.output.started[-1].generation == generation
+
+        broadcast.removeMapping(learned.id)
+        assert learned.id not in {item.id for item in library.broadcast.read().mappings}
+        library.broadcast.remove_announcement(custom)
+        assert library.broadcast.read().quick_id == quick
+    finally:
+        broadcast.close()

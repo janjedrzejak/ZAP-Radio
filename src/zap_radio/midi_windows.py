@@ -5,9 +5,9 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 from queue import Empty, Full, Queue
-from time import monotonic
+from time import perf_counter
 
-from zap_radio.core.midi import MidiDevice, MidiPacket, MidiPoll
+from zap_radio.core.midi import MidiDevice, MidiPacket, MidiPoll, MidiPort
 
 MIM_CLOSE = 0x3C2
 MIM_DATA = 0x3C3
@@ -34,16 +34,17 @@ class _Connection:
     handle: ctypes.c_void_p
     callback: object
     messages: Queue[MidiPacket]
+    session: int
     fault: bool = False
 
 
 class WindowsMidiInput:
     def __init__(self) -> None:
         self._dll = None
-        self._connection: _Connection | None = None
+        self._connections: dict[str, _Connection] = {}
         self._retired: list[_Connection] = []
         self._session = 0
-        self._retry_after = 0.0
+        self._retry_after: dict[str, float] = {}
         if sys.platform == "win32":
             try:
                 dll = ctypes.WinDLL("winmm.dll", winmode=0x800)
@@ -79,7 +80,7 @@ class WindowsMidiInput:
             (device, index) for device, index in endpoints if counts[device.identifier] == 1
         )
 
-    def _open(self, endpoint: tuple[MidiDevice, int]) -> None:
+    def _open(self, endpoint: tuple[MidiDevice, int]) -> _Connection:
         callback_type = ctypes.WINFUNCTYPE(
             None,
             ctypes.c_void_p,
@@ -88,13 +89,16 @@ class WindowsMidiInput:
             ctypes.c_size_t,
             ctypes.c_size_t,
         )
-        connection = _Connection(endpoint, ctypes.c_void_p(), None, Queue(maxsize=64))
+        self._session += 1
+        connection = _Connection(
+            endpoint, ctypes.c_void_p(), None, Queue(maxsize=64), self._session
+        )
 
         @callback_type
         def receive(_handle, notification, _instance, datum, _timestamp):
             if notification == MIM_DATA:
                 try:
-                    connection.messages.put_nowait(MidiPacket(datum, monotonic()))
+                    connection.messages.put_nowait(MidiPacket(datum, perf_counter()))
                 except Full:
                     connection.fault = True
             elif notification in (MIM_CLOSE, MIM_ERROR, MIM_MOREDATA):
@@ -110,52 +114,64 @@ class WindowsMidiInput:
             CALLBACK_FUNCTION | MIDI_IO_STATUS,
         ):
             raise OSError("Could not open the selected MIDI input")
-        self._connection = connection
         if self._dll.midiInStart(connection.handle):
-            self.close()
+            self._close_connection(connection)
             raise OSError("Could not start the selected MIDI input")
-        self._session += 1
+        return connection
 
-    def poll(self, device_id: str | None) -> MidiPoll:
+    def poll(self, device_ids: frozenset[str]) -> MidiPoll:
         if self._dll is None:
             return MidiPoll(error=True)
         self._retired = [item for item in self._retired if self._dll.midiInClose(item.handle)]
         endpoints = self._endpoints()
         devices = tuple(device for device, _index in endpoints)
-        wanted = next((item for item in endpoints if item[0].identifier == device_id), None)
-        connection = self._connection
-        if connection is not None and (connection.endpoint != wanted or connection.fault):
-            self.close()
-            self._retry_after = monotonic() + 0.5
-        if wanted is None:
-            return MidiPoll(devices)
-        if self._connection is None:
-            if monotonic() < self._retry_after or self._retired:
-                return MidiPoll(devices, error=True)
-            try:
-                self._open(wanted)
-            except OSError:
-                self._retry_after = monotonic() + 1
-                return MidiPoll(devices, error=True)
-        connection = self._connection
+        wanted = {
+            item[0].identifier: item for item in endpoints if item[0].identifier in device_ids
+        }
+        for key, connection in tuple(self._connections.items()):
+            if connection.endpoint != wanted.get(key) or connection.fault:
+                self._close_connection(self._connections.pop(key))
+                self._retry_after[key] = perf_counter() + 0.5
+        self._retry_after = {
+            key: until for key, until in self._retry_after.items() if key in device_ids
+        }
+        retired = {item.endpoint[0].identifier for item in self._retired}
+        ports = []
+        for key, endpoint in wanted.items():
+            connection = self._connections.get(key)
+            if connection is None:
+                if key in retired or perf_counter() < self._retry_after.get(key, 0):
+                    continue
+                try:
+                    connection = self._connections[key] = self._open(endpoint)
+                except OSError:
+                    self._retry_after[key] = perf_counter() + 1
+                    continue
+            messages = self._drain(connection)
+            if not connection.fault:
+                ports.append(MidiPort(key, connection.session, messages))
+        return MidiPoll(devices, tuple(ports))
+
+    def _drain(self, connection: _Connection) -> tuple[MidiPacket, ...]:
         messages = []
         try:
             while len(messages) < 64:
                 message = connection.messages.get_nowait()
-                if monotonic() - message.received_at > MAX_EVENT_AGE:
+                if perf_counter() - message.received_at > MAX_EVENT_AGE:
                     connection.fault = True
                     break
                 messages.append(message)
         except Empty:
             pass
-        if connection.fault:
-            return MidiPoll(devices, error=True)
-        return MidiPoll(devices, self._session, tuple(messages))
+        return tuple(messages)
 
     def close(self) -> None:
-        connection, self._connection = self._connection, None
-        if connection is not None:
-            self._dll.midiInStop(connection.handle)
-            if self._dll.midiInClose(connection.handle):
-                # The driver still owns the callback. Keep it alive until close succeeds.
-                self._retired.append(connection)
+        for connection in self._connections.values():
+            self._close_connection(connection)
+        self._connections.clear()
+
+    def _close_connection(self, connection: _Connection) -> None:
+        self._dll.midiInStop(connection.handle)
+        if self._dll.midiInClose(connection.handle):
+            # The driver still owns the callback. Keep it alive until close succeeds.
+            self._retired.append(connection)

@@ -52,7 +52,7 @@ packaging gate.
 
 ## MIDI input
 
-The Windows adapter opens one input with the system WinMM library through
+The Windows adapter opens mapped inputs with the system WinMM library through
 Python's standard ctypes module. It keeps the WinMM thread limited to collecting
 short messages and uses a separate worker for enumeration and input lifecycle.
 The deployment uses the operating system's winmm.dll and adds no third-party
@@ -61,9 +61,19 @@ dependency or redistributed binary.
 A saved endpoint uses the manufacturer's and product's WinMM identifiers plus
 the reported name. Indistinguishable endpoints are excluded. Disconnect,
 driver errors, queue overflow and stale events discard the input session.
-The learned channel and note number or on/off controller number apply only to
-that endpoint. An initial release after opening a session arms the binding.
-Learning consumes the press. Packet capture times suppress late arrivals from
-an announcement that has already finished. The MIDI adapter has no access to
-the audio port.
+The learned channel and note or on/off controller number apply only to
+that endpoint. Each binding needs a release within its current input session
+before a press can dispatch. Learning consumes the entire buffered batch.
+The control layer uses packet capture times to discard events queued before a
+screen action or the observed end of an announcement. The MIDI adapter reports
+independently versioned input sessions and has no access to the audio port.
 [Microsoft WinMM MIDI input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiinopen)
+
+## Library pickers
+
+The modeless Qt Widgets picker submits the accepted selection once to the
+library worker. File mode supports extended selection. Folder mode shows local
+drive roots in the sidebar and the worker traverses subfolders without
+following directory links. Inaccessible paths are reported and other readable
+branches can still be imported. The QML main window and STOP remain available
+while either picker is open.

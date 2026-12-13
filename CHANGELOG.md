@@ -4,6 +4,13 @@
 
 ### Broadcast queue and controls
 
+- Import a folder from any available local Windows drive using the modeless
+  drive sidebar. Report inaccessible portions of a recursive import.
+- Prepare multiple named, normalized announcements and choose the dashboard
+  quick announcement. Upgrade the previous recording and MIDI mapping.
+- Learn, list, edit and delete per-device MIDI mappings for announcements,
+  music pause and resume within the active break.
+
 - Enable per-playlist continuation on upgrade and for new playlists. Persist the
   last actual music start and the current shuffle cycle.
 - Add scheduled music pause and resume, one prepared announcement with a shared

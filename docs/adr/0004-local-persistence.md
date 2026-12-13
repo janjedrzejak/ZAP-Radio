@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended through schema v12.
+**Status** Accepted and extended through schema v13.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v12. In a private
+- Accept standalone SQLite archives for schemas v1 through v13. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -162,3 +162,19 @@ saved targets, peak limits and the keys of existing normalized artifacts.
 The preference is included in backups. Changing it in the application
 requires explicit reauthorization of scheduled playback. Rolling back across
 schema v12 requires a pre-upgrade v11 backup.
+
+## Named announcements and MIDI mappings
+
+Schema v13 creates named announcement rows with stable IDs and catalog
+references, a quick selection, and multiple MIDI mappings. It copies the
+legacy track to the quick selection using its catalog title. The previous
+device and learned note or CC are copied into an announcement action using
+that ID. If the track is absent, the old signal still refers to the quick
+selection and becomes usable once the operator assigns one.
+
+Each device, message family, channel and number tuple is unique. Removing a
+named announcement clears the quick selection if necessary and deletes
+mappings pointing directly to it. Failure to save a mapping due to a storage
+fault inhibits emissions. A rejected duplicate leaves the existing mappings
+intact. Upgrade retains the safety state and normalized cache keys. Rolling
+back requires a configuration backup from before the v13 migration.

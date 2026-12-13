@@ -1,5 +1,7 @@
 """Expose the background library snapshot and queue operator requests."""
 
+import ctypes
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -7,7 +9,7 @@ from pathlib import Path
 from time import monotonic
 from zoneinfo import ZoneInfo
 
-from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QCollator, QDir, QLocale, QObject, Qt, QUrl, Signal, Slot
 from PySide6.QtWidgets import QFileDialog
 
 from zap_radio.database.library import Track
@@ -340,18 +342,45 @@ class LibraryControls(QObject):
 
     @Slot()
     def chooseMusicFiles(self) -> None:
+        self._choose_import(folder=False)
+
+    @Slot()
+    def chooseMusicFolder(self) -> None:
+        self._choose_import(folder=True)
+
+    def _choose_import(self, *, folder: bool) -> None:
         if self._file_picker is not None:
-            self._file_picker.raise_()
-            self._file_picker.activateWindow()
-            return
+            choosing_folder = self._file_picker.fileMode() == QFileDialog.FileMode.Directory
+            if folder == choosing_folder:
+                self._file_picker.raise_()
+                self._file_picker.activateWindow()
+                return
+            self._file_picker.reject()
 
         picker = QFileDialog()
         picker.setOption(QFileDialog.Option.DontUseNativeDialog)
         picker.setOption(QFileDialog.Option.ReadOnly)
         picker.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
-        picker.setWindowTitle("Wybierz pliki muzyczne")
-        picker.setFileMode(QFileDialog.FileMode.ExistingFiles)
-        picker.setNameFilter("Muzyka (*.mp3 *.wav)")
+        if folder:
+            picker.setWindowTitle("Wybierz folder muzyczny")
+            picker.setFileMode(QFileDialog.FileMode.Directory)
+            picker.setOption(QFileDialog.Option.ShowDirsOnly)
+            picker.setDirectory(QDir.currentPath())
+            drives = [drive.absoluteFilePath() for drive in QDir.drives()]
+            if sys.platform == "win32":
+                get_drive_type = ctypes.windll.kernel32.GetDriveTypeW
+                get_drive_type.argtypes = [ctypes.c_wchar_p]
+                local_types = {2, 3, 5, 6}  # Removable, fixed, optical, RAM disk.
+                drives = [
+                    drive
+                    for drive in drives
+                    if get_drive_type(QDir.toNativeSeparators(drive)) in local_types
+                ]
+            picker.setSidebarUrls([QUrl.fromLocalFile(drive) for drive in drives])
+        else:
+            picker.setWindowTitle("Wybierz pliki muzyczne")
+            picker.setFileMode(QFileDialog.FileMode.ExistingFiles)
+            picker.setNameFilter("Muzyka (*.mp3 *.wav)")
         picker.setLabelText(QFileDialog.DialogLabel.Accept, "Dodaj")
         picker.setLabelText(QFileDialog.DialogLabel.Reject, "Anuluj")
         picker.accepted.connect(self._import_file_selection)
@@ -378,10 +407,6 @@ class LibraryControls(QObject):
         paths = tuple(Path(url.toLocalFile()) for url in urls if url.isLocalFile())
         if paths:
             self._accepted(self._service.import_paths(paths))
-
-    @Slot(QUrl)
-    def importFolder(self, url: QUrl) -> None:
-        self._import_files([url])
 
     @Slot()
     def retry(self) -> None:

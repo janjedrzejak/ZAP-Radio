@@ -95,10 +95,7 @@ class LibraryService:
         with self._pending_lock:
             return frozenset() if self._pending_changes else self.snapshot.ready_playlists
 
-    def assign_announcement(self, track_id: int | None) -> bool:
-        return self.submit(lambda: self.broadcast.assign(track_id))
-
-    def import_announcement(self, selected: Path) -> bool:
+    def import_announcement(self, selected: Path, name: str) -> bool:
         def action() -> None:
             try:
                 path = canonical_path(selected)
@@ -112,8 +109,8 @@ class LibraryService:
                 (track for track in self.tracks.tracks() if path_key(track.path) == path_key(path)),
                 None,
             )
-            if track is not None:
-                self.broadcast.assign(track.id)
+            if track is not None and track.status == "verified":
+                self.broadcast.add_announcement(track.id, name or track.title)
                 self._notice = "announcement_assigned"
             else:
                 self._notice = "announcement_import_failed"
@@ -193,8 +190,17 @@ class LibraryService:
     def import_paths(self, paths: tuple[Path, ...]) -> bool:
         def action() -> None:
             self.snapshot = replace(self.snapshot, busy="importing")
-            checked = self.catalog.import_paths(paths, self._progress)
-            self._notice = "import_complete" if checked else "no_importable_files"
+            unavailable = False
+
+            def on_error(_error: OSError) -> None:
+                nonlocal unavailable
+                unavailable = True
+
+            checked = self.catalog.import_paths(paths, self._progress, on_error=on_error)
+            if unavailable:
+                self._notice = "import_incomplete" if checked else "import_access_error"
+            else:
+                self._notice = "import_complete" if checked else "no_importable_files"
 
         return self.submit(action)
 
@@ -259,9 +265,10 @@ class LibraryService:
             if self.cache.path_if_current(tracks[track_id], settings, records.get(key))
         )
         required = {key for track_id, key in keys.items() if tracks[track_id].status == "verified"}
-        announcement = tracks.get(broadcast.track_id)
-        if announcement is not None and announcement.status == "verified":
-            required.add(settings.for_announcement().key(announcement.digest))
+        for item in broadcast.announcements:
+            track = tracks.get(item.track_id)
+            if track is not None and track.status == "verified":
+                required.add(settings.for_announcement().key(track.digest))
         progress = self._batch_progress(settings, required, records)
         snapshot = LibrarySnapshot(
             tracks,
@@ -300,8 +307,11 @@ class LibraryService:
     def _normalize(self, state: LibrarySnapshot) -> bool:
         if not self.tools_available or self.preparation_pending:
             return False
-        announcement = state.tracks.get(state.broadcast.track_id)
-        priority = ((announcement, state.settings.for_announcement()),) if announcement else ()
+        priority = (
+            (state.tracks[item.track_id], state.settings.for_announcement())
+            for item in state.broadcast.announcements
+            if item.track_id in state.tracks
+        )
         music = ((track, state.settings) for track in state.tracks.values())
         for track, settings in chain(priority, music):
             if self.preparation_pending:

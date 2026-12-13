@@ -158,6 +158,12 @@ subject to the same authorization. A completed announcement can restore
 previously paused music to its parked state. Announcement failure stays silent.
 Master MUTE, the calibration cap and STOP apply to every scheduled source.
 
+Pause and resume mappings express a desired state. Repeating the same action
+does not invert that state. Resume requires the parked track and current
+scheduled grant. A selected announcement uses the same switching path as the
+quick button and retains its own identity until the transition ends. Changing
+the quick selection has no effect on a different announcement already on air.
+
 The air queue simulates the timetable and selection logic against a library
 snapshot in a worker. It uses no audio or persistence operations. Future times
 are estimates because decoder startup, operator actions and file availability

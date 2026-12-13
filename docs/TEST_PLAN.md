@@ -29,6 +29,8 @@ Keep test artifacts and commercial music out of Git.
 | Operator UI | Tab order, readable focus, contrast and theme, 1366×768 and 1920×1080, actual status and all onboarding gates. | Integration/interactive UAT · M4/M6 |
 | Installation | Network disconnected, clean profile without runtime, startup after login, tray STOP, explicit exit, second process, upgrade, rollback and uninstall. | Windows integration · M5 |
 | School PA | Test announcement and microphone priority, fade and volume calibration, STOP, battery/reboot, staff workflow and local access. | Physical acceptance only · M6 |
+| Library selection | Exercise the modeless Windows Qt pickers with Ctrl and Shift, C: and D: sidebar navigation in both directions, cancellation, folder confirmation and STOP. Exercise recursive read-only import and denied subfolders in integration tests. | Windows Qt and automated catalog integration |
+| Announcement and MIDI controls | Migrate v11/v12 profiles, name and select normalized announcements, learn and edit mappings, reject duplicates, suppress held and late packets, re-arm after reconnect, and exercise STOP and concurrent screen requests. Observe park/resume and one source per generation. | SQLite and transport/MIDI simulation, followed by physical controller acceptance |
 
 ## M0 commands
 

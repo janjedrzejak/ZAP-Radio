@@ -176,7 +176,7 @@ def test_cache_cannot_use_an_artifact_from_the_other_mode(cache_fixture):
     renderer.after_render = lambda: cache.store.set_settings(disabled)
     assert cache.build(second, enabled)
     assert cache.store.records()[enabled.key(second.digest)].status == "failed"
-    BroadcastStore(store.database).assign(second.id)
+    BroadcastStore(store.database).add_announcement(second.id, second.title)
     cache.store.retry_failed()
     assert cache.build(second, disabled.for_announcement())
     assert cache.store.records()[enabled.key(second.digest)].status == "ready"

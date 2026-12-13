@@ -130,7 +130,12 @@ i zapisać blokadę, użyj **STOP awaryjny**.
 1. W **Bibliotece muzyki** wybierz **Importuj pliki**. Przytrzymaj **Ctrl** i klikaj
    wybrane pliki MP3 lub WAV. Aby zaznaczyć zakres, kliknij pierwszy plik,
    a następnie ostatni z wciśniętym **Shift**. Kliknij **Dodaj**, aby przesłać
-   zaznaczone pliki do importu w tle. Opcja **Importuj folder** obejmuje też podfoldery.
+   zaznaczone pliki do jednego importu w tle. Po wybraniu **Importuj folder**
+   kliknij dysk na liście po lewej (np. **C:** lub **D:**), przejdź do katalogu
+   i kliknij **Dodaj**. Import obejmuje podfoldery. Niedostępne katalogi są
+   pomijane, a wynik importu pojawia się w bibliotece.
+   **Anuluj** pozostawia bibliotekę bez zmian. Przy otwartym oknie wyboru
+   możesz wrócić do głównego okna i nacisnąć **STOP awaryjny**.
 2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
@@ -176,7 +181,7 @@ W **Ustawieniach systemu**, w sekcji **Normalizacja głośności**, wybierz
 poziom z pliku i sprawdzi limit szczytowy gotowego nagrania. Pozycje
 przekraczające limit zostaną pominięte. Różnice głośności między nagraniami
 będą słyszalne. Przycisk **Włącz normalizację** przywraca wyrównywanie poziomów.
-Szybki komunikat nadal przechodzi normalizację, nawet jeśli muzyka gra z
+Nagrane komunikaty przechodzą normalizację, nawet jeśli muzyka gra z
 oryginalnym poziomem.
 
 Zmiana trybu przerywa bieżące przeliczanie i wstrzymuje automatyzację.
@@ -200,26 +205,36 @@ start. Następne wejścia to prognozy. Podczas pauzy ich godziny zależą od chw
 wznowienia. Zapis **1:20 z 3:45** oznacza, że w zaplanowanym czasie zmieści się
 minuta i 20 sekund utworu trwającego 3 minuty i 45 sekund.
 
-## Szybki komunikat i USB MIDI
+## Nagrane komunikaty i USB MIDI
 
-1. W **Ustawieniach systemu** odszukaj **Szybki komunikat** i wybierz **Wybierz
-   MP3 lub WAV**. Wskaż jedno wcześniej nagrane nagranie. Program doda je do
-   biblioteki i przygotuje w tle. Zrób to przed emisją. Przygotowanie może
-   wymagać ponownego włączenia automatyzacji po zakończeniu normalizacji.
-2. Na pulpicie sprawdź nazwę nagrania i wybierz **Nadaj komunikat** podczas
-   uprawnionej emisji. Jeśli nagranie jest gotowe i zmieści się przed końcem,
-   muzyka ustąpi komunikatowi na tym samym wyjściu. Po komunikacie odtwarzanie
-   wróci od zapisanego miejsca, o ile nadal trwa uprawniona przerwa. Muzyka
-   wstrzymana przyciskiem **Pauza** pozostanie w pauzie.
-3. Aby użyć kontrolera, wybierz go pod **Wejście USB MIDI**. Kliknij **Przypisz
-   przycisk**, naciśnij i zwolnij fizyczny przycisk. Program obsługuje nutę MIDI
-   albo komunikat CC wysyłający 127 przy naciśnięciu i 0 przy zwolnieniu.
-   Po uruchomieniu programu lub ponownym podłączeniu kontrolera naciśnij i
-   zwolnij przycisk, jeśli widzisz stan **oczekiwanie na zwolnienie**. To uzbroi
-   wejście na kolejne naciśnięcie. Przycisk ekranowy działa również bez kontrolera.
+1. W **Ustawieniach systemu** odszukaj **Nagrane komunikaty**. Wpisz nazwę i wybierz
+   **Dodaj z MP3 lub WAV**. Przy pustej nazwie program użyje tytułu z biblioteki.
+   Możesz dodać kilka nagrań. Wybierz nagranie z listy, by sprawdzić jego stan,
+   zmienić nazwę lub ustawić je jako szybki komunikat na pulpicie.
+2. Na pulpicie wybierz **Nadaj komunikat** albo wybierz inne nagranie z listy
+   w ustawieniach i kliknij **Nadaj wybrany**. Gotowy komunikat może wejść
+   przed rozpoczęciem końcowego wyciszania, jeśli mieści się w czasie przerwy.
+   Muzyka ustąpi na tym samym wyjściu i wróci od zapisanego miejsca, jeśli nadal
+   trwa uprawniona przerwa. Utwór wcześniej wstrzymany pozostanie w pauzie.
+3. W **Przypisaniach MIDI** wybierz urządzenie i jedną z akcji
+   **Nadaj wybrany komunikat**, **Pauza muzyki** lub **Wznów muzykę**.
+   Dla nadawania wybierz nazwane nagranie lub szybki komunikat z pulpitu.
+   Kliknij **Naucz sygnału i zapisz**, naciśnij i zwolnij fizyczny przycisk.
+   Nauka zapisuje sygnał bez emisji. Możesz też wpisać kanał 1–16 oraz numer
+   nuty lub CC od 0 do 127 i kliknąć **Zapisz przypisanie**.
+4. Zapisane przypisanie ma własne urządzenie, kanał, sygnał i akcję.
+   Wybierz **Edytuj** albo **Usuń** w odpowiednim wierszu. Ten sam sygnał
+   urządzenia można zapisać tylko raz. Usunięcie nagrania usuwa przypisania
+   wskazujące to nagranie. Szybki komunikat i dawne przypisanie są przenoszone
+   podczas aktualizacji.
 
-Komunikat podlega temu samemu MUTE i limitowi głośności co muzyka. Priorytet
-dzwonka i mikrofonu zależy od szkolnej instalacji nagłośnieniowej.
+Przycisk CC powinien wysyłać 127 przy naciśnięciu i 0 przy zwolnieniu.
+Po uruchomieniu programu lub ponownym podłączeniu kontrolera pierwsze
+zwolnienie przygotowuje funkcję do użycia. **Wznów muzykę** wraca wyłącznie
+do zapamiętanego miejsca w tej samej nadal uprawnionej przerwie.
+Ekran działa też bez kontrolera. Komunikaty zawsze przechodzą normalizację
+i podlegają temu samemu MUTE, STOP oraz limitowi głośności co muzyka.
+Priorytet dzwonka i mikrofonu zależy od szkolnej instalacji nagłośnieniowej.
 
 ## Historia emisji
 

@@ -135,7 +135,7 @@ class NormalizationStore:
                     AND EXISTS (SELECT 1 FROM normalization_settings
                         WHERE id=1 AND target_lufs=? AND maximum_dbtp=? AND (
                             enabled=? OR (?=1 AND EXISTS (
-                                SELECT 1 FROM broadcast_controls WHERE id=1 AND announcement_track=?
+                                SELECT 1 FROM announcements WHERE track_id=?
                             ))
                         ))""",
                 (

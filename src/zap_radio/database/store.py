@@ -87,6 +87,44 @@ MIGRATIONS: Final = (
         """ALTER TABLE normalization_settings ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1
             CHECK(enabled IN (0,1))""",
     ),
+    (
+        "ALTER TABLE broadcast_controls RENAME TO legacy_broadcast_controls",
+        """CREATE TABLE announcements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+            name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 240)
+        ) STRICT""",
+        """INSERT INTO announcements(id,track_id,name)
+            SELECT 1, tracks.id,
+                COALESCE(NULLIF(substr(trim(tracks.title), 1, 240), ''), 'Komunikat')
+            FROM legacy_broadcast_controls JOIN tracks
+                ON tracks.id=legacy_broadcast_controls.announcement_track""",
+        """CREATE TABLE broadcast_controls (
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            quick_announcement INTEGER REFERENCES announcements(id) ON DELETE SET NULL,
+            midi_device TEXT
+        ) STRICT""",
+        """INSERT INTO broadcast_controls
+            SELECT 1, (SELECT id FROM announcements WHERE id=1), midi_device
+            FROM legacy_broadcast_controls""",
+        """CREATE TABLE midi_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            device TEXT NOT NULL CHECK(length(device)>0),
+            family INTEGER NOT NULL CHECK(family IN (144,176)),
+            channel INTEGER NOT NULL CHECK(channel BETWEEN 0 AND 15),
+            control INTEGER NOT NULL CHECK(control BETWEEN 0 AND 127),
+            action TEXT NOT NULL CHECK(action IN ('announce','pause','resume')),
+            announcement_id INTEGER REFERENCES announcements(id) ON DELETE CASCADE,
+            CHECK(action='announce' OR announcement_id IS NULL),
+            UNIQUE(device,family,channel,control)
+        ) STRICT""",
+        """INSERT INTO midi_mappings(device,family,channel,control,action,announcement_id)
+            SELECT midi_device,midi_family,midi_channel,midi_control,'announce',
+                (SELECT quick_announcement FROM broadcast_controls WHERE id=1)
+            FROM legacy_broadcast_controls
+            WHERE midi_family IS NOT NULL AND length(midi_device)>0""",
+        "DROP TABLE legacy_broadcast_controls",
+    ),
 )
 
 

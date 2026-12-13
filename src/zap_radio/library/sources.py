@@ -3,7 +3,7 @@
 import json
 import os
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from hashlib import sha256
 from math import isfinite
@@ -54,12 +54,20 @@ def canonical_path(path: Path) -> Path:
     return result
 
 
-def source_paths(selection: Path) -> Iterator[Path]:
-    path = canonical_path(selection)
-    if path.is_file() and path.suffix.casefold() in SOURCE_FORMATS:
+def source_paths(selection: Path, on_error: Callable[[OSError], None]) -> Iterator[Path]:
+    try:
+        path = canonical_path(selection)
+        mode = path.stat().st_mode
+    except ValueError as error:
+        on_error(OSError(str(error)))
+        return
+    except OSError as error:
+        on_error(error)
+        return
+    if stat.S_ISREG(mode) and path.suffix.casefold() in SOURCE_FORMATS:
         yield path
-    elif path.is_dir():
-        for root, folders, filenames in path.walk(follow_symlinks=False):
+    elif stat.S_ISDIR(mode):
+        for root, folders, filenames in path.walk(on_error=on_error, follow_symlinks=False):
             folders[:] = sorted(name for name in folders if not (root / name).is_junction())
             for name in sorted(filenames):
                 candidate = root / name

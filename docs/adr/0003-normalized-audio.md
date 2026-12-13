@@ -83,10 +83,12 @@ affect the next generated cycle. Both modes wrap when the current cycle has no
 eligible successor. Switching modes or turning off continuation clears the
 stored cursor. Turning continuation off still allows progression inside a break.
 
-The quick announcement remains a catalog source and uses the same verified
-PCM and cache validation as music. It has a separate history source marker
-and never occupies a music queue position. Removing the assigned catalog
-source clears the assignment through the database foreign key.
+Each named announcement references a catalog source and uses independently
+verified, normalized PCM, including when music uses the original-level recipe.
+The worker prioritizes these normalized renders. Announcements have a separate
+history source marker and never occupy a music queue position. Removing a
+catalog source deletes its announcement entries and their direct MIDI mappings
+through database foreign keys.
 
 Renaming a playlist keeps its stable ID, order and timetable references.
 Deleting it removes its memberships and leaves source tracks and past history
