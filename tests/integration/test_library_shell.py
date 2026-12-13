@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QSignalSpy, QTest
+from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QFileDialog
 
 from zap_radio.audio.tools import MediaToolError
 from zap_radio.core.safety import SafetyService
@@ -21,6 +22,75 @@ from zap_radio.library.sources import FileStamp, Source, fingerprint
 from zap_radio.main import load_shell
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.library import LibraryControls
+
+
+def test_file_picker_imports_multiple_selected_files(qapp, qtbot, tmp_path, monkeypatch):
+    library, controller, safety = library_shell(tmp_path)
+    import_paths = Mock(return_value=True)
+    monkeypatch.setattr(library, "import_paths", import_paths)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 2)
+    button = window.findChild(QQuickItem, "importMusicFilesButton")
+    first = tmp_path / "A Piosenka ą.wav"
+    middle = tmp_path / "B Przerwa.wav"
+    last = tmp_path / "C Piosenka ć.mp3"
+    for path in (first, middle, last):
+        path.touch()
+
+    def open_picker():
+        assert QMetaObject.invokeMethod(button, "clicked")
+        (picker,) = [
+            widget
+            for widget in qapp.topLevelWidgets()
+            if isinstance(widget, QFileDialog) and widget.isVisible()
+        ]
+        assert picker.windowModality() == Qt.WindowModality.NonModal
+        picker.setDirectory(str(tmp_path))
+        (file_list,) = [
+            view
+            for view in picker.findChildren(QAbstractItemView)
+            if view.objectName() in ("listView", "treeView") and view.isVisible()
+        ]
+        qtbot.waitUntil(lambda: file_list.model().rowCount(file_list.rootIndex()) == 3)
+        return picker, file_list
+
+    def select(file_list, path, modifiers=Qt.KeyboardModifier.NoModifier):
+        index = file_list.model().index(str(path))
+        QTest.mouseClick(
+            file_list.viewport(),
+            Qt.MouseButton.LeftButton,
+            modifiers,
+            file_list.visualRect(index).center(),
+        )
+
+    try:
+        picker, file_list = open_picker()
+        select(file_list, first)
+        select(file_list, last, Qt.KeyboardModifier.ShiftModifier)
+        assert set(picker.selectedFiles()) == {path.as_posix() for path in (first, middle, last)}
+        QTest.keyClick(picker, Qt.Key.Key_Escape)
+        import_paths.assert_not_called()
+
+        picker, file_list = open_picker()
+        select(file_list, first)
+        select(file_list, last, Qt.KeyboardModifier.ControlModifier)
+        stop = window.findChild(QQuickItem, "emergencyStopButton")
+        assert QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop
+        buttons = picker.findChild(QDialogButtonBox)
+        add = buttons.button(QDialogButtonBox.StandardButton.Open)
+        assert add.isEnabled()
+        QTest.mouseClick(add, Qt.MouseButton.LeftButton)
+        assert not picker.isVisible()
+        import_paths.assert_called_once()
+        (selection,) = import_paths.call_args.args
+        assert len(selection) == 2
+        assert set(selection) == {first, last}
+    finally:
+        controller.library.close_file_picker()
+        window.close()
+        safety.finish()
 
 
 def test_shell_imports_and_normalizes_without_blocking_operator(

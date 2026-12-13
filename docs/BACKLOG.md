@@ -167,6 +167,7 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 ## M3-01 · Import and verify source files in the background
 
 - **Status** Integrated into `develop` through [PR #36](https://github.com/janjedrzejak/ZAP-Radio/pull/36).
+- **Operator follow-up** Select multiple MP3 and WAV files with Ctrl or Shift and submit them in one background import. Cancel leaves the catalog unchanged and STOP stays accessible while the picker is open.
 - **Business objective** Make local MP3/WAV usable without changing source files.
 - **Technical scope** File/folder import, fingerprints, metadata, corruption and missing-file status.
 - **Priority** P0

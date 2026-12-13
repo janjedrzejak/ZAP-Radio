@@ -52,3 +52,4 @@
 - Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
 - Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
 - Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.
+- Import multiple selected MP3 and WAV files into the library in one operation.

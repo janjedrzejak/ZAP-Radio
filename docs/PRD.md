@@ -30,7 +30,7 @@ microphones, emergencies and amplifier priority remain separate systems.
 
 | ID | Requirement and acceptance |
 | --- | --- |
-| A-01 | Import MP3 and WAV files individually or by folder in the background. Keep source bytes unchanged. Extract metadata and duration; detect corrupt, modified and missing files and skip them. |
+| A-01 | Import one or more selected MP3 and WAV files or a folder in the background. Keep source bytes unchanged. Extract metadata and duration; detect corrupt, modified and missing files and skip them. |
 | A-02 | Manage multiple playlists, sequential or shuffled playback, text search and removal from the catalog without deleting source audio. Record playback history and optionally retain a playlist cursor between breaks. |
 | A-03 | Measure integrated loudness, true peak and loudness range with FFmpeg using the EBU R128 / ITU-R BS.1770 approach. Run two-pass loudnorm with first-pass measurements, then independently measure the final encoded/resampled artifact. |
 | A-04 | Default target −18 LUFS and true peak limit −2 dBTP. Configure loudness target and maximum volume. Accept within ±1 LU and at or below the true peak limit; reject or flag everything else. Preserve dynamics as far as acceptance permits. No uncontrolled real-time gain. |

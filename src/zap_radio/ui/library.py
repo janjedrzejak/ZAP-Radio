@@ -8,6 +8,7 @@ from time import monotonic
 from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Property, QCollator, QLocale, QObject, Qt, QUrl, Signal, Slot
+from PySide6.QtWidgets import QFileDialog
 
 from zap_radio.database.library import Track
 from zap_radio.database.playlists import validate_playlist_name
@@ -56,6 +57,7 @@ class LibraryControls(QObject):
         self._visible_tracks: list[Track] = []
         self._track_model = TrackListModel(self)
         self._message = ""
+        self._file_picker: QFileDialog | None = None
         self._update_track_model(resort=True)
 
     def refresh(self) -> None:
@@ -336,15 +338,50 @@ class LibraryControls(QObject):
             self._filter = query
             self._update_track_model(resort=True)
 
-    @Slot("QVariantList")
-    def importFiles(self, urls: list[QUrl]) -> None:
+    @Slot()
+    def chooseMusicFiles(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.raise_()
+            self._file_picker.activateWindow()
+            return
+
+        picker = QFileDialog()
+        picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+        picker.setOption(QFileDialog.Option.ReadOnly)
+        picker.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        picker.setWindowTitle("Wybierz pliki muzyczne")
+        picker.setFileMode(QFileDialog.FileMode.ExistingFiles)
+        picker.setNameFilter("Muzyka (*.mp3 *.wav)")
+        picker.setLabelText(QFileDialog.DialogLabel.Accept, "Dodaj")
+        picker.setLabelText(QFileDialog.DialogLabel.Reject, "Anuluj")
+        picker.accepted.connect(self._import_file_selection)
+        picker.finished.connect(self._release_file_picker)
+        self._file_picker = picker
+        picker.show()  # A non-modal picker keeps STOP accessible.
+
+    def close_file_picker(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.reject()
+
+    @Slot()
+    def _release_file_picker(self) -> None:
+        if self._file_picker is not None:
+            self._file_picker.deleteLater()
+            self._file_picker = None
+
+    @Slot()
+    def _import_file_selection(self) -> None:
+        if self._file_picker is not None:
+            self._import_files(self._file_picker.selectedUrls())
+
+    def _import_files(self, urls: list[QUrl]) -> None:
         paths = tuple(Path(url.toLocalFile()) for url in urls if url.isLocalFile())
         if paths:
             self._accepted(self._service.import_paths(paths))
 
     @Slot(QUrl)
     def importFolder(self, url: QUrl) -> None:
-        self.importFiles([url])
+        self._import_files([url])
 
     @Slot()
     def retry(self) -> None:

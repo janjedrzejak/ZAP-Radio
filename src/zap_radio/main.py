@@ -344,6 +344,7 @@ def _run_shell(
             output_stopped = audio_backend.close() and output_stopped
             if desktop is not None:
                 desktop.close()
+            library_controls.close_file_picker()
             if library_running:
                 library.close()
             recovery.finish_backup()
