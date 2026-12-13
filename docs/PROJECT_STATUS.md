@@ -106,6 +106,12 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   seeking on one configured Windows output. A simulated controller exercises
   learning, duplicate suppression, release, simultaneous screen requests and
   reconnect arming. Physical MIDI and school PA acceptance remain pending.
+- The broadcast queue follow-up passed 217 local tests with pinned FFmpeg,
+  Ruff lint and formatting, QML lint and an offline dependency lock check.
+  The frozen Windows program returned exit code 0 on native Qt and invoked the
+  bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
+  separate from the native silent PCM seek test.
+  [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),
@@ -146,13 +152,6 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
   corresponding source and notices for the final package.
 
 ## Latest automated tests
-
-- The broadcast queue follow-up passed 217 local tests with pinned FFmpeg,
-  Ruff lint and formatting, QML lint and an offline dependency lock check.
-  The frozen Windows program returned exit code 0 on native Qt and invoked the
-  bundled FFmpeg and FFprobe checks. Automated faults and MIDI events are
-  separate from the native silent PCM seek test.
-  [PR #50 checks](https://github.com/janjedrzejak/ZAP-Radio/pull/50/checks)
 
 - The automation suggestions follow-up passed 196 tests with pinned FFmpeg.
   The 20 commissioning and MASTER tests also passed with native Windows Qt.
