@@ -261,6 +261,24 @@ PyInstaller 6.19.0 and uv 0.11.26.
 - No school computer, acoustic playback, physical unplug, offline network
   disconnect or clean-machine installer acceptance was exercised.
 
+## First-run tutorial
+
+- The walkthrough offers Start and Skip when startup creates a new local
+  profile. A reopened or upgraded profile keeps the manual sidebar entry.
+  The nine steps use the existing controls and preserve deliberate operator
+  action for trials, STOP acknowledgement and automation consent.
+  [Operator guide](USER_GUIDE_PL.md#samouczek) ·
+  [Commissioning issue #21](https://github.com/janjedrzejak/ZAP-Radio/issues/21) ·
+  [Tutorial PR #53](https://github.com/janjedrzejak/ZAP-Radio/pull/53)
+- The full suite passed 198 tests with pinned FFmpeg. The tutorial and
+  commissioning suite passed 11 tests with the native Windows Qt platform.
+  It verified first launch and restart with an isolated profile, skip, reopen,
+  Back/Next, Escape, scrolling, mouse STOP at 840×440 and untouched consent.
+  Audio authorization uses the existing runtime and test fixtures.
+- Ruff lint and formatting, QML lint and the offline lock check passed.
+  The PyInstaller bundle started with a fresh temporary profile on the
+  native Windows platform and passed the bundled FFmpeg and FFprobe checks.
+
 ## Next actions
 
 1. Retain the [M5.5 validation package and acceptance evidence](tasks/M5.5.md#automation-suggestions) for the pilot.

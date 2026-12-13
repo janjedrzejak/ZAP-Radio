@@ -6,6 +6,8 @@ import QtQuick.Layouts
 
 ColumnLayout {
     id: view
+    readonly property Item tutorialTarget: formOpen ? slotFields
+        : exceptionMode ? addExceptionSlot : addWeeklySlot
     required property var schedule
     required property var library
     required property Theme theme
@@ -123,6 +125,7 @@ ColumnLayout {
             }
         }
         ScheduleButton {
+            id: addWeeklySlot
             objectName: "addScheduleSlot"
             shape: 25
             text: qsTr("Dodaj przerwę")
@@ -405,6 +408,7 @@ ColumnLayout {
                     }
                 }
                 ScheduleButton {
+                    id: addExceptionSlot
                     visible: view.exceptionMode
                     shape: 25
                     primaryAction: true
@@ -435,6 +439,8 @@ ColumnLayout {
                 title: view.editing < 0 ? qsTr("Dodaj przerwę") : qsTr("Edytuj przerwę")
             }
             GridLayout {
+                id: slotFields
+                objectName: "scheduleSlotFields"
                 Layout.fillWidth: true
                 columns: view.wide ? 4 : 2
                 columnSpacing: 8

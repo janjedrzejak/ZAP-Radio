@@ -358,3 +358,31 @@ def test_upgrade_from_v8_disarms_legacy_opt_in(tmp_path):
     assert not migrated.snapshot.automation_allowed
     assert migrated.snapshot.commissioning_key is None
     migrated.finish()
+
+
+def test_tutorial_points_to_consent_without_granting_it(qapp, tmp_path, monkeypatch):
+    scenario = Scenario(tmp_path, monkeypatch)
+    scenario.prepare(tmp_path)
+    scenario.check_stop(gain_reached=True)
+    scenario.backend.start.reset_mock()
+    engine = load_shell(scenario.controller)
+    (window,) = engine.rootObjects()
+    try:
+        entry = window.findChild(QQuickItem, "openTutorialButton")
+        proceed = window.findChild(QQuickItem, "tutorialNext")
+        assert QMetaObject.invokeMethod(entry, "clicked")
+        for _ in range(8):
+            assert QMetaObject.invokeMethod(proceed, "clicked")
+
+        consent = window.findChild(QQuickItem, "commissioningConsent")
+        guide = window.findChild(QQuickItem, "tutorialCard")
+        assert guide.property("activeTarget") == consent
+        assert consent.isEnabled() and not consent.property("checked")
+        assert not window.findChild(QQuickItem, "enableAutomation").isEnabled()
+        assert QMetaObject.invokeMethod(proceed, "clicked")
+        assert not scenario.safety.snapshot.automation_allowed
+        assert scenario.runtime.operator_session is None
+        scenario.backend.start.assert_not_called()
+    finally:
+        window.close()
+        scenario.close()

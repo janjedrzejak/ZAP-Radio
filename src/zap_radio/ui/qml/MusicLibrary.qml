@@ -9,6 +9,8 @@ ColumnLayout {
     id: view
     required property var library
     required property Theme theme
+    readonly property alias tutorialImportTarget: importActions
+    readonly property alias tutorialPlaylistTarget: playlistName
     property string selectedId: ""
     property string playlistAction: ""
     property bool renameRejected: false
@@ -106,6 +108,8 @@ ColumnLayout {
     }
 
     Flow {
+        id: importActions
+        objectName: "libraryImportActions"
         Layout.fillWidth: true
         spacing: 8
         LibraryButton { shape: 4; text: qsTr("Importuj pliki"); onClicked: files.open() }

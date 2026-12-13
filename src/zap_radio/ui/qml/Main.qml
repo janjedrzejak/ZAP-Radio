@@ -10,6 +10,7 @@ ApplicationWindow {
     required property var recovery
     property var desktop: null
     required property url schoolLogo
+    property bool offerTutorial: false
     property int currentPage: 0
     property bool setupOpen: false
     property date currentTime: new Date()
@@ -115,6 +116,14 @@ ApplicationWindow {
     }
 
     Theme { id: theme; dark: themeSwitch.checked }
+
+    Item {
+        id: tutorialLayer
+        parent: window.contentItem.parent
+        anchors.fill: parent
+        enabled: false
+        z: 10
+    }
 
     Timer {
         interval: 1000
@@ -506,6 +515,15 @@ ApplicationWindow {
                     }
                 }
                 Item { Layout.fillHeight: true }
+                ShellButton {
+                    id: tutorialEntry
+                    objectName: "openTutorialButton"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: window.compact ? 32 : 40
+                    text: qsTr("Samouczek")
+                    shape: 11
+                    onClicked: tutorial.start()
+                }
                 Label {
                     text: qsTr("Wersja %1").arg(window.controller.version)
                     color: theme.secondaryInk
@@ -546,6 +564,7 @@ ApplicationWindow {
             spacing: 0
             ScrollView {
                 id: scroll
+                objectName: "mainPageScroll"
                 readonly property Flickable viewport: contentItem as Flickable
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -559,21 +578,24 @@ ApplicationWindow {
                 }
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-                function revealFocus() {
-                    if (!viewport)
+                function revealFocus() { revealItem(window.activeFocusItem) }
+
+                function revealItem(item: Item): void {
+                    if (!viewport || !item)
                         return
-                    const focused = window.activeFocusItem
-                    let ancestor = focused
+                    let ancestor = item
                     while (ancestor && ancestor !== viewport.contentItem)
                         ancestor = ancestor.parent
-                    if (!ancestor || !focused)
+                    if (!ancestor)
                         return
-                    const y = focused.mapToItem(viewport.contentItem, 0, 0).y
+                    const y = item.mapToItem(viewport.contentItem, 0, 0).y
                     if (y < viewport.contentY)
                         viewport.contentY = Math.max(0, y - 10)
-                    else if (y + focused.height > viewport.contentY + viewport.height)
+                    else if (item.height >= viewport.height)
+                        viewport.contentY = Math.max(0, y - 10)
+                    else if (y + item.height + 5 > viewport.contentY + viewport.height)
                         viewport.contentY = Math.min(Math.max(0, viewport.contentHeight - viewport.height),
-                            y + focused.height - viewport.height + 10)
+                            y + item.height - viewport.height + 10)
                 }
 
                 Pane {
@@ -595,6 +617,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 spacing: 4
                                 Label {
+                                    id: pageHeading
                                     text: window.currentPage === 0 ? qsTr("Pulpit emisyjny") : window.sections[window.currentPage]
                                     color: theme.ink
                                     font.pixelSize: window.compact ? 27 : 33
@@ -617,6 +640,7 @@ ApplicationWindow {
                                 }
                             }
                             ShellButton {
+                                id: pauseAutomation
                                 visible: window.currentPage === 0 && !!window.controller.commissioning
                                          && window.controller.automationAllowed
                                 text: qsTr("Wstrzymaj automatyzację")
@@ -647,6 +671,7 @@ ApplicationWindow {
                         }
 
                         ShellButton {
+                            id: releaseStop
                             objectName: "releaseStopButton"
                             visible: window.controller.canReleaseStop
                             enabled: visible
@@ -670,6 +695,7 @@ ApplicationWindow {
                         }
 
                         Loader {
+                            id: commissioningPanel
                             Layout.fillWidth: true
                             active: window.setupOpen && !window.controller.automationAllowed
                             visible: active && window.currentPage === 0
@@ -697,6 +723,7 @@ ApplicationWindow {
                         }
 
                         ScheduleEditor {
+                            id: scheduleEditor
                             visible: window.currentPage === 1 && !!window.controller.schedule
                             Layout.fillWidth: true
                             schedule: window.controller.schedule
@@ -706,6 +733,7 @@ ApplicationWindow {
                         }
 
                         MusicLibrary {
+                            id: musicLibrary
                             visible: window.currentPage === 2 && !!window.library
                             Layout.fillWidth: true
                             library: window.library
@@ -772,6 +800,7 @@ ApplicationWindow {
                                             }
                                         }
                                         Label {
+                                            id: outputStatus
                                             objectName: "audioOutputStatus"
                                             text: outputPicker.count === 0 && window.audioOutput?.state === "unselected"
                                                   ? qsTr("System nie zgłasza żadnego wyjścia dźwięku.")
@@ -816,6 +845,8 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                         }
                                         Flow {
+                                            id: calibrationInputs
+                                            objectName: "calibrationControls"
                                             Layout.fillWidth: true
                                             spacing: 8
                                             SpinBox {
@@ -907,6 +938,7 @@ ApplicationWindow {
                                 Layout.alignment: Qt.AlignTop
                                 spacing: 12
                                 MasterFader {
+                                    id: soundMaster
                                     Layout.fillWidth: true
                                     visible: !!window.master
                                     controller: window.controller
@@ -1203,6 +1235,44 @@ ApplicationWindow {
                         }
                     }
                 }
+            }
+            Tutorial {
+                id: tutorial
+                Layout.fillWidth: true
+                Layout.leftMargin: window.gutter
+                Layout.rightMargin: window.gutter
+                Layout.topMargin: 8
+                theme: window.appTheme
+                offer: window.offerTutorial
+                page: window.currentPage
+                automationEnabled: window.controller.automationAllowed
+                highlightLayer: tutorialLayer
+                viewport: scroll
+                scrolledContent: scroll.viewport?.contentItem ?? null
+                targets: ({
+                    output: outputPicker,
+                    outputStatus: outputStatus,
+                    importFiles: musicLibrary.tutorialImportTarget,
+                    playlist: musicLibrary.tutorialPlaylistTarget,
+                    schedule: scheduleEditor.tutorialTarget,
+                    mute: soundMaster.tutorialMuteTarget,
+                    calibration: calibrationInputs,
+                    stop: window.controller.automationAllowed || window.controller.commissioning?.checks.manual
+                        ? stopButton
+                        : window.controller.stopSaved && releaseStop.visible ? releaseStop
+                        : (commissioningPanel.item as AutomationPanel)?.tutorialStopTarget
+                          ?? commissioningEntry,
+                    consent: (commissioningPanel.item as AutomationPanel)?.tutorialConsentTarget
+                        ?? (pauseAutomation.visible ? pauseAutomation
+                            : commissioningEntry.visible ? commissioningEntry : pageHeading)
+                })
+                onShowStep: function(page, showAutomation) {
+                    window.currentPage = page
+                    if (showAutomation && window.controller.commissioning)
+                        window.setupOpen = true
+                }
+                onRevealTarget: function(item) { scroll.revealItem(item) }
+                onDismissed: tutorialEntry.forceActiveFocus(Qt.OtherFocusReason)
             }
             StudioSurface {
                 Layout.fillWidth: true

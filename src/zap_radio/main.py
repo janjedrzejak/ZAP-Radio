@@ -49,13 +49,21 @@ def load_shell(
     controller: ShellController,
     recovery: RecoveryControls | None = None,
     desktop: DesktopControls | None = None,
+    *,
+    offer_tutorial: bool = False,
 ) -> QQmlApplicationEngine:
     if QQuickStyle.name() != "Basic":
         QQuickStyle.setStyle("Basic")
     engine = QQmlApplicationEngine()
     logo_url = QUrl.fromLocalFile(str(LOGO)) if LOGO.is_file() else QUrl()
     engine.setInitialProperties(
-        {"controller": controller, "recovery": recovery, "schoolLogo": logo_url, "desktop": desktop}
+        {
+            "controller": controller,
+            "recovery": recovery,
+            "schoolLogo": logo_url,
+            "desktop": desktop,
+            "offerTutorial": offer_tutorial,
+        }
     )
     engine.load(QUrl.fromLocalFile(str(PACKAGE_DIR / "ui" / "qml" / "Main.qml")))
     return engine
@@ -143,6 +151,14 @@ def _run_shell(
     background: bool,
 ) -> int:
     diagnostics.event("background_start" if background else "session_start")
+    try:
+        database.path.lstat()
+    except FileNotFoundError:
+        fresh_profile = True
+    except OSError:
+        fresh_profile = False
+    else:
+        fresh_profile = False
     safety = SafetyService(database)
     store = ScheduleStore(database)
     audio_store = AudioOutputStore(database)
@@ -228,7 +244,12 @@ def _run_shell(
         )
     )
     recovery.restoreRequested.connect(app.quit if desktop is None else desktop.requestExit)
-    engine = load_shell(controller, recovery, desktop)
+    engine = load_shell(
+        controller,
+        recovery,
+        desktop,
+        offer_tutorial=fresh_profile and controller.storageAvailable,
+    )
     if not engine.rootObjects():
         diagnostics.event("interface_load_failed")
         waveform.close()
