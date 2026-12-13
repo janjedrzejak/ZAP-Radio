@@ -120,8 +120,13 @@ class LibraryControls(QObject):
         if playing is None:
             return {}
         status = self._playback_status
-        if status is None or status[0] != playing.command.generation:
-            status = (playing.command.generation, 0, 0, "playing" if playing.started else "loading")
+        if playing.paused or status is None or status[0] != playing.command.generation:
+            status = (
+                playing.command.generation,
+                playing.position_ms,
+                playing.track.duration_ms,
+                "paused" if playing.paused else "playing" if playing.started else "loading",
+            )
         generation, position, duration, mode = status
         effective = self._effective_gain
         advancing = self._advancing and monotonic() - self._status_at < 0.6
@@ -129,7 +134,7 @@ class LibraryControls(QObject):
             "generation": generation,
             "title": playing.track.title,
             "artist": playing.track.artist,
-            "playlist": playing.playlist.name,
+            "playlist": "Komunikat" if playing.announcement else playing.playlist.name,
             "effectiveGain": effective[1] if effective and effective[0] == generation else 0.0,
             "advancing": advancing if status is self._playback_status else False,
             "sampleAgeMs": max(0, round((monotonic() - self._status_at) * 1000))
@@ -304,7 +309,7 @@ class LibraryControls(QObject):
                 "when": datetime.fromtimestamp(
                     entry.occurred_at, ZoneInfo(SCHOOL_TIME_ZONE)
                 ).strftime("%d.%m.%Y %H:%M"),
-                "playlist": entry.playlist_name,
+                "playlist": "Komunikat" if entry.source == "announcement" else entry.playlist_name,
                 "title": entry.track_title,
                 "event": entry.event,
             }

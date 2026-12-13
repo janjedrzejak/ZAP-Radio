@@ -261,6 +261,7 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
     library, controller, safety = library_shell(tmp_path)
     controls = controller.library
     playlist_id = library.playlists.create("Przerwy")
+    library.playlists.configure(playlist_id, shuffle=False, resume=False)
     for number, content in enumerate((b"track 1", b"track 2", b"track 2"), start=1):
         source = tmp_path / f"Utwór {number}.wav"
         source.write_bytes(content)

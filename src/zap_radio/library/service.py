@@ -10,6 +10,7 @@ from threading import Event, Lock, Thread
 from time import monotonic, time
 
 from zap_radio.audio.tools import MediaTools
+from zap_radio.database.broadcast import BroadcastSettings, BroadcastStore
 from zap_radio.database.library import LibraryStore, Track
 from zap_radio.database.normalization import CacheRecord, NormalizationStore
 from zap_radio.database.playlists import HistoryEntry, Playlist, PlaylistStore
@@ -17,6 +18,7 @@ from zap_radio.database.store import Database, SchemaError
 from zap_radio.library.cache import NormalizationCache
 from zap_radio.library.catalog import Catalog
 from zap_radio.library.normalization import NormalizationSettings, Normalizer
+from zap_radio.library.sources import SOURCE_FORMATS, canonical_path, path_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +46,7 @@ class LibrarySnapshot:
     progress: NormalizationProgress = field(default_factory=NormalizationProgress)
     loaded: bool = False
     notice: str = ""
+    broadcast: BroadcastSettings = field(default_factory=BroadcastSettings)
 
 
 class LibraryService:
@@ -52,11 +55,13 @@ class LibraryService:
         self._commands: Queue[tuple[Callable[[], None], bool]] = Queue(maxsize=24)
         self._history: deque[HistoryEntry] = deque(maxlen=256)
         self._history_lock = Lock()
+        self._cursor_lock = Lock()
         self._pending_changes = 0
         self._pending_lock = Lock()
         self._tools = MediaTools(tool_directory, self._stop)
         self.tracks = LibraryStore(database)
         self.playlists = PlaylistStore(database)
+        self.broadcast = BroadcastStore(database)
         self.normalization = NormalizationStore(database)
         self.cache = NormalizationCache(
             database.path.parent / "normalized",
@@ -85,6 +90,31 @@ class LibraryService:
     def ready_playlists(self) -> frozenset[str]:
         with self._pending_lock:
             return frozenset() if self._pending_changes else self.snapshot.ready_playlists
+
+    def assign_announcement(self, track_id: int | None) -> bool:
+        return self.submit(lambda: self.broadcast.assign(track_id))
+
+    def import_announcement(self, selected: Path) -> bool:
+        def action() -> None:
+            try:
+                path = canonical_path(selected)
+                valid_file = path.is_file() and path.suffix.casefold() in SOURCE_FORMATS
+            except (OSError, ValueError):
+                valid_file = False
+            if not valid_file or not self.catalog.import_paths((path,), self._progress):
+                self._notice = "announcement_import_failed"
+                return
+            track = next(
+                (track for track in self.tracks.tracks() if path_key(track.path) == path_key(path)),
+                None,
+            )
+            if track is not None:
+                self.broadcast.assign(track.id)
+                self._notice = "announcement_assigned"
+            else:
+                self._notice = "announcement_import_failed"
+
+        return self.submit(action)
 
     def validate_playlists(self, requested: frozenset[str]) -> frozenset[str]:
         state = self.snapshot
@@ -156,13 +186,39 @@ class LibraryService:
         with self._history_lock:
             self._history.append(entry)
 
-    def _flush_history(self) -> None:
+    def record_start(self, entry: HistoryEntry) -> None:
+        """Commit a started cursor before allowing its generation to produce gain."""
+        if not self._cursor_lock.acquire(timeout=0.1):
+            raise SchemaError("The playlist cursor store is busy")
+        try:
+            self._flush_history(entry, timeout=0.1)
+            if entry.cursor is not None:
+                track, cycle, key = entry.cursor
+                state = self.snapshot
+                playlist = state.playlists.get(key)
+                if playlist is not None and playlist.resume:
+                    playlists = dict(state.playlists)
+                    playlists[key] = replace(
+                        playlist,
+                        cursor_track=track,
+                        cursor_cycle=cycle,
+                        cursor_order=entry.cursor_order,
+                    )
+                    self.snapshot = replace(state, playlists=playlists)
+        finally:
+            self._cursor_lock.release()
+
+    def _flush_history(self, started: HistoryEntry | None = None, *, timeout: float = 1.0) -> None:
         with self._history_lock:
             entries = tuple(self._history)
             self._history.clear()
-        if entries:
+        if entries or started is not None:
             try:
-                self.playlists.write_history(entries, int(time()))
+                self.playlists.write_history(
+                    entries if started is None else (*entries, started),
+                    int(time()),
+                    timeout=timeout,
+                )
             except (OSError, sqlite3.Error, SchemaError):
                 with self._history_lock:
                     self._history.extendleft(reversed(entries))
@@ -172,7 +228,7 @@ class LibraryService:
         tracks = {track.id: track for track in self.tracks.tracks()}
         settings = self.normalization.settings()
         records = self.normalization.records()
-        playlists = {playlist.id: playlist for playlist in self.playlists.playlists()}
+        broadcast = self.broadcast.read()
         keys = {track.id: settings.key(track.digest) for track in tracks.values() if track.digest}
         ready = frozenset(
             track_id
@@ -186,23 +242,31 @@ class LibraryService:
         )
         snapshot = LibrarySnapshot(
             tracks,
-            playlists,
-            records,
-            ready,
-            frozenset(
-                key for key, playlist in playlists.items() if ready.intersection(playlist.track_ids)
-            ),
-            settings,
-            self.playlists.history(),
+            records=records,
+            ready_tracks=ready,
+            settings=settings,
+            history=self.playlists.history(),
             busy=busy,
             progress=progress,
             loaded=True,
             notice=self._notice,
+            broadcast=broadcast,
         )
-        if snapshot != self.snapshot:
-            with self._pending_lock:
-                self.snapshot = snapshot
-        return self.snapshot
+        with self._cursor_lock:
+            playlists = {playlist.id: playlist for playlist in self.playlists.playlists()}
+            snapshot = replace(
+                snapshot,
+                playlists=playlists,
+                ready_playlists=frozenset(
+                    key
+                    for key, playlist in playlists.items()
+                    if ready.intersection(playlist.track_ids)
+                ),
+            )
+            if snapshot != self.snapshot:
+                with self._pending_lock:
+                    self.snapshot = snapshot
+            return self.snapshot
 
     def _progress(self) -> None:
         current = monotonic()
@@ -232,7 +296,8 @@ class LibraryService:
         if current - self._last_scan >= 10:
             self.catalog.refresh()
             self._last_scan = current
-        self._flush_history()
+        with self._cursor_lock:
+            self._flush_history()
         self.cache.flush_usage()
         previous = self.snapshot
         state = self._publish()

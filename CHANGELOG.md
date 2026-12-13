@@ -41,3 +41,7 @@
 - Keep the MASTER handle under the grabbed point during mouse drags and preserve its requested position while preferences are saved.
 - Open the dashboard directly and show the automation wizard only on request. Reuse valid saved calibration and STOP evidence on clean restarts.
 - Replace the automation wizard's sequence with independent suggestions for missing settings and retain deliberate authorization for scheduled broadcasting.
+- Enable per-playlist continuation on upgrade and for new playlists. Persist the
+  last actual music start and the current shuffle cycle.
+- Add scheduled music pause and resume, one prepared announcement with a shared
+  screen and USB MIDI trigger, and the Warsaw dashboard air queue.

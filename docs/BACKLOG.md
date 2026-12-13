@@ -215,6 +215,17 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit track transitions and retention tests.
 
+### M3-04 follow-up · Broadcast queue and controls
+
+- **Scope** Persist and project the per-playlist queue, add music pause and resume,
+  add a prepared announcement, and let one USB MIDI button request the same action.
+- **Acceptance** Verify ABC across cutoff and restart, alternating playlists,
+  shuffle and sequence edits, invalidated media, schedule exceptions, STOP and
+  source isolation, MIDI edge filtering, and the Warsaw dashboard queue.
+- **Hardware gate** Verify one real controller with learn, hold, release,
+  disconnect and reconnect. Verify PA priority and the acoustic cutoff in M6.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18)
+
 ## M4-01 · Finish dashboard and accessible navigation
 
 - **Status** Implemented and locally verified. [Acceptance](tasks/M4-01-03.md#m4-01-dashboard-and-navigation)

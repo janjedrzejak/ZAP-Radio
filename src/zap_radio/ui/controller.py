@@ -6,7 +6,9 @@ from zap_radio import VERSION
 from zap_radio.core.safety import SafetyService
 from zap_radio.scheduler.evaluator import PlaybackReason
 from zap_radio.scheduler.runtime import RuntimeCoordinator
+from zap_radio.ui.air_queue import AirQueueModel
 from zap_radio.ui.audio_output import AudioOutputControls
+from zap_radio.ui.broadcast import BroadcastControls
 from zap_radio.ui.commissioning import CommissioningControls
 from zap_radio.ui.dashboard import DashboardControls
 from zap_radio.ui.library import LibraryControls
@@ -29,6 +31,8 @@ class ShellController(QObject):
         schedule: ScheduleControls | None = None,
         commissioning: CommissioningControls | None = None,
         master: MasterControls | None = None,
+        broadcast: BroadcastControls | None = None,
+        air_queue: AirQueueModel | None = None,
     ) -> None:
         super().__init__()
         self._safety = safety
@@ -40,6 +44,8 @@ class ShellController(QObject):
         self._schedule = schedule
         self._commissioning = commissioning
         self._master = master
+        self._broadcast = broadcast
+        self._air_queue = air_queue
         if master is not None:
             master.changed.connect(self.stateChanged)
         if commissioning is not None:
@@ -63,6 +69,10 @@ class ShellController(QObject):
             self._library.refresh()
         if self._dashboard is not None:
             self._dashboard.refresh()
+        if self._broadcast is not None:
+            self._broadcast.refresh()
+        if self._air_queue is not None:
+            self._air_queue.refresh()
         self._timer.start(self._runtime.next_delay_ms())
 
     def close_runtime(self) -> bool:
@@ -76,6 +86,14 @@ class ShellController(QObject):
     @Property(QObject, constant=True)
     def master(self) -> MasterControls | None:
         return self._master
+
+    @Property(QObject, constant=True)
+    def broadcast(self) -> BroadcastControls | None:
+        return self._broadcast
+
+    @Property(QObject, constant=True)
+    def airQueue(self) -> AirQueueModel | None:
+        return self._air_queue
 
     @Property(QObject, constant=True)
     def audioOutput(self) -> AudioOutputControls | None:
@@ -157,13 +175,22 @@ class ShellController(QObject):
                 self._library.refresh()
             if self._dashboard is not None:
                 self._dashboard.refresh()
+            if self._broadcast is not None:
+                self._broadcast.refresh()
+            if self._air_queue is not None:
+                self._air_queue.refresh()
             if self._runtime.reason != previous:
                 self.stateChanged.emit()
 
     @Slot(int)
     def playback_started(self, generation: int) -> None:
+        previous = self._runtime.reason if self._runtime is not None else None
         if self._library is not None:
             self._library.playback_started(generation)
+        if self._broadcast is not None:
+            self._broadcast.refresh()
+        if self._runtime is not None and self._runtime.reason != previous:
+            self.stateChanged.emit()
 
     @Slot()
     def requestStop(self) -> None:
@@ -179,6 +206,10 @@ class ShellController(QObject):
             self._library.refresh()
         if self._dashboard is not None:
             self._dashboard.refresh()
+        if self._broadcast is not None:
+            self._broadcast.refresh()
+        if self._air_queue is not None:
+            self._air_queue.refresh()
         self.stateChanged.emit()
 
     @Slot()

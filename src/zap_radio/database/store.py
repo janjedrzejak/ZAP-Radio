@@ -64,6 +64,25 @@ MIGRATIONS: Final = (
         ) STRICT""",
         "INSERT INTO master_output VALUES (1, 100, 1)",
     ),
+    (
+        "UPDATE playlists SET resume=1",
+        "ALTER TABLE playlists ADD COLUMN cursor_order TEXT",
+        "ALTER TABLE playlists ADD COLUMN cursor_anchor INTEGER",
+        """ALTER TABLE playback_history ADD COLUMN source TEXT NOT NULL DEFAULT 'music'
+            CHECK(source IN ('music','announcement'))""",
+        """CREATE TABLE broadcast_controls (
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            announcement_track INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+            midi_device TEXT,
+            midi_family INTEGER CHECK(midi_family IN (144,176)),
+            midi_channel INTEGER CHECK(midi_channel BETWEEN 0 AND 15),
+            midi_control INTEGER CHECK(midi_control BETWEEN 0 AND 127),
+            CHECK((midi_family IS NULL AND midi_channel IS NULL AND midi_control IS NULL)
+                OR (midi_device IS NOT NULL AND midi_family IS NOT NULL
+                    AND midi_channel IS NOT NULL AND midi_control IS NOT NULL))
+        ) STRICT""",
+        "INSERT INTO broadcast_controls(id) VALUES (1)",
+    ),
 )
 
 
@@ -72,8 +91,10 @@ class Database:
         self.path = path
 
     @contextmanager
-    def connect(self) -> Iterator[sqlite3.Connection]:
-        with closing(sqlite3.connect(self.path, isolation_level="IMMEDIATE", timeout=1.0)) as conn:
+    def connect(self, *, timeout: float = 1.0) -> Iterator[sqlite3.Connection]:
+        with closing(
+            sqlite3.connect(self.path, isolation_level="IMMEDIATE", timeout=timeout)
+        ) as conn:
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA synchronous = FULL")
             yield conn
@@ -84,8 +105,8 @@ class Database:
             self._migrate(connection)
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
-        with self.connect() as connection, connection:
+    def transaction(self, *, timeout: float = 1.0) -> Iterator[sqlite3.Connection]:
+        with self.connect(timeout=timeout) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             yield connection
 

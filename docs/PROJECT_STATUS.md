@@ -94,6 +94,17 @@ M4 operator workflows and M5 Windows delivery are integrated. The approved M5.5 
 
 ## Decisions and known limitations
 
+- The broadcast queue follow-up for M3-04 targets `develop` independently of the
+  multi-file import review. Schema v11 enables existing playlist continuation
+  once and leaves settings for new announcements and MIDI unassigned. The
+  same controls apply to both new and migrated profiles.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18) ·
+  [Multi-file import PR #49](https://github.com/janjedrzejak/ZAP-Radio/pull/49)
+- The local development computer exposed two Qt output endpoints and no WinMM
+  MIDI input. Native Qt tests on silent PCM exercise position capture and
+  seeking on one configured Windows output. A simulated controller exercises
+  learning, duplicate suppression, release, simultaneous screen requests and
+  reconnect arming. Physical MIDI and school PA acceptance remain pending.
 - The theme switch is at the bottom of the left navigation. The header anchors
   STOP to the top right at both target sizes and the minimum window width.
 - [Desktop stack](adr/0001-desktop-stack.md), [safety and time](adr/0002-safety-and-time.md),

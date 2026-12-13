@@ -955,6 +955,15 @@ ApplicationWindow {
                             uniformCellWidths: true
 
                             StudioPanel {
+                                visible: !!window.controller.broadcast
+                                Layout.fillWidth: true
+                                contentItem: BroadcastSettings {
+                                    theme: window.appTheme
+                                    controls: window.controller.broadcast
+                                }
+                            }
+
+                            StudioPanel {
                                 visible: !!window.recovery
                                 Layout.fillWidth: true
                                 contentItem: ColumnLayout {

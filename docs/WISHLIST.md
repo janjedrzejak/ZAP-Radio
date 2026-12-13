@@ -1,6 +1,6 @@
 ﻿# Post-M7 wishlist
 
-- USB MIDI controllers, MIDI Learn and feedback.
+- USB MIDI mixer controls, additional learned bindings and MIDI feedback.
 - Pickup or soft takeover when a physical fader differs from the saved master position.
 - An Arduino reference controller and student documentation.
 

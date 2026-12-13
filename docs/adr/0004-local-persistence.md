@@ -1,6 +1,6 @@
 # ADR 0004 · Local storage and migration
 
-**Status** Accepted and extended in M1, M2 and M4.
+**Status** Accepted and extended through schema v11.
 
 SQLite stores application state under per-user AppLocalDataLocation. Migrations
 are ordered statements with an atomic schema and user_version update. Reject
@@ -81,7 +81,7 @@ restored profile requires review before output checks can begin.
   Staging uses a single exclusive directory creation. A denied NTFS write
   returns an error to the backup control, which can accept another destination.
   The application thread remains available for STOP.
-- Accept standalone SQLite archives for schemas v1 through v10. In a private
+- Accept standalone SQLite archives for schemas v1 through v11. In a private
   staging directory, compare the SQLite schema with the shipped migrations and
   check database integrity and foreign keys. Migrate the staged copy and
   validate the safety and timetable data. The selected archive is read-only.
@@ -138,3 +138,19 @@ the save. A gain or unmute result may be applied only after the latest requested
 preference commits. The audio thread independently coalesces updates. STOP and a
 failed write both take the synchronous path to silence. Rolling back across the
 schema change requires the retained pre-upgrade v9 backup.
+
+## Queue and broadcast controls
+
+Schema v11 enables continuation for existing playlists in the migration.
+Playlist creation explicitly enables it. A later opt-out is kept across
+startup and clears that playlist's cursor. A valid saved cursor and cycle from
+v10 are reused. The first new start saves the shuffle order so subsequent
+membership edits can retain the current cycle. Cursor and history commits are
+atomic. Live parked media positions belong to the current process and grant.
+
+The singleton broadcast settings reference one catalog track and store one
+MIDI endpoint and binding. A migrated profile starts without either assignment.
+Playback history distinguishes music and announcements using a source field.
+Routine upgrade retains commissioned safety and master preferences. The
+existing export and restore rules still disarm automation and engage MUTE.
+Rolling back the app across schema v11 requires a pre-upgrade v10 backup.

@@ -52,6 +52,25 @@ playback port uses the commissioned output and gain cap from M2. SQLite v8
 stores playlist membership, an optional next-track resume cursor and up to
 5,000 playback events for 90 days.
 
+The broadcast follow-up commits a track's cursor and start event after the
+transport reports playing and before the media generation can request gain.
+An unconfirmed write inhibits output. The cursor identifies the last started
+track in that playlist. An interrupted track is consumed even if the break
+ends before the track completes. Resuming a parked offset and playing an
+announcement leave the music cursor alone.
+
+Sequential order follows the current membership after the last started
+track. Removing that anchor restarts at the head. Shuffle persists the actual
+cycle order and skips removed or unavailable members. Additions and reordering
+affect the next generated cycle. Both modes wrap when the current cycle has no
+eligible successor. Switching modes or turning off continuation clears the
+stored cursor. Turning continuation off still allows progression inside a break.
+
+The quick announcement remains a catalog source and uses the same verified
+PCM and cache validation as music. It has a separate history source marker
+and never occupies a music queue position. Removing the assigned catalog
+source clears the assignment through the database foreign key.
+
 Renaming a playlist keeps its stable ID, order and timetable references.
 Deleting it removes its memberships and leaves source tracks and past history
 available. Timetable slots with that ID fail closed until reassigned. The UI
