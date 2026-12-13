@@ -126,6 +126,9 @@ class QtAudioBackend(QObject):
             raise PlaybackBackendError("The authorized audio output disappeared")
 
     def start_muted(self, generation: int, source: Path) -> None:
+        self.start_at_muted(generation, source, 0)
+
+    def start_at_muted(self, generation: int, source: Path, position_ms: int) -> None:
         output = self._bound_output()
         if self._identifier not in self._devices():
             raise PlaybackBackendError("The selected audio output disappeared")
@@ -143,8 +146,27 @@ class QtAudioBackend(QObject):
         player.errorOccurred.connect(
             lambda _error, _message: self._report_end(generation, failed=True)
         )
+        if position_ms:
+
+            def seek_loaded(status: QMediaPlayer.MediaStatus) -> None:
+                if (
+                    generation != self._media_generation
+                    or status is not QMediaPlayer.MediaStatus.LoadedMedia
+                ):
+                    return
+                player.mediaStatusChanged.disconnect(seek_loaded)
+                if not player.isSeekable() or not 0 <= position_ms < player.duration():
+                    self._report_end(generation, failed=True)
+                    return
+                player.setPosition(position_ms)
+                if player.position() != position_ms:
+                    self._report_end(generation, failed=True)
+                    return
+                player.play()
+
+            player.mediaStatusChanged.connect(seek_loaded)
         player.setSource(QUrl.fromLocalFile(str(source)))
-        if self._media_generation == generation:
+        if not position_ms and self._media_generation == generation:
             player.play()
 
     def _playback_state(self, generation: int, state: QMediaPlayer.PlaybackState) -> None:

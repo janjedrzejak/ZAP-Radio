@@ -201,6 +201,16 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Estimated complexity** L
 - **Definition of Done** Commit queue and cleanup tests with quota evidence.
 
+### M3-03 follow-up · Optional loudness correction
+
+- **Scope** Add a persisted option to prepare tracks at their original level.
+  Keep the verified PCM requirement and peak ceiling. Abort an active render
+  when the operator changes the recipe and validate work for the selected mode.
+- **Acceptance** Check original-level rendering, over-limit rejection,
+  preference migration, restart, cache separation and operator controls.
+  [Develop PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50) ·
+  [Main PR #51](https://github.com/janjedrzejak/ZAP-Radio/pull/51)
+
 ## M3-04 · Play validated playlists and record history
 
 - **Status** Integrated into `develop`. Scheduled transitions use simulated transport during integration tests. Physical acceptance remains M6.
@@ -214,6 +224,19 @@ GitHub title. [GitHub Issues](https://github.com/janjedrzejak/ZAP-Radio/issues) 
 - **Test requirements** Test skips, history, resume, deterministic shuffle and end/cancel races.
 - **Estimated complexity** L
 - **Definition of Done** Commit track transitions and retention tests.
+
+### M3-04 follow-up · Broadcast queue and controls
+
+- **Status** Open for review against the M5.5 integration baseline.
+  [PR #50](https://github.com/janjedrzejak/ZAP-Radio/pull/50)
+- **Scope** Persist and project the per-playlist queue, add music pause and resume,
+  add a prepared announcement, and let one USB MIDI button request the same action.
+- **Acceptance** Verify ABC across cutoff and restart, alternating playlists,
+  shuffle and sequence edits, invalidated media, schedule exceptions, STOP and
+  source isolation, MIDI edge filtering, and the Warsaw dashboard queue.
+- **Hardware gate** Verify one real controller with learn, hold, release,
+  disconnect and reconnect. Verify PA priority and the acoustic cutoff in M6.
+  [Original issue #18](https://github.com/janjedrzejak/ZAP-Radio/issues/18)
 
 ## M4-01 · Finish dashboard and accessible navigation
 

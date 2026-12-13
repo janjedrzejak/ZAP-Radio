@@ -1,7 +1,10 @@
+import wave
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from threading import Event, get_ident
 from time import monotonic
 
+import pytest
 from PySide6.QtCore import QObject, Signal
 
 from zap_radio.audio import qt_thread
@@ -114,5 +117,45 @@ def test_operator_grant_cuts_output_with_gui_loop_blocked(qapp, tmp_path, monkey
         gains = [value for action, value in backend.trace if action == "gain"]
         assert len(gains) >= 2 and max(gains) == 0.06 and gains[-1] < gains[0]
         assert next(value for action, value in backend.trace if action == "stop") < deadline
+    finally:
+        assert audio.close()
+
+
+def test_native_qt_reopens_silent_pcm_at_captured_position(qapp, qtbot, tmp_path):
+    source = tmp_path / "silent.wav"
+    with wave.open(str(source), "wb") as stream:
+        stream.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+        stream.writeframes(b"\0" * (192000 * 5))
+    audio = QtAudioThread(lambda playlist: source, lambda: GainSettings(0.06, 0.06, 0))
+    try:
+        outputs = audio.outputs()
+        if not outputs:
+            pytest.skip("No native Qt audio endpoint")
+        audio.bind_muted(outputs[0].identifier)
+        audio.set_master(1, True)
+        deadline = monotonic() + 8
+        with qtbot.waitSignal(audio.playbackStarted, timeout=4000):
+            audio.start_source(replace(command(1, deadline), await_confirmation=True), source)
+        audio.confirm_started(1)
+        backend = audio._worker.backend
+
+        def reached_offset():
+            status = audio._call(backend.playback_status)
+            return status is not None and status[1] >= 600
+
+        qtbot.waitUntil(reached_offset, timeout=3000)
+        position = audio.stop_with_position(1)
+        assert position >= 600 and audio._call(backend.playback_status) is None
+        with qtbot.waitSignal(audio.playbackStarted, timeout=4000):
+            audio.start_source(
+                replace(command(2, deadline), position_ms=position, await_confirmation=True),
+                source,
+            )
+        audio.confirm_started(2)
+        status = audio._call(backend.playback_status)
+        assert status is not None and status[0] == 2 and position <= status[1] < position + 500
+        assert audio._call(backend.effective_gain) == 0
+        audio.stop(2)
+        assert audio._call(backend.playback_status) is None
     finally:
         assert audio.close()

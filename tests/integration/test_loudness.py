@@ -64,3 +64,36 @@ def test_real_silence_is_rejected(media_tools, tmp_path):
     with pytest.raises(MediaToolError, match="invalid_loudness"):
         Normalizer(media_tools, lambda: False).render(source, output, NormalizationSettings())
     assert not output.exists()
+
+
+def test_original_level_preparation_skips_correction_and_preserves_input_level(
+    media_tools, tmp_path
+):
+    source_path = tmp_path / "quiet.wav"
+    synthesize(source_path, 2000)
+    source = inspect_source(source_path, media_tools)
+    settings = NormalizationSettings(enabled=False)
+    filters = []
+
+    class TracingRunner:
+        def run(self, tool, args, *, timeout):
+            filters.append(args[args.index("-af") + 1])
+            return media_tools.run(tool, args, timeout=timeout)
+
+    renderer = Normalizer(TracingRunner(), lambda: False)
+    result = renderer.render(source, tmp_path / "original.wav", settings)
+    assert len(filters) == 2 and "loudnorm" not in filters[0] and "loudnorm" in filters[1]
+    original = Normalizer(media_tools, lambda: False).measure(source_path, settings)
+    assert result.integrated == pytest.approx(original.integrated, abs=0.1)
+    assert abs(result.integrated - settings.target_lufs) > 1
+    assert fingerprint(source_path) == source.digest
+
+
+def test_original_level_preparation_still_rejects_excessive_true_peak(media_tools, tmp_path):
+    source_path = tmp_path / "loud.wav"
+    synthesize(source_path, 32000)
+    source = inspect_source(source_path, media_tools)
+    settings = NormalizationSettings(maximum_dbtp=-6, enabled=False)
+    normalizer = Normalizer(media_tools, lambda: False)
+    with pytest.raises(MediaToolError, match="outside_tolerance"):
+        normalizer.render(source, tmp_path / "too-loud.wav", settings)

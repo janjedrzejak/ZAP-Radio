@@ -101,6 +101,16 @@ class _AudioWorker(QObject):
         self.backend.require_output(identifier)
         self.engine.start_grant(grant)
 
+    def stop_with_position(self, generation: int) -> int:
+        status = self.backend.playback_status()
+        if status is None or status[0] != generation:
+            raise PlaybackBackendError("The scheduled media position is unavailable")
+        self.engine.stop(generation)
+        return status[1]
+
+    def confirm_started(self, generation: int) -> None:
+        self.engine.started(generation, confirmed=True)
+
     def shutdown(self) -> None:
         try:
             self.engine.close()
@@ -214,6 +224,12 @@ class QtAudioThread(QObject):
 
     def stop(self, generation: int) -> None:
         self._call(self._worker.engine.stop, generation)
+
+    def stop_with_position(self, generation: int) -> int:
+        return self._call(self._worker.stop_with_position, generation)
+
+    def confirm_started(self, generation: int) -> None:
+        self._call(self._worker.confirm_started, generation)
 
     def close(self) -> bool:
         if self._thread.isRunning():

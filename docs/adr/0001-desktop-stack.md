@@ -49,3 +49,21 @@ packaging gate.
 [Qt device identifier](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QAudioDevice.html) ·
 [Qt player output attachment](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaPlayer.html) ·
 [Qt worker-object threading](https://doc.qt.io/qtforpython-6/PySide6/QtCore/QThread.html)
+
+## MIDI input
+
+The Windows adapter opens one input with the system WinMM library through
+Python's standard ctypes module. It keeps the WinMM thread limited to collecting
+short messages and uses a separate worker for enumeration and input lifecycle.
+The deployment uses the operating system's winmm.dll and adds no third-party
+dependency or redistributed binary.
+
+A saved endpoint uses the manufacturer's and product's WinMM identifiers plus
+the reported name. Indistinguishable endpoints are excluded. Disconnect,
+driver errors, queue overflow and stale events discard the input session.
+The learned channel and note number or on/off controller number apply only to
+that endpoint. An initial release after opening a session arms the binding.
+Learning consumes the press. Packet capture times suppress late arrivals from
+an announcement that has already finished. The MIDI adapter has no access to
+the audio port.
+[Microsoft WinMM MIDI input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiinopen)

@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+from json import dumps, loads
 from uuid import uuid4
 
 from zap_radio.database.store import Database
@@ -17,6 +18,17 @@ def validate_playlist_name(name: str) -> str:
     return name
 
 
+def decode_order(value: str | None) -> tuple[int, ...]:
+    if value is None:
+        return ()
+    order = loads(value)
+    if not isinstance(order, list) or any(type(track) is not int or track < 1 for track in order):
+        raise ValueError("Invalid persisted shuffle order")
+    if len(set(order)) != len(order):
+        raise ValueError("Duplicate track in persisted shuffle order")
+    return tuple(order)
+
+
 @dataclass(frozen=True, slots=True)
 class Playlist:
     id: str
@@ -26,6 +38,7 @@ class Playlist:
     track_ids: tuple[int, ...]
     cursor_track: int | None
     cursor_cycle: int
+    cursor_order: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +48,8 @@ class HistoryEntry:
     track_title: str
     event: str
     cursor: tuple[int, int, str] | None = None
+    cursor_order: tuple[int, ...] = ()
+    source: str = "music"
 
 
 class PlaylistStore:
@@ -42,8 +57,8 @@ class PlaylistStore:
         self.database = database
 
     @contextmanager
-    def _transaction(self):
-        with self.database.transaction() as connection:
+    def _transaction(self, *, timeout: float = 1.0):
+        with self.database.transaction(timeout=timeout) as connection:
             self.database.require_current_schema(connection)
             yield connection
 
@@ -65,9 +80,12 @@ class PlaylistStore:
                     tuple(members.get(key, ())),
                     cursor,
                     cycle,
+                    decode_order(order),
                 )
-                for key, name, shuffle, resume, cursor, cycle in connection.execute(
-                    """SELECT id,name,shuffle,resume,cursor_track,cursor_cycle FROM playlists
+                for key, name, shuffle, resume, cursor, cycle, order in connection.execute(
+                    """SELECT id,name,shuffle,resume,COALESCE(cursor_anchor,cursor_track),
+                        cursor_cycle,cursor_order
+                        FROM playlists
                         ORDER BY name_key"""
                 )
             )
@@ -77,7 +95,7 @@ class PlaylistStore:
         key = uuid4().hex
         with self._transaction() as connection:
             connection.execute(
-                "INSERT INTO playlists(id,name,name_key) VALUES (?,?,?)",
+                "INSERT INTO playlists(id,name,name_key,resume) VALUES (?,?,?,1)",
                 (key, name, name.casefold()),
             )
         return key
@@ -99,9 +117,11 @@ class PlaylistStore:
             connection.execute(
                 """UPDATE playlists SET shuffle=?,resume=?,
                     cursor_track=CASE WHEN shuffle=? AND ? THEN cursor_track ELSE NULL END,
-                    cursor_cycle=CASE WHEN shuffle=? AND ? THEN cursor_cycle ELSE 0 END
+                    cursor_cycle=CASE WHEN shuffle=? AND ? THEN cursor_cycle ELSE 0 END,
+                    cursor_order=CASE WHEN shuffle=? AND ? THEN cursor_order ELSE NULL END,
+                    cursor_anchor=CASE WHEN shuffle=? AND ? THEN cursor_anchor ELSE NULL END
                     WHERE id=?""",
-                (shuffle, resume, shuffle, resume, shuffle, resume, key),
+                (shuffle, resume, *((shuffle, resume) * 4), key),
             )
 
     def add(self, key: str, track_id: int) -> None:
@@ -119,7 +139,8 @@ class PlaylistStore:
                 "DELETE FROM playlist_tracks WHERE playlist_id=? AND track_id=?", (key, track_id)
             )
             connection.execute(
-                "UPDATE playlists SET cursor_track=NULL WHERE id=? AND cursor_track=?",
+                """UPDATE playlists SET cursor_track=NULL,cursor_cycle=0
+                    WHERE id=? AND cursor_track=? AND shuffle=0""",
                 (key, track_id),
             )
 
@@ -153,20 +174,33 @@ class PlaylistStore:
                 ],
             )
 
-    def write_history(self, entries: tuple[HistoryEntry, ...], now: int) -> None:
-        with self._transaction() as connection:
+    def write_history(
+        self, entries: tuple[HistoryEntry, ...], now: int, *, timeout: float = 1.0
+    ) -> None:
+        with self._transaction(timeout=timeout) as connection:
             connection.executemany(
-                """INSERT INTO playback_history(occurred_at,playlist_name,track_title,event)
-                    VALUES (?,?,?,?)""",
-                [(e.occurred_at, e.playlist_name, e.track_title, e.event) for e in entries],
+                """INSERT INTO playback_history(occurred_at,playlist_name,track_title,event,source)
+                    VALUES (?,?,?,?,?)""",
+                [
+                    (e.occurred_at, e.playlist_name, e.track_title, e.event, e.source)
+                    for e in entries
+                ],
             )
             connection.executemany(
-                """UPDATE playlists SET cursor_track=?,cursor_cycle=?
+                """UPDATE playlists SET cursor_track=?,cursor_cycle=?,
+                    cursor_order=?,cursor_anchor=?
                     WHERE id=? AND resume=1 AND EXISTS (
                         SELECT 1 FROM playlist_tracks WHERE playlist_id=playlists.id AND track_id=?
                     )""",
                 [
-                    (track, cycle, key, track)
+                    (
+                        track,
+                        cycle,
+                        dumps(e.cursor_order) if e.cursor_order else None,
+                        track if e.cursor_order else None,
+                        key,
+                        track,
+                    )
                     for e in entries
                     if e.cursor
                     for track, cycle, key in (e.cursor,)
@@ -185,9 +219,10 @@ class PlaylistStore:
         with self.database.connect() as connection:
             self.database.require_current_schema(connection)
             return tuple(
-                HistoryEntry(*row)
-                for row in connection.execute(
-                    """SELECT occurred_at,playlist_name,track_title,event FROM playback_history
+                HistoryEntry(at, playlist, title, event, source=source)
+                for at, playlist, title, event, source in connection.execute(
+                    """SELECT occurred_at,playlist_name,track_title,event,source
+                        FROM playback_history
                     ORDER BY id DESC LIMIT ?""",
                     (limit,),
                 )

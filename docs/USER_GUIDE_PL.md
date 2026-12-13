@@ -150,8 +150,18 @@ i zapisać blokadę, użyj **STOP awaryjny**.
    Możesz też zaznaczyć uchwyt klawiszem Tab i użyć strzałki w górę lub w dół.
    Zapisana kolejność decyduje o emisji sekwencyjnej.
 6. Wybierz **Kolejność losowa** lub **Kolejność sekwencyjna**. Opcja
-   **Kontynuuj kolejkę przy następnej przerwie** pozwala przejść do następnego
-   utworu po ostatnio uruchomionym.
+   **Kontynuuj kolejkę przy następnej przerwie** jest włączona dla nowych i
+   zaktualizowanych playlist. Jeśli przerwa skończy się w połowie utworu A,
+   następna przerwa z tą samą playlistą zacznie się od utworu B, również po
+   ponownym uruchomieniu programu. Każda playlista pamięta własne miejsce.
+   Wyłącz tę opcję dla playlist, które mają zaczynać od początku przy każdej
+   przerwie.
+
+Program pomija utwory niedostępne i po dojściu do końca kolejki zaczyna nowy
+cykl. Po zmianie kolejności sekwencyjnej wybiera kolejny utwór za ostatnim
+odtworzonym. Jeśli usuniesz ostatnio odtworzony utwór, zacznie od początku
+listy. W trybie losowym program kończy zapisaną kolejność bieżącego cyklu,
+pomija usunięte utwory, a nowe pozycje uwzględnia w kolejnym losowaniu.
 
 Aby zmienić nazwę wybranej playlisty, kliknij **Zmień nazwę**, wpisz nową
 nazwę i wybierz **Zapisz nazwę**. Utwory, kolejność i przypisania w harmonogramie
@@ -159,14 +169,61 @@ zostaną zachowane. Aby usunąć playlistę, kliknij **Usuń playlistę** i potw
 Utwory pozostaną w bibliotece. Przerwy używające usuniętej playlisty będą
 wyciszone do czasu zmiany przypisania.
 
-W **Ustawieniach systemu** rozwiń **Ustawienia zaawansowane**, aby zmienić
-docelową głośność i limit wartości szczytowej. Domyślne wartości to −18 LUFS
-i −2 dBTP. Po zapisaniu utwory zostaną przeliczone w tle.
+W **Ustawieniach systemu**, w sekcji **Normalizacja głośności**, wybierz
+**Wyłącz normalizację**, by skrócić przygotowanie nagrań. Program zachowa
+poziom z pliku i sprawdzi limit szczytowy gotowego nagrania. Pozycje
+przekraczające limit zostaną pominięte. Różnice głośności między nagraniami
+będą słyszalne. Przycisk **Włącz normalizację** przywraca wyrównywanie poziomów.
+Szybki komunikat nadal przechodzi normalizację, nawet jeśli muzyka gra z
+oryginalnym poziomem.
+
+Zmiana trybu przerywa bieżące przeliczanie i wstrzymuje automatyzację.
+Po przygotowaniu biblioteki włącz automatyzację ponownie. W **Ustawieniach
+zaawansowanych** możesz ustawić poziom docelowy i limit szczytowy.
+Domyślne wartości to −18 LUFS i −2 dBTP. Limit szczytowy obowiązuje w obu trybach.
+
+## Pauza i lista emisyjna
+
+Na **Pulpicie emisyjnym** wybierz **Pauza**, aby wyciszyć muzykę i zachować
+miejsce w utworze. **Wznów** wraca do zapamiętanego miejsca po sprawdzeniu
+przerwy, wyjścia i nagrania. Odliczanie przerwy biegnie podczas pauzy.
+Gdy zacznie się końcowe wyciszanie, wznowienie nie będzie już dostępne.
+Kolejna przerwa zacznie się zgodnie z kolejką playlisty. **Wstrzymaj
+automatyzację** wyłącza kolejne zaplanowane emisje. **STOP awaryjny**
+przerywa także komunikat i anuluje oczekujące wznowienie.
+
+Przewijana **Lista emisyjna** grupuje utwory od bieżącej przerwy do końca dnia.
+Godziny są podane w czasie warszawskim. Bieżący utwór pokazuje rzeczywisty
+start. Następne wejścia to prognozy. Podczas pauzy ich godziny zależą od chwili
+wznowienia. Zapis **1:20 z 3:45** oznacza, że w zaplanowanym czasie zmieści się
+minuta i 20 sekund utworu trwającego 3 minuty i 45 sekund.
+
+## Szybki komunikat i USB MIDI
+
+1. W **Ustawieniach systemu** odszukaj **Szybki komunikat** i wybierz **Wybierz
+   MP3 lub WAV**. Wskaż jedno wcześniej nagrane nagranie. Program doda je do
+   biblioteki i przygotuje w tle. Zrób to przed emisją. Przygotowanie może
+   wymagać ponownego włączenia automatyzacji po zakończeniu normalizacji.
+2. Na pulpicie sprawdź nazwę nagrania i wybierz **Nadaj komunikat** podczas
+   uprawnionej emisji. Jeśli nagranie jest gotowe i zmieści się przed końcem,
+   muzyka ustąpi komunikatowi na tym samym wyjściu. Po komunikacie odtwarzanie
+   wróci od zapisanego miejsca, o ile nadal trwa uprawniona przerwa. Muzyka
+   wstrzymana przyciskiem **Pauza** pozostanie w pauzie.
+3. Aby użyć kontrolera, wybierz go pod **Wejście USB MIDI**. Kliknij **Przypisz
+   przycisk**, naciśnij i zwolnij fizyczny przycisk. Program obsługuje nutę MIDI
+   albo komunikat CC wysyłający 127 przy naciśnięciu i 0 przy zwolnieniu.
+   Po uruchomieniu programu lub ponownym podłączeniu kontrolera naciśnij i
+   zwolnij przycisk, jeśli widzisz stan **oczekiwanie na zwolnienie**. To uzbroi
+   wejście na kolejne naciśnięcie. Przycisk ekranowy działa również bez kontrolera.
+
+Komunikat podlega temu samemu MUTE i limitowi głośności co muzyka. Priorytet
+dzwonka i mikrofonu zależy od szkolnej instalacji nagłośnieniowej.
 
 ## Historia emisji
 
 **Historia emisji** pokazuje ostatnie 100 zapisanych zdarzeń w czasie
-warszawskim. Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
+warszawskim. Przebieg nadawania nagrania znajdziesz pod etykietą **Komunikat**.
+Wyszukaj nazwę utworu lub playlisty i wybierz rodzaj zdarzenia,
 aby zawęzić listę. Filtr dotyczy widocznej historii.
 
 ## Kopia zapasowa konfiguracji
