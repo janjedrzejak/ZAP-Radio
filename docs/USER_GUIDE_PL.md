@@ -127,8 +127,10 @@ i zapisać blokadę, użyj **STOP awaryjny**.
 
 ## Biblioteka muzyki i playlisty
 
-1. W **Bibliotece muzyki** wybierz **Importuj pliki** lub **Importuj folder**.
-   Aplikacja sprawdzi pliki MP3 i WAV w tle. Import folderu obejmuje podfoldery.
+1. W **Bibliotece muzyki** wybierz **Importuj pliki**. Przytrzymaj **Ctrl** i klikaj
+   wybrane pliki MP3 lub WAV. Aby zaznaczyć zakres, kliknij pierwszy plik,
+   a następnie ostatni z wciśniętym **Shift**. Kliknij **Dodaj**, aby przesłać
+   zaznaczone pliki do importu w tle. Opcja **Importuj folder** obejmuje też podfoldery.
 2. Po pomiarze gotowe pozycje otrzymają stan **Gotowy**. Jeśli plik został
    odrzucony albo przeniesiony, sprawdź komunikat. Wybierz **Sprawdź ponownie**,
    aby powtórzyć sprawdzenie lub odbudować brakujące wyniki.
