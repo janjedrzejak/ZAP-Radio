@@ -1,5 +1,8 @@
 from pathlib import Path, PurePosixPath
+import json
+import os
 import runpy
+from hashlib import file_digest
 
 from PyInstaller.depend.bindepend import get_imports
 
@@ -56,12 +59,17 @@ if logo.is_file():
     data.append((str(logo), "zap_radio/resources/branding"))
 tools = runpy.run_path(str(source / "audio" / "tools.py"))
 ffmpeg = tools["tool_directory"]()
-if (ffmpeg / "ffmpeg.exe").is_file() and (ffmpeg / "ffprobe.exe").is_file():
-    for binary in (*ffmpeg.glob("*.dll"), ffmpeg / "ffmpeg.exe", ffmpeg / "ffprobe.exe"):
-        data.append((str(binary), "zap_radio/tools/ffmpeg"))
-    for notice in ffmpeg.parent.iterdir():
-        if notice.is_file() and notice.name.upper().startswith(("LICENSE", "COPYING", "README")):
-            data.append((str(notice), "zap_radio/tools/ffmpeg"))
+if os.name == "nt":
+    pin = json.loads((root / "packaging" / "ffmpeg-lock.json").read_text(encoding="utf-8"))
+    if tools["WINDOWS_BUILD"] != pin["build"]:
+        raise ValueError("The normalization cache build ID must match the pinned FFmpeg build")
+    for relative, expected in pin["files"].items():
+        component = ffmpeg.parent / relative
+        with component.open("rb") as stream:
+            if file_digest(stream, "sha256").hexdigest() != expected:
+                raise ValueError(f"Unverified FFmpeg component: {relative}")
+        # Data entries are copied as files without PyInstaller binary processing.
+        data.append((str(component), "zap_radio/tools/ffmpeg"))
 
 analysis = Analysis(
     [str(source / "__main__.py")],

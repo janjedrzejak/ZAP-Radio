@@ -29,7 +29,7 @@ ColumnLayout {
     readonly property string dateLabel: calendar.date
         ? new Date(calendar.date + "T12:00:00").toLocaleDateString(Qt.locale("pl_PL"), "dddd, dd.MM.yyyy") : ""
     readonly property string libraryFailure: controller.library?.status === "tools_unavailable"
-        ? qsTr("Brak narzędzi normalizacji.") : controller.library?.status === "storage_error"
+        ? (controller.library?.toolDiagnostic ?? "") : controller.library?.status === "storage_error"
         ? qsTr("Błąd danych biblioteki.") : ""
     spacing: view.compact ? 9 : 14
 

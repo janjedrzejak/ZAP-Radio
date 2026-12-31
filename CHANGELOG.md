@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Pin and verify the Windows FFmpeg archive and its shipped binaries, record
+  DLL imports and signatures, and support Authenticode for the per-user
+  installer, uninstaller and selected payload files.
+- Diagnose unavailable media tools on the background library worker, stop
+  affected import batches and allow explicit recovery. Exercise installed
+  synthetic-media import and validated normalization in the 0.1.0.13 installer
+  rehearsal. [#54](https://github.com/janjedrzejak/ZAP-Radio/issues/54)
+
+
 ## 0.1.0-dev
 
 - Define delivery milestones, product requirements and safety acceptance criteria.

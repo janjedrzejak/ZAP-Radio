@@ -11,6 +11,7 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QSignalSpy, QTest
 
+from zap_radio.audio.tools import ToolHealth, ToolUnavailable
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.store import Database
 from zap_radio.library.playlists import PlaylistPlayback
@@ -19,6 +20,16 @@ from zap_radio.library.sources import FileStamp, Source, fingerprint
 from zap_radio.main import load_shell
 from zap_radio.ui.controller import ShellController
 from zap_radio.ui.library import LibraryControls
+
+
+def synthetic_wave(path):
+    with wave.open(str(path), "wb") as stream:
+        rate = 16000
+        stream.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        samples = array(
+            "h", (round(1200 * math.sin(2 * math.pi * 440 * t / rate)) for t in range(rate * 4))
+        )
+        stream.writeframes(samples.tobytes())
 
 
 def test_shell_imports_and_normalizes_without_blocking_operator(
@@ -37,13 +48,7 @@ def test_shell_imports_and_normalizes_without_blocking_operator(
     (window,) = engine.rootObjects()
     music = tmp_path / "music"
     music.mkdir()
-    with wave.open(str(music / "synthetic.wav"), "wb") as stream:
-        rate = 16000
-        stream.setparams((1, 2, rate, 0, "NONE", "not compressed"))
-        samples = array(
-            "h", (round(1200 * math.sin(2 * math.pi * 440 * t / rate)) for t in range(rate * 4))
-        )
-        stream.writeframes(samples.tobytes())
+    synthetic_wave(music / "synthetic.wav")
 
     def ready():
         controls.refresh()
@@ -284,9 +289,7 @@ def test_normalization_progress_locks_playlist_edits_without_resetting_tracks(
     (window,) = engine.rootObjects()
     window.resize(1366, 960)
     window.setProperty("currentPage", 2)
-    library._tools.directory.mkdir()
-    for tool in ("ffmpeg", "ffprobe"):
-        library._tools.executable(tool).touch()
+    library._tools.health = ToolHealth("ready")
     begun = [Event(), Event()]
     finish = [Event(), Event()]
 
@@ -468,6 +471,62 @@ def test_playlist_management_shows_current_name_and_updates_membership_tags(qapp
         assert library.playlists.playlists()[0].id == other_id
         assert len(library.tracks.tracks()) == 2
     finally:
+        window.close()
+        library.close()
+        safety.finish()
+
+
+def test_tool_failure_aborts_import_batch_and_stop_stays_responsive(
+    qapp, qtbot, tmp_path, monkeypatch, media_tools
+):
+    library, controller, safety = library_shell(tmp_path)
+    controls = controller.library
+    library._tools.directory = media_tools.directory
+    real_run = library._tools._run
+    entered, finish = Event(), Event()
+    starts = []
+
+    def blocked(tool, args, **kwargs):
+        if tool == "ffmpeg" and args != ["-version"] and not finish.is_set():
+            starts.append(tool)
+            entered.set()
+            assert finish.wait(10)
+            raise ToolUnavailable(ToolHealth("policy_blocked", tool, 1260))
+        return real_run(tool, args, **kwargs)
+
+    monkeypatch.setattr(library._tools, "_run", blocked)
+    paths = (tmp_path / "one.wav", tmp_path / "two.wav")
+    for path in paths:
+        synthetic_wave(path)
+    engine = load_shell(controller)
+    (window,) = engine.rootObjects()
+    window.setProperty("currentPage", 2)
+    library.start()
+
+    def status(code):
+        controls.refresh()
+        return controls.status == code
+
+    try:
+        assert library.import_paths(paths)
+        qtbot.waitUntil(entered.is_set, timeout=6000)
+        stop = window.findChild(QObject, "emergencyStopButton")
+        assert QMetaObject.invokeMethod(stop, "clicked")
+        assert safety.snapshot.emergency_stop
+        finish.set()
+        qtbot.waitUntil(lambda: status("tools_unavailable"), timeout=6000)
+        label = window.findChild(QObject, "libraryStatus")
+        assert "Normalizacja niedostępna" in label.property("text")
+        assert starts == ["ffmpeg"]
+        assert not library.tracks.tracks()
+        assert library.retry()
+        qtbot.waitUntil(lambda: status("operation_complete"), timeout=6000)
+        assert library.import_paths(paths)
+        qtbot.waitUntil(lambda: bool(library.snapshot.ready_tracks), timeout=20000)
+        assert all(track.status == "verified" for track in library.tracks.tracks())
+        assert safety.snapshot.emergency_stop
+    finally:
+        finish.set()
         window.close()
         library.close()
         safety.finish()

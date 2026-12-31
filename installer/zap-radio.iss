@@ -38,6 +38,10 @@ OutputDir={#PackageOutput}
 OutputBaseFilename={#SetupName}
 Compression=lzma2/fast
 SolidCompression=yes
+#ifdef SignedRelease
+SignTool=ZapSign
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
