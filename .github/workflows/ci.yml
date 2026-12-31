@@ -93,6 +93,7 @@ jobs:
             .local/test-evidence/installed/*.log
             .local/test-evidence/installed/installed-signatures.json
             .local/test-evidence/installed/*/media-verification.json
+          include-hidden-files: true
           if-no-files-found: warn
       - name: Retain the unsigned validation installer in private repositories
         if: github.event.repository.private
