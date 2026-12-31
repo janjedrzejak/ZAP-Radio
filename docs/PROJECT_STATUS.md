@@ -18,6 +18,21 @@ workstation compatibility require Windows evidence.
 [0.1.0.12 evidence](https://github.com/janjedrzejak/ZAP-Radio/pull/52) ·
 [Validation procedure](DEPLOYMENT.md#windows-tool-execution-incident)
 
+- **Hosted Windows Server 2022, 2026-12-31.** All 209 tests passed with the
+  pinned Windows tools, including the native missing-DLL test. Ruff, QML
+  lint, frozen startup, fresh candidate installation, installed synthetic
+  WAV import, validated PCM, upgrade from a rebuilt 0.1.0.10 application,
+  preservation of the synthetic SQLite profile and media, running guard,
+  rollback and uninstall passed. The candidate setup, uninstaller and
+  separate FFmpeg tools reported `NotSigned`.
+  [CI run and reports](https://github.com/janjedrzejak/ZAP-Radio/actions/runs/53035878062)
+- **Cloud Linux, 2026-12-31.** 208 tests passed with the corresponding
+  upstream Linux build. The Windows-only loader test was skipped.
+- **Operational gates.** Local Windows rehearsal with the original previous
+  installer, disconnected clean Windows 11 acceptance and independent
+  workstation acceptance are pending. Keep the P0 issue open for that
+  evidence. [Integration PR #55](https://github.com/janjedrzejak/ZAP-Radio/pull/55)
+
 ## Milestones and issues
 
 M0 through M3 were approved and integrated into `develop`.

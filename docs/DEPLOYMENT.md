@@ -72,8 +72,8 @@ release destination and provide the installer SHA-256 separately.
 
 The operator reported Windows Security blocking FFmpeg and FFprobe in an
 independent validation installation. Record the installer version and
-SHA-256 before classifying it. The exact affected binary version and blocking
-mechanism are pending. CI and historical M5.5 evidence are tracked separately.
+SHA-256 before classifying it. The 0.1.0.10 baseline and the 0.1.0.12 review source both pin the legacy
+archive. The exact affected binary version and blocking mechanism are pending. CI and historical M5.5 evidence are tracked separately.
 [Incident #54](https://github.com/janjedrzejak/ZAP-Radio/issues/54)
 
 On the affected machine, retain the protection notification and timestamp,
@@ -98,7 +98,13 @@ A code integrity or Smart App Control block needs its own assessment and
 may require a trusted signing identity or an organization-approved policy.
 [Microsoft sample submission](https://www.microsoft.com/wdsi/filesubmission)
 
-The unsigned validation installer is for controlled testing. On clean Windows
+The unsigned validation installer is for controlled testing. The FFmpeg
+provider lists Windows 10 22H2 as its minimum supported baseline. The
+older Windows versions accepted by the installer need separate validation.
+Its month-end FFmpeg archive is kept upstream for two years. Preserve the
+verified archive with authorized build inputs for later offline rebuilds.
+[Upstream retention and platform support](https://github.com/FFmpeg-Builds/FFmpeg-Builds/blob/f9657781b2b015692f7de1cbb54cb5a8301eb323/README.md)
+ On clean Windows
 11 and again on the independent operator workstation, verify the delivered
 hash, keep security controls active and use a standard account. Disconnect
 network access after securely transferring the candidate and retained older
