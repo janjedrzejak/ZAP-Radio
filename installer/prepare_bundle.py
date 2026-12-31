@@ -1,6 +1,7 @@
 """Stage runtime notices and an inventory for the exact Windows installer payload."""
 
 import ctypes
+import json
 import os
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ def ffmpeg_notices(bundle: Path, notices: Path) -> None:
     tools = bundle / "_internal" / "zap_radio" / "tools" / "ffmpeg"
     shutil.copyfile(tools / "LICENSE.txt", notices / "ffmpeg-tools-LGPL-3.txt")
     versions = []
+    pin = json.loads((notices / "ffmpeg-inventory.json").read_text("utf-8"))
     for name in ("ffmpeg", "ffprobe"):
         result = subprocess.run(
             [str(tools / f"{name}.exe"), "-version"],
@@ -28,6 +30,11 @@ def ffmpeg_notices(bundle: Path, notices: Path) -> None:
             check=True,
             timeout=10,
         )
+        expected = pin["provenance"]["version"]
+        if not result.stdout.startswith(f"{name} version {expected} "):
+            raise ValueError(f"Unexpected {name} version")
+        if "--enable-gpl" in result.stdout.split() or "--enable-nonfree" in result.stdout.split():
+            raise ValueError(f"{name} advertised a GPL or nonfree build")
         versions.append(result.stdout)
     (notices / "ffmpeg-tools-build.txt").write_text("\n".join(versions), encoding="utf-8")
 

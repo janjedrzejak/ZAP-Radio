@@ -17,6 +17,17 @@ from zap_radio.scheduler.evaluator import SCHOOL_TIME_ZONE
 from zap_radio.ui.track_list import TrackListModel
 from zap_radio.ui.waveform import WaveformControls
 
+TOOL_PROBLEMS = {
+    "missing": "brak pliku wykonywalnego",
+    "dependency_missing": "brak wymaganej biblioteki lub jej funkcji",
+    "access_denied": "odmowa dostępu",
+    "policy_blocked": "system odrzucił uruchomienie z powodu zasad lub weryfikacji podpisu",
+    "invalid_executable": "nieprawidłowy program lub niezgodna architektura",
+    "timeout": "przekroczono czas uruchamiania",
+    "unexpected_exit": "program zakończył działanie w nieoczekiwany sposób",
+    "start_failed": "nie udało się uruchomić programu",
+}
+
 
 class LibraryControls(QObject):
     stateChanged = Signal()
@@ -153,9 +164,17 @@ class LibraryControls(QObject):
             self._message
             or self._snapshot.error
             or self._snapshot.busy
-            or ("tools_unavailable" if not self._service.tools_available else "")
+            or ("tools_unavailable" if self.toolDiagnostic else "")
             or self._snapshot.notice
         )
+
+    @Property(str, notify=stateChanged)
+    def toolDiagnostic(self) -> str:
+        health = self._snapshot.tool_health
+        problem = TOOL_PROBLEMS.get(health.code)
+        if problem is None:
+            return ""
+        return f"Normalizacja niedostępna. {health.tool}: {problem}. Skontaktuj się z IT."
 
     @Property(str, notify=stateChanged)
     def playingTrack(self) -> str:

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from zap_radio import VERSION
 from zap_radio.audio.qt_thread import QtAudioThread
-from zap_radio.audio.tools import MediaToolError, MediaTools, tool_directory
+from zap_radio.audio.tools import MediaTools, tool_directory
 from zap_radio.core.safety import SafetyService
 from zap_radio.database.audio_output import AudioOutputStore
 from zap_radio.database.master import MasterStore
@@ -39,7 +39,8 @@ from zap_radio.ui.operator_audio import OperatorAudioControls
 from zap_radio.ui.recovery import RecoveryControls
 from zap_radio.ui.schedule import ScheduleControls
 from zap_radio.ui.waveform import WaveformControls
-from zap_radio.windows import hold_installation_mutex, startup_registration
+from zap_radio.verify_media import verify_media
+from zap_radio.windows import hold_installation_mutex, startup_registration, suppress_loader_dialogs
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 LOGO = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
@@ -63,6 +64,9 @@ def load_shell(
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    suppress_loader_dialogs()
+    if len(args) == 2 and args[0] == "--verify-installed-media":
+        return verify_media(Path(args[1]))
     smoke_test = args == ["--smoke-test"]
     app = QApplication(["zap-radio"])
     app.setApplicationName("ZAP Radio")
@@ -283,6 +287,17 @@ def _run_shell(
                 status = "Automatyzacja wyłączona"
             desktop.set_status(status)
 
+    last_health = None
+
+    def record_tool_health() -> None:
+        nonlocal last_health
+        health = library.snapshot.tool_health
+        if health != last_health and health.code != "checking":
+            last_health = health
+            native = "" if health.native_code is None else f"_0x{health.native_code:08x}"
+            diagnostics.event(f"media_tools_{health.code}_{health.tool or 'both'}{native}")
+
+    library_controls.stateChanged.connect(record_tool_health)
     controller.stateChanged.connect(record_state)
     audio_output.stateChanged.connect(record_state)
     library_running = not smoke_test and controller.storageAvailable
@@ -324,10 +339,4 @@ def _run_shell(
 def _verify_smoke_tools() -> bool:
     if not getattr(sys, "frozen", False) and os.environ.get("ZAP_RADIO_REQUIRE_FFMPEG") != "1":
         return True
-    tools = MediaTools(tool_directory())
-    try:
-        for name in ("ffmpeg", "ffprobe"):
-            tools.run(name, ["-version"], timeout=5)
-    except MediaToolError:
-        return False
-    return True
+    return all(result.ready for result in MediaTools(tool_directory()).check_health())

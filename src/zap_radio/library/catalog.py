@@ -3,7 +3,7 @@
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from zap_radio.audio.tools import MediaToolError
+from zap_radio.audio.tools import MediaToolError, ToolUnavailable
 from zap_radio.database.library import LibraryStore
 from zap_radio.library.sources import (
     FileStamp,
@@ -35,6 +35,8 @@ class Catalog:
             self.store.register(path, None, "missing", "source_missing")
         except OSError:
             self.store.register(path, None, "unavailable", "source_unavailable")
+        except ToolUnavailable:
+            raise
         except MediaToolError as error:
             if error.code != "cancelled":
                 status = "unavailable" if error.retryable else "invalid"
