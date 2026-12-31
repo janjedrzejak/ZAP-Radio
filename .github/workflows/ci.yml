@@ -93,6 +93,7 @@ jobs:
             .local/test-evidence/installed/*.log
             .local/test-evidence/installed/installed-signatures.json
             .local/test-evidence/installed/*/media-verification.json
+          include-hidden-files: true
           if-no-files-found: warn
       - name: Retain the unsigned validation installer in private repositories
         if: github.event.repository.private
@@ -100,4 +101,150 @@ jobs:
         with:
           name: ZAP-Radio-0.1.0.13-unsigned-validation
           path: dist/installer/ZAP-Radio-0.1.0.13-x64.exe*
+          if-no-files-found: error
+
+      - name: Seal the tested installer for private workspace delivery
+        shell: pwsh
+        env:
+          ARTIFACT_RECIPIENT: age13kfkmezvtmgewqj46s258537wupkfej9m8sj5lh64gd0velhnseq3czdq9
+        run: |
+          New-Item -ItemType Directory -Force .local/delivery | Out-Null
+          $ageArchive = '.local/delivery/age.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -OutFile $ageArchive
+          if ((Get-FileHash -LiteralPath $ageArchive).Hash -ne '127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f') { throw 'age archive checksum mismatch' }
+          Expand-Archive -LiteralPath $ageArchive -DestinationPath '.local/delivery/tool'
+          $age = Get-ChildItem -LiteralPath '.local/delivery/tool' -Recurse -Filter 'age.exe' | Select-Object -First 1
+          $sealed = '.local/delivery/installer.age'
+          & $age.FullName -r $env:ARTIFACT_RECIPIENT -o $sealed 'dist/installer/ZAP-Radio-0.1.0.13-x64.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer encryption failed' }
+          $input = [IO.File]::OpenRead((Join-Path $PWD $sealed))
+          $buffer = [byte[]]::new(24MB)
+          try {
+              $part = 0
+              while (($count = $input.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                  if ($part -ge 12) { throw 'Encrypted installer exceeds the transfer limit' }
+                  $destination = Join-Path $PWD ('.local/delivery/installer.age.{0:00}' -f $part++)
+                  $output = [IO.File]::Create($destination)
+                  try { $output.Write($buffer, 0, $count) } finally { $output.Dispose() }
+              }
+          } finally { $input.Dispose() }
+      - name: Transfer encrypted installer part 00
+        if: success() && hashFiles('.local/delivery/installer.age.00') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-00
+          path: .local/delivery/installer.age.00
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 01
+        if: success() && hashFiles('.local/delivery/installer.age.01') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-01
+          path: .local/delivery/installer.age.01
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 02
+        if: success() && hashFiles('.local/delivery/installer.age.02') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-02
+          path: .local/delivery/installer.age.02
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 03
+        if: success() && hashFiles('.local/delivery/installer.age.03') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-03
+          path: .local/delivery/installer.age.03
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 04
+        if: success() && hashFiles('.local/delivery/installer.age.04') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-04
+          path: .local/delivery/installer.age.04
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 05
+        if: success() && hashFiles('.local/delivery/installer.age.05') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-05
+          path: .local/delivery/installer.age.05
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 06
+        if: success() && hashFiles('.local/delivery/installer.age.06') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-06
+          path: .local/delivery/installer.age.06
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 07
+        if: success() && hashFiles('.local/delivery/installer.age.07') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-07
+          path: .local/delivery/installer.age.07
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 08
+        if: success() && hashFiles('.local/delivery/installer.age.08') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-08
+          path: .local/delivery/installer.age.08
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 09
+        if: success() && hashFiles('.local/delivery/installer.age.09') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-09
+          path: .local/delivery/installer.age.09
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 10
+        if: success() && hashFiles('.local/delivery/installer.age.10') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-10
+          path: .local/delivery/installer.age.10
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - name: Transfer encrypted installer part 11
+        if: success() && hashFiles('.local/delivery/installer.age.11') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sealed-installer-11
+          path: .local/delivery/installer.age.11
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 2
           if-no-files-found: error
