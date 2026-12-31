@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)] [string] $PriorInstaller,
     [Parameter(Mandatory)] [string] $CandidateInstaller,
-    [string] $WorkDirectory
+    [string] $WorkDirectory,
+    [switch] $Production
 )
 $ErrorActionPreference = 'Stop'
 if (-not $WorkDirectory) {
@@ -9,18 +10,24 @@ if (-not $WorkDirectory) {
 }
 $PriorInstaller = (Resolve-Path -LiteralPath $PriorInstaller).Path
 $CandidateInstaller = (Resolve-Path -LiteralPath $CandidateInstaller).Path
-if (($PriorInstaller -notmatch 'Rehearsal-([\d.]+)-x64\.exe$')) { throw 'Use an isolated rehearsal installer' }
+$kind = if ($Production) { 'ZAP-Radio' } else { 'ZAP-Radio-Rehearsal' }
+$pattern = '^{0}-([\d.]+)-x64\.exe$' -f $kind
+if ((Split-Path -Leaf $PriorInstaller) -notmatch $pattern) { throw 'Unexpected prior installer name' }
 $priorVersion = $Matches[1]
-if (($CandidateInstaller -notmatch 'Rehearsal-([\d.]+)-x64\.exe$')) { throw 'Use an isolated rehearsal installer' }
+if ((Split-Path -Leaf $CandidateInstaller) -notmatch $pattern) { throw 'Unexpected candidate installer name' }
 $candidateVersion = $Matches[1]
 if ([version]$candidateVersion -le [version]$priorVersion) { throw 'Candidate version must be newer' }
 New-Item -ItemType Directory -Path $WorkDirectory | Out-Null
 $work = (Resolve-Path -LiteralPath $WorkDirectory).Path
 $install = Join-Path $work 'Installed Radio with spaces'
-$profile = Join-Path $work 'Simulated profile outside the installation'
+$profile = Join-Path $work 'Synthetic profile outside the installation'
 $registration = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{78EACE02-B059-4229-85F5-347BC33BA2D9}_is1'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $runValue = 'ZAP Radio Installer Rehearsal'
+if ($Production) {
+    $registration = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{59904188-E93F-4913-899D-327D7A2CB00C}_is1'
+    $runValue = 'ZAP Radio'
+}
 function Get-StartupCommand {
     $key = Get-Item -LiteralPath $runKey -ErrorAction SilentlyContinue
     if ($key) { return $key.GetValue($runValue) }
@@ -28,10 +35,7 @@ function Get-StartupCommand {
 if ((Test-Path -LiteralPath $registration) -or $null -ne (Get-StartupCommand)) {
     throw 'The rehearsal registry entries must be clear before testing'
 }
-New-Item -ItemType Directory -Path $profile | Out-Null
-$sentinel = Join-Path $profile 'radio.sqlite3'
-Set-Content -LiteralPath $sentinel -Encoding ascii -Value 'Synthetic profile marker'
-$sentinelHash = (Get-FileHash -LiteralPath $sentinel).Hash
+$profileHashes = @{}
 $application = Join-Path $install 'ZAP Radio.exe'
 $qmlRelativePath = '_internal/zap_radio/ui/qml/Main.qml'
 $qmlFile = Join-Path $install $qmlRelativePath
@@ -53,8 +57,10 @@ function Setup([string] $Installer, [string] $Label) {
 }
 
 function Assert-Profile {
-    if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $sentinelHash) {
-        throw 'Installer operation changed the simulated profile'
+    foreach ($entry in $profileHashes.GetEnumerator()) {
+        if ((Get-FileHash -LiteralPath $entry.Key).Hash -ne $entry.Value) {
+            throw "Installer operation changed the synthetic profile: $($entry.Key)"
+        }
     }
 }
 
@@ -63,15 +69,24 @@ function Assert-Installed([string] $Version) {
     if ($properties.DisplayVersion -ne $Version -or $properties.InstallLocation.TrimEnd('\') -ne $install) {
         throw 'The per-user registration has the wrong version or location'
     }
-    $reference = Get-Content -LiteralPath (Join-Path $install 'SHA256SUMS.txt') |
-        Where-Object { $_.EndsWith("  $qmlRelativePath") }
-    if (-not $reference -or (Get-FileHash -LiteralPath $qmlFile).Hash -ne $reference.Substring(0, 64)) {
-        throw 'Application file did not match the payload inventory'
+    $manifest = Get-Content -LiteralPath (Join-Path $install 'SHA256SUMS.txt')
+    if (-not ($manifest | Where-Object { $_.EndsWith("  $qmlRelativePath") })) {
+        throw 'Application file was missing from the payload inventory'
+    }
+    foreach ($line in $manifest) {
+        if ($line -notmatch '^([0-9a-f]{64})  (.+)$') { throw 'Invalid payload inventory entry' }
+        $digest = $Matches[1]
+        $relative = $Matches[2]
+        $path = [IO.Path]::GetFullPath((Join-Path $install $relative))
+        if (-not $path.StartsWith("$install\", [StringComparison]::OrdinalIgnoreCase) -or
+            (Get-FileHash -LiteralPath $path).Hash -ne $digest) {
+            throw "Installed file did not match the payload inventory: $relative"
+        }
     }
     Assert-Profile
 }
 
-function Smoke {
+function Smoke([string] $MediaProfile) {
     $oldPath = $env:Path
     $oldQpa = $env:QT_QPA_PLATFORM
     $oldBackend = $env:QT_QUICK_BACKEND
@@ -81,6 +96,18 @@ function Smoke {
         $env:QT_QUICK_BACKEND = 'software'
         if ((Run-Process $application '--smoke-test' 30) -ne 0) {
             throw 'The installed application failed to start with a restricted PATH'
+        }
+        if ((Run-Process $application "--verify-installed-media `"$MediaProfile`"" 60) -ne 0) {
+            throw "Installed import and normalization failed. See evidence under $MediaProfile"
+        }
+        $evidence = Get-Content -Raw -LiteralPath (Join-Path $MediaProfile 'media-verification.json') | ConvertFrom-Json
+        foreach ($tool in 'ffmpeg', 'ffprobe') {
+            $expected = Join-Path $install "_internal\zap_radio\tools\ffmpeg\$tool.exe"
+            if ($evidence.executables.$tool -ne $expected) { throw "Unexpected location of $tool" }
+        }
+        $cache = Join-Path (Join-Path $MediaProfile 'normalized') $evidence.validated_cache
+        if ((Get-FileHash -LiteralPath $cache).Hash -ne $evidence.validated_cache_sha256) {
+            throw 'Validated cache evidence did not match the artifact'
         }
     } finally {
         $env:Path = $oldPath
@@ -106,9 +133,30 @@ function Uninstall([string] $Label) {
     Assert-Profile
 }
 
+if ((Setup $CandidateInstaller '00-fresh-candidate') -ne 0) { throw 'Fresh candidate installation failed' }
+Assert-Installed $candidateVersion
+$setupSignature = Get-AuthenticodeSignature -LiteralPath $CandidateInstaller
+$uninstaller = Get-ChildItem -LiteralPath $install -Filter 'unins*.exe' | Select-Object -First 1
+$uninstallSignature = Get-AuthenticodeSignature -LiteralPath $uninstaller.FullName
+[ordered]@{
+    installer = $setupSignature.Status.ToString()
+    uninstaller = $uninstallSignature.Status.ToString()
+    uninstaller_signer_thumbprint = $uninstallSignature.SignerCertificate.Thumbprint
+    uninstaller_timestamp_signer = $uninstallSignature.TimeStamperCertificate.Subject
+} | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath (Join-Path $work 'installed-signatures.json')
+if ($setupSignature.Status -eq 'Valid' -and ($uninstallSignature.Status -ne 'Valid' -or
+    $setupSignature.SignerCertificate.Thumbprint -ne $uninstallSignature.SignerCertificate.Thumbprint -or
+    -not $uninstallSignature.TimeStamperCertificate)) {
+    throw 'The installed uninstaller signature did not match the signed installer'
+}
+Smoke $profile
+foreach ($saved in Get-ChildItem -LiteralPath $profile -File -Recurse) {
+    $profileHashes[$saved.FullName] = (Get-FileHash -LiteralPath $saved.FullName).Hash
+}
+Uninstall '00-fresh-uninstall'
+
 if ((Setup $PriorInstaller '01-install') -ne 0) { throw 'Initial installation failed' }
 Assert-Installed $priorVersion
-Smoke
 $mutex = [System.Threading.Mutex]::new($false, 'Local\ZAP-Radio-Installer')
 try {
     if ((Setup $CandidateInstaller '02-running-guard') -eq 0) {
@@ -122,7 +170,7 @@ try {
 Add-Content -LiteralPath $qmlFile -Value '// Rehearsal local edit before upgrade'
 if ((Setup $CandidateInstaller '03-upgrade') -ne 0) { throw 'Upgrade failed' }
 Assert-Installed $candidateVersion
-Smoke
+Smoke (Join-Path $work 'Post-upgrade synthetic profile')
 
 if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey | Out-Null }
 $command = '"{0}" --background' -f $application
@@ -140,6 +188,5 @@ try {
 
 if ((Setup $PriorInstaller '05-rollback') -ne 0) { throw 'Rollback installation failed' }
 Assert-Installed $priorVersion
-Smoke
 Uninstall '06-cleanup'
-Write-Output 'Passed per-user install, running guard, upgrade, startup cleanup, rollback and uninstall.'
+Write-Output 'Passed fresh install, packaged import and normalization, profile preservation, running guard, upgrade, rollback and uninstall.'

@@ -4,11 +4,12 @@
 
 1. On Windows x64, install Python 3.12 and uv, then run
    `uv sync --locked --extra dev --extra build`.
-2. Run `uv run --locked --extra build pyinstaller --clean --noconfirm packaging/zap-radio.spec`.
-3. With `QT_QPA_PLATFORM=offscreen` and `QT_QUICK_BACKEND=software` in the
+2. Run `./scripts/install-ffmpeg.ps1` to stage the pinned tools.
+3. Run `uv run --locked --extra build pyinstaller --clean --noconfirm packaging/zap-radio.spec`.
+4. With `QT_QPA_PLATFORM=offscreen` and `QT_QUICK_BACKEND=software` in the
    environment, invoke `dist/ZAP Radio/ZAP Radio.exe --smoke-test` and check exit
    code 0. Use the CI workflow's PowerShell recipe for the console-free build.
-4. Open the full bundle interactively for visual review. Retain the output folder
+5. Open the full bundle interactively for visual review. Retain the output folder
    together with its internal libraries. The preview is development-only.
 
 ## Pilot and operator workstation
@@ -65,3 +66,47 @@ Before sharing a production binary, verify the complete corresponding sources
 and notices for exact dependency builds, rights for school branding, and the
 supported Windows images. Store approved binary artifacts in a restricted
 release destination and provide the installer SHA-256 separately.
+
+
+## Windows tool execution incident
+
+The operator reported Windows Security blocking FFmpeg and FFprobe in an
+independent validation installation. Record the installer version and
+SHA-256 before classifying it. The exact affected binary version and blocking
+mechanism are pending. CI and historical M5.5 evidence are tracked separately.
+[Incident #54](https://github.com/janjedrzejak/ZAP-Radio/issues/54)
+
+On the affected machine, retain the protection notification and timestamp,
+the installer origin and SHA-256, Windows version/build, account type and
+Smart App Control state. Use read-only PowerShell `Get-FileHash` and
+`Get-AuthenticodeSignature` on the installer, app, and both installed tools
+when available. Match the timestamp and path against Windows Security
+Protection History, Microsoft-Windows-Windows Defender/Operational
+(detection 1116, action 1117), Microsoft-Windows-CodeIntegrity/Operational
+(including enforced policy event 3077 and signature details 3089), and
+Microsoft-Windows-AppLocker/EXE and DLL (enforced block 8004). Record any
+SmartScreen dialog and whether it appeared on the installer or a child process.
+Collect IDs and file hashes without publishing personal paths or logs. Compare
+the Windows evidence with the local app diagnostic code and native status.
+Use the site's existing security configuration for this test.
+
+If Defender identifies a specific detection that the verified sample and
+Microsoft triage indicate may be incorrect, obtain permission to transmit
+the exact sample and submit the hash, detection name and context to
+Microsoft Security Intelligence. Track the case ID and decision in #54.
+A code integrity or Smart App Control block needs its own assessment and
+may require a trusted signing identity or an organization-approved policy.
+[Microsoft sample submission](https://www.microsoft.com/wdsi/filesubmission)
+
+The unsigned validation installer is for controlled testing. On clean Windows
+11 and again on the independent operator workstation, verify the delivered
+hash, keep security controls active and use a standard account. Disconnect
+network access after securely transferring the candidate and retained older
+installer. Rehearse fresh install, launch, import and normalized-cache
+creation, then run upgrade, rollback and uninstall with a synthetic profile.
+Record the Windows build, security states, versions, hashes, diagnostic and
+results. Installer version 0.1.0.13 is based on integrated M5.5. The 0.1.0.12
+candidate documented in open PR #52 uses a later SQLite schema. Use the actual
+installed version to select the acceptance and rollback procedure before
+any upgrade on that workstation.
+[Installer commands and test evidence](../installer/README.md)

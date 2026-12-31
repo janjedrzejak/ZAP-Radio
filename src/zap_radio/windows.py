@@ -70,3 +70,12 @@ def hold_installation_mutex() -> Iterator[None]:
         yield
     finally:
         kernel.CloseHandle(handle)
+
+
+def suppress_loader_dialogs() -> None:
+    if sys.platform == "win32":
+        from ctypes import WinDLL
+
+        kernel = WinDLL("kernel32")
+        # Child processes inherit SEM_FAILCRITICALERRORS and return loader errors.
+        kernel.SetErrorMode(kernel.GetErrorMode() | 0x0001)

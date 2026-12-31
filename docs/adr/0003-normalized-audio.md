@@ -60,13 +60,16 @@ rename and delete.
 
 ## Tool provenance
 
-- Provider build `n8.1.4-3-gdda796fddf-20261205`, Windows x64, LGPL shared.
-  [Upstream archive](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-05-12-43/ffmpeg-n8.1.4-3-gdda796fddf-win64-lgpl-shared-8.1.zip)
-- Verified archive SHA-256
-  `c23b5bc8b4da3f48779d358ea01f670d42ab00e13905cc439209c57b62017618`.
-  The staging script rejects different bytes. The preview bundles the
-  original FFmpeg executables, DLLs and upstream license file in their own
-  directory. Runtime invokes the binaries as local child processes.
+- The P0 validation candidate pins FFmpeg-Builds Windows x64 LGPL shared
+  `n8.1.4-54-gc9f829d653-20261231`. The [lock](../../packaging/ffmpeg-lock.json)
+  records the archive, exact source and recipe revisions, and SHA-256 for each
+  shipped file. Staging and freezing verify that pin. The installer records
+  original and final signatures and the PE DLL import graph.
+- The library worker launches both pinned tools with a five-second deadline
+  per program. It suspends import/normalization on a startup or loader error
+  and checks again on the operator's retry. Previously published PCM is
+  subject to the same source, settings, build ID and artifact stamp rules.
+  The new build ID invalidates the legacy toolchain's cache keys.
 - Production redistribution requires the exact corresponding source,
   upstream build inputs and notices for the selected binary artifacts and
   the independently bundled Qt libraries. M5/M7 own that evidence. The

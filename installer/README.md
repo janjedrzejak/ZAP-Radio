@@ -1,41 +1,73 @@
 # Windows x64 installer
 
-Build from the checkout on Windows x64 with the locked Python and uv
-environment. Stage the pinned FFmpeg tools and build the PyInstaller
-one-folder payload before invoking Inno Setup.
+Build on Windows x64 using locked Python 3.12 and project dependencies.
 
 ```powershell
 uv sync --locked --extra dev --extra build
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-ffmpeg.ps1
+./scripts/install-ffmpeg.ps1
 uv run --locked pyinstaller --clean --noconfirm packaging/zap-radio.spec
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\installer\build.ps1
+./installer/build.ps1
 ```
 
-The last step uses Inno Setup 6.4.3 from a SHA-256 verified official download.
-It stages the runtime licenses from pinned upstream files. The initial
-build requires network access to acquire those inputs. With the locked
-environment and staging directories populated, compiling the installer
-can run offline. The installer embeds the complete runtime. It does all
-installation work locally and registers the product for the current user.
+Staging checks the pinned archive and every shipped FFmpeg member.
+PyInstaller copies those members as data. The installer build checks the
+frozen bytes against the original pin and inspects direct and delayed PE
+dependencies. It checks actual Windows startup and reports both tool versions
+and configuration flags. The pinned compiler and runtime licenses are checked
+during staging. With these inputs in place and the locked environment already
+installed, an unsigned build can compile offline. Installation and media
+processing run from local files under the current user.
 
-The output is `dist/installer/ZAP-Radio-0.1.0.10-x64.exe` and an adjacent
-`.sha256` file. The installed `SHA256SUMS.txt` describes the application
-payload. The `licenses` directory includes build flags for the two separate
-FFmpeg builds and the source and notice index.
+The default output is `dist/installer/ZAP-Radio-0.1.0.13-x64.exe`.
+It is an unsigned validation build. Keep the adjacent `.sha256`,
+`.signatures.json`, `.payload-sha256.txt`, FFmpeg inventory, build flags and
+notices together. Inside the package, `SHA256SUMS.txt` describes the final
+installed payload. Signing and the Inno compile precede the installer hash.
+PE evidence includes signature status, signer, timestamp signer and hashes
+before and after optional signing.
 
 [Build provenance and third-party notices](THIRD_PARTY_NOTICES.md) ·
 [Deployment and rollback](../docs/DEPLOYMENT.md)
 
-## Rehearse on Windows
+## Authorized signed build
 
-Compile two rehearsal versions. They use a separate product ID,
-startup entry and Start menu shortcut. The test uses an installation
-path with spaces, a synthetic profile and the app's temporary smoke profile.
-File replacement, the running-application mutex, uninstall and rollback
-are tested without operator data.
+On a controlled Windows build computer, use Windows SDK SignTool and the
+approved signing identity available through the current build user's Windows
+certificate store. A hardware provider may expose its certificate in the same
+store. Use its authorized timestamp endpoint.
 
 ```powershell
-# Use a retained 0.1.0.9 rehearsal package for a baseline upgrade.
-./installer/build.ps1 -Version '0.1.0.10' -Rehearsal
-./installer/rehearse.ps1 -PriorInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.9-x64.exe' -CandidateInstaller 'dist/installer/ZAP-Radio-Rehearsal-0.1.0.10-x64.exe'
+./installer/build.ps1 -SignTool $AuthorizedSignToolPath `
+  -CertificateThumbprint $AuthorizedThumbprint -TimestampUrl $AuthorizedTimestampUrl
 ```
+
+The build preserves valid existing signatures. It signs the first-party EXE
+and originally unsigned local FFmpeg EXEs and DLLs, then checks the
+timestamped signatures before producing the payload manifest. Inno Setup
+signs the installer and uninstaller. Verify the installed uninstaller in the
+rehearsal. Signing depends on the approved certificate and timestamp
+service. Successful Authenticode verification and Smart App Control
+acceptance are separate results.
+
+## Rehearse on Windows
+
+Use a disposable Windows profile or machine. The default script accepts two
+rehearsal packages built with `-Rehearsal` for a separate product ID. To
+test the delivered production-format installer and a retained genuine prior
+package, use `-Production` on that clean profile.
+
+```powershell
+./installer/rehearse.ps1 -Production -PriorInstaller $VerifiedPriorInstaller `
+  -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.13-x64.exe'
+```
+
+The test checks installed payload hashes, QML startup, packaged FFmpeg and
+FFprobe execution, an isolated synthetic WAV import and a validated PCM cache
+with a restricted PATH. It checks per-user registration, preservation of
+a synthetic SQLite profile and media, running-instance guard, upgrade,
+rollback and uninstall. It retains installer logs, signature results and
+media verification JSON in the specified work directory. The hosted scenario
+uses a rebuilt integrated 0.1.0.10 app with the replacement FFmpeg pin because
+the original validation installer is outside Git. Run the exact previous
+installer and disconnect networking for the independent offline acceptance.
+[Windows security evidence](../docs/DEPLOYMENT.md#windows-tool-execution-incident)

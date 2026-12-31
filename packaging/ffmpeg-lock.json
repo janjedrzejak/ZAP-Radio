@@ -1,0 +1,24 @@
+{
+  "provider": "FFmpeg-Builds/FFmpeg-Builds",
+  "build": "ffmpeg-n8.1.4-54-gc9f829d653-win64-lgpl-shared-8.1",
+  "version": "n8.1.4-54-gc9f829d653-20261231",
+  "architecture": "x86_64",
+  "archive_url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/ffmpeg-n8.1.4-54-gc9f829d653-win64-lgpl-shared-8.1.zip",
+  "upstream_checksums": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/checksums.sha256",
+  "archive_sha256": "a861de492ca5d21878357dace93e3d7392e4f08e89277cd5a7db07589914dce8",
+  "source": "https://github.com/FFmpeg/FFmpeg/tree/c9f829d6537c35a5754b54464cc884e3ad4b69ac",
+  "recipes": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/f9657781b2b015692f7de1cbb54cb5a8301eb323",
+  "license": "LGPL-3.0-or-later",
+  "files": {
+    "LICENSE.txt": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+    "bin/avcodec-62.dll": "44ffe7b0735bd519bdfa979656c4a41117be396ebc033433c03fe6f7440930f1",
+    "bin/avdevice-62.dll": "29723ff43c58272547a411c5e9de75f14e81c77d24aa1052a9de8dca57650ea3",
+    "bin/avfilter-11.dll": "609be9cdaa8c6a70a7adadb334fac481370e8e60c3a1ca5a866a7efb03e1a9e4",
+    "bin/avformat-62.dll": "070a54d7b61acfa388788d4b7b8ec84130a759dc8b0a7940d52ac8c661880475",
+    "bin/avutil-60.dll": "0ea84e4635e24be435e826989d357cbbc616952b6ce3cc06bc9be205ba15bc6c",
+    "bin/ffmpeg.exe": "9f02f5beac971354b1fd3d8460e5d747f5c1a4ae5939a2e5f15bd0d337e9903c",
+    "bin/ffprobe.exe": "2603d9ecaab79561185ff52ef9cd029feb8de94f29ffe430120bcef66b821908",
+    "bin/swresample-6.dll": "8eab96389eb53635c08ba0ed6aa36775978458c83f203b9ce09ca4769d997d9b",
+    "bin/swscale-9.dll": "da9ea35a3d4ac3107638062672cb9bd423b551517c3489d259b711d6c1afb276"
+  }
+}

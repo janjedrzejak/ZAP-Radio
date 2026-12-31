@@ -3,9 +3,11 @@ from pathlib import Path
 
 import pytest
 
+from zap_radio.audio.tools import ToolHealth
 from zap_radio.database.library import LibraryStore
 from zap_radio.database.normalization import NormalizationStore
 from zap_radio.database.store import Database
+from zap_radio.library import normalization
 from zap_radio.library.cache import NormalizationCache
 from zap_radio.library.normalization import Loudness, NormalizationSettings
 from zap_radio.library.service import LibraryService
@@ -119,9 +121,7 @@ def test_playlist_edits_stay_locked_during_normalization_retry_delay(tmp_path):
     database = Database(tmp_path / "profile.sqlite3")
     database.initialize()
     library = LibraryService(database, tmp_path / "tools")
-    library._tools.directory.mkdir()
-    for tool in ("ffmpeg", "ffprobe"):
-        library._tools.executable(tool).touch()
+    library._tools.health = ToolHealth("ready")
     register(library.tracks, tmp_path / "track.wav", b"fixture")
     (track,) = library.tracks.tracks()
     settings = library.normalization.settings()
@@ -139,3 +139,16 @@ def test_playlist_edits_stay_locked_during_normalization_retry_delay(tmp_path):
     progress = library._publish().progress
     assert not progress.active and progress.completed == progress.total == 1
     assert library.submit(lambda: None, playlist_edit=True)
+
+
+def test_changed_toolchain_does_not_authorize_an_old_cache(cache_fixture, monkeypatch):
+    store, cache, _, _ = cache_fixture
+    track = store.tracks()[0]
+    settings = cache.store.settings()
+    previous_key = settings.key(track.digest)
+    assert cache.build(track, settings)
+    record = cache.store.records()[previous_key]
+    assert cache.path_if_current(track, settings, record)
+    monkeypatch.setattr(normalization, "PCM_PIPELINE", "another-toolchain")
+    assert settings.key(track.digest) != previous_key
+    assert cache.path_if_current(track, settings, record) is None

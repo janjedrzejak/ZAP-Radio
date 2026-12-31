@@ -9,7 +9,7 @@ from queue import Empty, Full, Queue
 from threading import Event, Lock, Thread
 from time import monotonic, time
 
-from zap_radio.audio.tools import MediaTools
+from zap_radio.audio.tools import MediaTools, ToolHealth, ToolUnavailable
 from zap_radio.database.library import LibraryStore, Track
 from zap_radio.database.normalization import CacheRecord, NormalizationStore
 from zap_radio.database.playlists import HistoryEntry, Playlist, PlaylistStore
@@ -44,6 +44,7 @@ class LibrarySnapshot:
     progress: NormalizationProgress = field(default_factory=NormalizationProgress)
     loaded: bool = False
     notice: str = ""
+    tool_health: ToolHealth = field(default_factory=lambda: ToolHealth("checking"))
 
 
 class LibraryService:
@@ -124,7 +125,7 @@ class LibraryService:
     def _batch_progress(
         self, settings: NormalizationSettings, keys: set[str], records: Mapping[str, CacheRecord]
     ) -> NormalizationProgress:
-        if not self.tools_available:
+        if not self._tools.health.ready:
             self._batch.clear()
             return NormalizationProgress()
         pending = {
@@ -139,6 +140,8 @@ class LibraryService:
 
     def import_paths(self, paths: tuple[Path, ...]) -> bool:
         def action() -> None:
+            if not self._tools.health.ready:
+                return
             self.snapshot = replace(self.snapshot, busy="importing")
             checked = self.catalog.import_paths(paths, self._progress)
             self._notice = "import_complete" if checked else "no_importable_files"
@@ -147,8 +150,10 @@ class LibraryService:
 
     def retry(self) -> bool:
         def action() -> None:
-            self.catalog.refresh(retry_unavailable=True)
-            self.normalization.retry_failed()
+            self._tools.check_health()
+            if self._tools.health.ready:
+                self.catalog.refresh(retry_unavailable=True)
+                self.normalization.retry_failed()
 
         return self.submit(action, invalidate=True)
 
@@ -198,6 +203,7 @@ class LibraryService:
             progress=progress,
             loaded=True,
             notice=self._notice,
+            tool_health=self._tools.health,
         )
         if snapshot != self.snapshot:
             with self._pending_lock:
@@ -211,7 +217,7 @@ class LibraryService:
             self._publish(busy="importing")
 
     def _normalize(self, state: LibrarySnapshot) -> bool:
-        if not self.tools_available:
+        if not self._tools.health.ready:
             return False
         for track in state.tracks.values():
             if track.status != "verified":
@@ -230,8 +236,12 @@ class LibraryService:
     def _maintain(self) -> None:
         current = monotonic()
         if current - self._last_scan >= 10:
-            self.catalog.refresh()
             self._last_scan = current
+            if self._tools.health.ready:
+                try:
+                    self.catalog.refresh()
+                except ToolUnavailable:
+                    self._notice = ""
         self._flush_history()
         self.cache.flush_usage()
         previous = self.snapshot
@@ -253,11 +263,16 @@ class LibraryService:
                 if not initialized:
                     self.cache.recover()
                     self.playlists.write_history((), int(time()))
+                    if self._tools.health.code == "checking":
+                        self._tools.check_health()
                     initialized = True
                 try:
                     action, invalidate = self._commands.get(timeout=0.75)
                     self._notice = "operation_complete"
-                    action()
+                    try:
+                        action()
+                    except ToolUnavailable:
+                        self._notice = ""
                 except Empty:
                     pass
                 self._maintain()

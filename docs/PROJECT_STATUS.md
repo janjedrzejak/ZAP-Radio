@@ -5,6 +5,19 @@
 - **Current stage** M5.5 approved for integration and source promotion. The Windows validation package is 0.1.0.10. M6 pilot and acceptance are pending.
 - **Deployment readiness** Per-user Windows validation installer available. Clean offline Windows and licensing acceptance remain pending. School deployment requires M6 and Product Owner approval.
 
+## P0 Windows validation hotfix
+
+The integrated M5.5 baseline remains 0.1.0.10. The 0.1.0.13 candidate was
+numbered above the 0.1.0.12 validation build recorded on a separate review
+branch. The operator report did not identify the installed version or Windows
+enforcement mechanism. The historical FFmpeg download returned HTTP 404 on
+2026-12-31. The P0 branch locks an available build of the same upstream LGPL
+shared line and introduces installed media acceptance. The initial trigger and
+workstation compatibility require Windows evidence.
+[Incident #54](https://github.com/janjedrzejak/ZAP-Radio/issues/54) ·
+[0.1.0.12 evidence](https://github.com/janjedrzejak/ZAP-Radio/pull/52) ·
+[Validation procedure](DEPLOYMENT.md#windows-tool-execution-incident)
+
 ## Milestones and issues
 
 M0 through M3 were approved and integrated into `develop`.
