@@ -25,6 +25,9 @@ def keep_qt_assets(entry):
             }
         return False
     if parts[1] == "plugins":
+        # The app opens audio and configuration files. Exclude the unused PDFium plugin.
+        if destination.name.lower() == "qpdf.dll":
+            return False
         return parts[2] in {"iconengines", "imageformats", "multimedia", "platforms", "styles"}
     return True
 
@@ -55,7 +58,9 @@ root = Path(SPECPATH).parent
 source = root / "src" / "zap_radio"
 data = [(str(source / "ui" / "qml"), "zap_radio/ui/qml")]
 logo = source / "resources" / "branding" / "zst-logo.png"
-if logo.is_file():
+if os.environ.get("ZAP_RADIO_INCLUDE_ZST_BRANDING") == "1":
+    if not logo.is_file():
+        raise FileNotFoundError("The authorized school build requires the ZST logo asset")
     data.append((str(logo), "zap_radio/resources/branding"))
 tools = runpy.run_path(str(source / "audio" / "tools.py"))
 ffmpeg = tools["tool_directory"]()

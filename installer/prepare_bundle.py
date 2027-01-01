@@ -60,7 +60,14 @@ def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
         raise FileNotFoundError("The Windows one-folder bundle has not been built")
     notices = bundle / "licenses"
     notices.mkdir(exist_ok=True)
-    shutil.copyfile(Path(__file__).with_name("THIRD_PARTY_NOTICES.md"), notices / "NOTICE.md")
+    root = Path(__file__).resolve().parents[1]
+    for source, target in (
+        ("THIRD_PARTY_NOTICES.md", "NOTICE.md"),
+        ("CORRESPONDING_SOURCES.md", "CORRESPONDING_SOURCES.md"),
+    ):
+        shutil.copyfile(Path(__file__).with_name(source), notices / target)
+    shutil.copyfile(root / "LICENSE", notices / "ZAP-Radio-MIT.txt")
+    shutil.copyfile(root / "NOTICE.md", notices / "ZAP-Radio-NOTICE.md")
     shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
     shutil.copyfile(compiler / "license.txt", notices / "Inno-Setup.txt")
     for source, target in (
@@ -73,6 +80,18 @@ def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
     copy_license("tzdata", "licenses/LICENSE", notices / "tzdata.txt")
     copy_license("tzdata", "licenses/LICENSE_APACHE", notices / "tzdata-Apache.txt")
     ffmpeg_notices(bundle, notices)
+
+    package_metadata = {}
+    for package in ("PySide6", "PySide6-Addons", "PySide6-Essentials", "Shiboken6"):
+        metadata = distribution(package).metadata
+        package_metadata[package] = {
+            "version": metadata["Version"],
+            "declared_license": metadata.get("License-Expression") or metadata.get("License"),
+            "project_urls": metadata.get_all("Project-URL") or [],
+        }
+    (notices / "qt-package-metadata.json").write_text(
+        json.dumps(package_metadata, indent=2) + "\n", encoding="utf-8"
+    )
 
     files = [
         bundle / "ZAP Radio.exe",

@@ -12,7 +12,7 @@ from PySide6.QtCore import QLocale, QLockFile, QStandardPaths, QTimer, QUrl
 from PySide6.QtGui import QFont, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QStyle
 
 from zap_radio import VERSION
 from zap_radio.audio.qt_thread import QtAudioThread
@@ -44,6 +44,13 @@ from zap_radio.windows import hold_installation_mutex, startup_registration, sup
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 LOGO = PACKAGE_DIR / "resources" / "branding" / "zst-logo.png"
+
+
+def tray_icon(app: QApplication) -> QIcon:
+    icon = QIcon(str(LOGO)) if LOGO.is_file() else QIcon()
+    if icon.isNull():
+        return app.style().standardIcon(QStyle.StandardPixmap.SP_MediaVolume)
+    return icon
 
 
 def load_shell(
@@ -228,7 +235,7 @@ def _run_shell(
         None
         if smoke_test
         else DesktopControls(
-            app, QIcon(str(LOGO)), controller.requestStop, startup_registration(), diagnostics
+            app, tray_icon(app), controller.requestStop, startup_registration(), diagnostics
         )
     )
     recovery.restoreRequested.connect(app.quit if desktop is None else desktop.requestExit)

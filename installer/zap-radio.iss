@@ -53,6 +53,13 @@ Source: "{#BundleDir}\_internal\*"; DestDir: "{app}\_internal"; Flags: ignorever
 Source: "{#BundleDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#BundleDir}\SHA256SUMS.txt"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+#ifndef IncludeZstBranding
+Type: files; Name: "{app}\_internal\zap_radio\resources\branding\zst-logo.png"
+#endif
+Type: files; Name: "{app}\_internal\PySide6\plugins\imageformats\qpdf.dll"
+Type: files; Name: "{app}\_internal\PySide6\Qt6Pdf.dll"
+
 [Icons]
 Name: "{userprograms}\{#ProductName}"; Filename: "{app}\ZAP Radio.exe"; WorkingDir: "{app}"
 

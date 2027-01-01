@@ -78,17 +78,17 @@ jobs:
       - name: Rehearse fresh install, packaged normalization, upgrade, rollback and uninstall
         shell: pwsh
         run: |
-          ./installer/rehearse.ps1 -Production `
+          ./installer/rehearse.ps1 -Production -VerifyUnbranded `
             -WorkDirectory '.local/test-evidence/installed' `
             -PriorInstaller '.local/m5-baseline/dist/installer/ZAP-Radio-0.1.0.10-x64.exe' `
-            -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.13-x64.exe'
+            -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.14-x64.exe'
       - name: Retain Windows test evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-acceptance-evidence
           path: |
-            dist/installer/ZAP-Radio-0.1.0.13-x64.exe.*
+            dist/installer/ZAP-Radio-0.1.0.14-x64.exe.*
             .local/test-evidence/pytest.xml
             .local/test-evidence/installed/*.log
             .local/test-evidence/installed/installed-signatures.json
@@ -99,6 +99,6 @@ jobs:
         if: github.event.repository.private
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ZAP-Radio-0.1.0.13-unsigned-validation
-          path: dist/installer/ZAP-Radio-0.1.0.13-x64.exe*
+          name: ZAP-Radio-0.1.0.14-unsigned-validation
+          path: dist/installer/ZAP-Radio-0.1.0.14-x64.exe*
           if-no-files-found: error

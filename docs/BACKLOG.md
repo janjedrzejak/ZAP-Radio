@@ -325,6 +325,14 @@ promotion. [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/4
   signing. Review exact corresponding source and licensing before public
   binary distribution. M6 school acceptance remains required.
 
+## Windows binary redistribution
+
+- **Acceptance** Build and rehearse the default installer without the ZST logo.
+  Include MIT for project-owned materials and retain every third-party notice.
+- **Outstanding review** Match complete corresponding source and notices to
+  the final payload and record the rights for the exact Microsoft runtime files
+  before publishing the executable. [Source references](../installer/CORRESPONDING_SOURCES.md)
+
 ## M6-01 · Run full school-day and failure rehearsal
 
 - **Business objective** Prove recovery and timing before the school pilot.

@@ -1,2 +1,3 @@
 * text=auto eol=lf
 *.png binary
+/src/zap_radio/resources/branding/zst-logo.png export-ignore

@@ -3,7 +3,7 @@ param(
     [string] $Compiler,
     [string] $OutputDirectory,
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
-    [string] $Version = '0.1.0.13',
+    [string] $Version = '0.1.0.14',
     [switch] $Rehearsal,
     [string] $SignTool,
     [ValidatePattern('^[0-9A-Fa-f]{40}$')]
@@ -39,6 +39,7 @@ function Get-SignatureEvidence([string] $Path, [string] $Name) {
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     return [ordered]@{
         file = $Name
+        file_version = (Get-Item -LiteralPath $Path).VersionInfo.FileVersion
         sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
         status = $signature.Status.ToString()
         signature_type = $signature.SignatureType.ToString()
@@ -97,6 +98,8 @@ try {
 
     $definitions = @("/DBundleDir=$payload", "/DPackageOutput=$work", "/DPackageVersion=$Version")
     if ($Rehearsal) { $definitions += '/DRehearsal' }
+    $logo = Join-Path $payload '_internal\zap_radio\resources\branding\zst-logo.png'
+    if (Test-Path -LiteralPath $logo -PathType Leaf) { $definitions += '/DIncludeZstBranding' }
     if ($signed) {
         # Inno expands $q to a quote and $f to the file it needs signed.
         if ($SignTool.Contains('$')) { throw 'SignTool path must not contain an Inno placeholder' }
@@ -119,6 +122,8 @@ try {
         'ffmpeg-build.txt' = Join-Path $payload 'licenses\ffmpeg-tools-build.txt'
         'qt-ffmpeg-build.txt' = Join-Path $payload 'licenses\qt-ffmpeg-build.txt'
         'notices.md' = Join-Path $payload 'licenses\NOTICE.md'
+        'corresponding-sources.md' = Join-Path $payload 'licenses\CORRESPONDING_SOURCES.md'
+        'qt-package-metadata.json' = Join-Path $payload 'licenses\qt-package-metadata.json'
     }
     foreach ($entry in $evidence.GetEnumerator()) {
         Copy-Item -LiteralPath $entry.Value -Destination "$exe.$($entry.Name)"
