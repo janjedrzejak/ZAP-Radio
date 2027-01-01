@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)] [string] $CandidateInstaller,
     [string] $WorkDirectory,
     [switch] $Production,
-    [switch] $VerifyUnbranded
+    [switch] $VerifyUnbranded,
+    [switch] $VerifySystemRuntime
 )
 $ErrorActionPreference = 'Stop'
 if (-not $WorkDirectory) {
@@ -87,6 +88,16 @@ function Assert-Installed([string] $Version) {
     Assert-Profile
 }
 
+function Assert-NoApplicationRuntime {
+    if (-not $VerifySystemRuntime) { return }
+    $runtimeDll = '^(api-ms-win-.*|ext-ms-win-.*|ucrtbase|msvcp140.*|vcruntime140.*|concrt140|vccorlib140|vcomp140|mfcm?140.*)\.dll$'
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $install '_internal') -Recurse -File |
+        Where-Object { $_.Name -match $runtimeDll })
+    if ($files.Count -gt 0) {
+        throw "Unexpected application-local Windows runtime files: $($files.Name -join ', ')"
+    }
+}
+
 function Assert-UnbrandedCandidate {
     if (-not $VerifyUnbranded) { return }
     foreach ($relative in @(
@@ -155,6 +166,7 @@ function Uninstall([string] $Label) {
 if ((Setup $CandidateInstaller '00-fresh-candidate') -ne 0) { throw 'Fresh candidate installation failed' }
 Assert-Installed $candidateVersion
 Assert-UnbrandedCandidate
+Assert-NoApplicationRuntime
 $setupSignature = Get-AuthenticodeSignature -LiteralPath $CandidateInstaller
 $uninstaller = Get-ChildItem -LiteralPath $install -Filter 'unins*.exe' | Select-Object -First 1
 $uninstallSignature = Get-AuthenticodeSignature -LiteralPath $uninstaller.FullName
@@ -191,6 +203,7 @@ Add-Content -LiteralPath $qmlFile -Value '// Rehearsal local edit before upgrade
 if ((Setup $CandidateInstaller '03-upgrade') -ne 0) { throw 'Upgrade failed' }
 Assert-Installed $candidateVersion
 Assert-UnbrandedCandidate
+Assert-NoApplicationRuntime
 Smoke (Join-Path $work 'Post-upgrade synthetic profile')
 
 if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey | Out-Null }

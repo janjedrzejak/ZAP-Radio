@@ -18,7 +18,8 @@ license texts, copyright notices and practical instructions for using
 compatible replacement libraries. Give recipients reliable access to the
 complete corresponding source under the terms of the applicable licenses.
 
-Before public download, record the exact Windows Visual C++ and Universal CRT
-files, their provenance and the permission covering redistribution. Verify the
-complete corresponding source and notices for all included libraries. Keep
-the installer checksum and source links with the approved distribution.
+The Microsoft Visual C++ runtime is installed separately using the official
+Microsoft package. The UCRT is supplied by the supported Windows operating
+system. Verify the complete corresponding source and notices for all included
+libraries before public download. Keep the installer checksum and source links
+with the approved distribution.

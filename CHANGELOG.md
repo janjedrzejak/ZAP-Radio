@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Require the system-provided x64 Visual C++ runtime for installer 0.1.0.15.
+  Check it before installation, show the official Microsoft download when
+  needed and remove legacy app-local runtime copies on upgrade.
+
 - License the original project code and documentation under MIT. Default the
   0.1.0.14 Windows validation installer to no school logo and include project
   and third-party source references. Keep tray controls with a generic icon.
