@@ -329,9 +329,11 @@ promotion. [Integration PR #46](https://github.com/janjedrzejak/ZAP-Radio/pull/4
 
 - **Acceptance** Build and rehearse the default installer without the ZST logo.
   Include MIT for project-owned materials and retain every third-party notice.
+- **Runtime prerequisite** Check for the x64 Visual C++ runtime before any
+  application files are installed. Provide the official Microsoft download
+  link and verify the prerequisite and upgrade behavior in CI.
 - **Outstanding review** Match complete corresponding source and notices to
-  the final payload and record the rights for the exact Microsoft runtime files
-  before publishing the executable. [Source references](../installer/CORRESPONDING_SOURCES.md)
+  the final payload before publishing the executable. [Source references](../installer/CORRESPONDING_SOURCES.md)
 
 ## M6-01 · Run full school-day and failure rehearsal
 

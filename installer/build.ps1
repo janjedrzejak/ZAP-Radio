@@ -3,7 +3,7 @@ param(
     [string] $Compiler,
     [string] $OutputDirectory,
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
-    [string] $Version = '0.1.0.14',
+    [string] $Version = '0.1.0.15',
     [switch] $Rehearsal,
     [string] $SignTool,
     [ValidatePattern('^[0-9A-Fa-f]{40}$')]

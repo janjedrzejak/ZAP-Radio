@@ -7,7 +7,14 @@ from hashlib import file_digest
 from PyInstaller.depend.bindepend import get_imports
 
 
-def keep_qt_assets(entry):
+root = Path(SPECPATH).parent
+runtime = runpy.run_path(str(root / "installer" / "windows_runtime.py"))
+is_application_local_runtime = runtime["is_application_local_runtime"]
+
+
+def keep_bundle_asset(entry):
+    if is_application_local_runtime(entry[0]):
+        return False
     destination = PurePosixPath(entry[0].replace("\\", "/"))
     parts = destination.parts
     if not parts or parts[0] != "PySide6":
@@ -33,7 +40,7 @@ def keep_qt_assets(entry):
 
 
 def qt_runtime_binaries(entries):
-    candidates = [entry for entry in entries if keep_qt_assets(entry)]
+    candidates = [entry for entry in entries if keep_bundle_asset(entry)]
     qt_dlls = {
         PurePosixPath(entry[0].replace("\\", "/")).name.lower(): entry
         for entry in candidates
@@ -54,7 +61,6 @@ def qt_runtime_binaries(entries):
                 pending.append(library)
     return retained
 
-root = Path(SPECPATH).parent
 source = root / "src" / "zap_radio"
 data = [(str(source / "ui" / "qml"), "zap_radio/ui/qml")]
 logo = source / "resources" / "branding" / "zst-logo.png"
@@ -94,7 +100,7 @@ executable = EXE(
 collection = COLLECT(
     executable,
     qt_runtime_binaries(analysis.binaries),
-    [entry for entry in analysis.datas if keep_qt_assets(entry)],
+    [entry for entry in analysis.datas if keep_bundle_asset(entry)],
     name="ZAP Radio",
     upx=False,
 )

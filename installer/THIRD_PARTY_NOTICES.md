@@ -18,14 +18,15 @@ references and remaining distribution checks.
 | Qt 6.10.3 DLLs, QML and plugins | Used under their applicable open-source terms. The package inventories the actual runtime files. [Matching Qt sources and per-module notices](https://download.qt.io/official_releases/qt/6.10/6.10.3/submodules/) · [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
 | Qt Multimedia FFmpeg DLLs | The linked library reports FFmpeg 7.1.3, LGPL-2.1-or-later and a shared MSVC build with zlib 1.3.1. See `qt-ffmpeg-build.txt` for the actual flags. [FFmpeg source](https://github.com/FFmpeg/FFmpeg/tree/n7.1.3) · [zlib source](https://github.com/madler/zlib/tree/v1.3.1) |
 | Local FFmpeg/FFprobe tools | Shared Windows build `n8.1.4-54-gc9f829d653-20261231`, LGPL-3.0-or-later. See the upstream license, `ffmpeg-tools-build.txt` and `ffmpeg-inventory.json` for hashes, flags and imports. [Upstream package](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-31-12-43) · [Matching FFmpeg source](https://github.com/FFmpeg/FFmpeg/tree/c9f829d6537c35a5754b54464cc884e3ad4b69ac) · [Build recipes and inputs](https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/f9657781b2b015692f7de1cbb54cb5a8301eb323) |
-| Microsoft Visual C++ runtime | Redistributable runtime files delivered with the Python and Qt distributions. [Microsoft redistribution terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) |
+| Microsoft Visual C++ runtime | System prerequisite installed separately from Microsoft. Setup requires x64 runtime version 14.44.35211.0 or later. [Microsoft download](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) |
 | tzdata 2026.6 | The wheel's license and Apache 2.0 notice accompany the package. [Source distribution](https://pypi.org/project/tzdata/2026.6/) |
 | Inno Setup 6.4.3 | The pinned compiler creates the installer. The accompanying Inno Setup notice covers the installer and uninstaller stub. [Release and source](https://github.com/jrsoftware/issrc/releases/tag/is-6_4_3) |
 
 Build-specific Qt, PySide6 and FFmpeg dependency notices and corresponding
 source for the shipped binary set need review before public redistribution.
-This includes the FFmpeg tools' third-party libraries, the Qt Multimedia
-FFmpeg build instructions and the Microsoft runtime redistribution rights.
+This includes the FFmpeg tools' third-party libraries and the Qt Multimedia
+FFmpeg build instructions. The Windows build rejects app-local copies of the
+Microsoft C++ runtime and Windows UCRT libraries.
 
 
 The tools are separate child processes and the runtime DLLs are replaceable

@@ -10,6 +10,8 @@ from hashlib import file_digest
 from importlib.metadata import distribution
 from pathlib import Path
 
+from windows_runtime import is_application_local_runtime
+
 
 def copy_license(package: str, suffix: str, target: Path) -> None:
     metadata = distribution(package)
@@ -58,6 +60,14 @@ def ffmpeg_notices(bundle: Path, notices: Path) -> None:
 def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
     if not (bundle / "ZAP Radio.exe").is_file():
         raise FileNotFoundError("The Windows one-folder bundle has not been built")
+    runtime_files = sorted(
+        path.relative_to(bundle).as_posix()
+        for path in (bundle / "_internal").rglob("*")
+        if path.is_file() and is_application_local_runtime(path.name)
+    )
+    if runtime_files:
+        raise ValueError(f"Microsoft runtime files cannot be included: {', '.join(runtime_files)}")
+
     notices = bundle / "licenses"
     notices.mkdir(exist_ok=True)
     root = Path(__file__).resolve().parents[1]
