@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)] [string] $PriorInstaller,
     [Parameter(Mandatory)] [string] $CandidateInstaller,
     [string] $WorkDirectory,
-    [switch] $Production
+    [switch] $Production,
+    [switch] $VerifyUnbranded
 )
 $ErrorActionPreference = 'Stop'
 if (-not $WorkDirectory) {
@@ -86,6 +87,24 @@ function Assert-Installed([string] $Version) {
     Assert-Profile
 }
 
+function Assert-UnbrandedCandidate {
+    if (-not $VerifyUnbranded) { return }
+    foreach ($relative in @(
+        '_internal\zap_radio\resources\branding\zst-logo.png',
+        '_internal\PySide6\plugins\imageformats\qpdf.dll',
+        '_internal\PySide6\Qt6Pdf.dll'
+    )) {
+        if (Test-Path -LiteralPath (Join-Path $install $relative)) {
+            throw "Unexpected file in the unbranded candidate: $relative"
+        }
+    }
+    foreach ($name in 'ZAP-Radio-MIT.txt', 'ZAP-Radio-NOTICE.md', 'CORRESPONDING_SOURCES.md') {
+        if (-not (Test-Path -LiteralPath (Join-Path $install "licenses\$name") -PathType Leaf)) {
+            throw "Missing application license notice: $name"
+        }
+    }
+}
+
 function Smoke([string] $MediaProfile) {
     $oldPath = $env:Path
     $oldQpa = $env:QT_QPA_PLATFORM
@@ -135,6 +154,7 @@ function Uninstall([string] $Label) {
 
 if ((Setup $CandidateInstaller '00-fresh-candidate') -ne 0) { throw 'Fresh candidate installation failed' }
 Assert-Installed $candidateVersion
+Assert-UnbrandedCandidate
 $setupSignature = Get-AuthenticodeSignature -LiteralPath $CandidateInstaller
 $uninstaller = Get-ChildItem -LiteralPath $install -Filter 'unins*.exe' | Select-Object -First 1
 $uninstallSignature = Get-AuthenticodeSignature -LiteralPath $uninstaller.FullName
@@ -170,6 +190,7 @@ try {
 Add-Content -LiteralPath $qmlFile -Value '// Rehearsal local edit before upgrade'
 if ((Setup $CandidateInstaller '03-upgrade') -ne 0) { throw 'Upgrade failed' }
 Assert-Installed $candidateVersion
+Assert-UnbrandedCandidate
 Smoke (Join-Path $work 'Post-upgrade synthetic profile')
 
 if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey | Out-Null }
