@@ -60,7 +60,14 @@ def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
         raise FileNotFoundError("The Windows one-folder bundle has not been built")
     notices = bundle / "licenses"
     notices.mkdir(exist_ok=True)
-    shutil.copyfile(Path(__file__).with_name("THIRD_PARTY_NOTICES.md"), notices / "NOTICE.md")
+    root = Path(__file__).resolve().parents[1]
+    for source, target in (
+        ("THIRD_PARTY_NOTICES.md", "NOTICE.md"),
+        ("CORRESPONDING_SOURCES.md", "CORRESPONDING_SOURCES.md"),
+    ):
+        shutil.copyfile(Path(__file__).with_name(source), notices / target)
+    shutil.copyfile(root / "LICENSE", notices / "ZAP-Radio-MIT.txt")
+    shutil.copyfile(root / "NOTICE.md", notices / "ZAP-Radio-NOTICE.md")
     shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
     shutil.copyfile(compiler / "license.txt", notices / "Inno-Setup.txt")
     for source, target in (

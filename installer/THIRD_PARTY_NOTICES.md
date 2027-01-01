@@ -5,6 +5,9 @@ exact installed application payload. The installer places the DLLs and QML
 plugins in replaceable files under `_internal`. Exit ZAP Radio before
 replacing a library and use a build with compatible architecture and ABI.
 Keep the original installer available to reverse the replacement.
+The installed `ZAP-Radio-MIT.txt` and `ZAP-Radio-NOTICE.md` cover the original
+project materials. See `CORRESPONDING_SOURCES.md` for component-specific
+references and remaining distribution checks.
 
 | Component | License and provenance |
 | --- | --- |

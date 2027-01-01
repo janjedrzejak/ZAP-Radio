@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- License the original project code and documentation under MIT. Default the
+  0.1.0.14 Windows validation installer to no school logo and include project
+  and third-party source references. Keep tray controls with a generic icon.
+
 - Pin and verify the Windows FFmpeg archive and its shipped binaries, record
   DLL imports and signatures, and support Authenticode for the per-user
   installer, uninstaller and selected payload files.

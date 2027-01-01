@@ -18,14 +18,24 @@ during staging. With these inputs in place and the locked environment already
 installed, an unsigned build can compile offline. Installation and media
 processing run from local files under the current user.
 
-The default output is `dist/installer/ZAP-Radio-0.1.0.13-x64.exe`.
-It is an unsigned validation build. Keep the adjacent `.sha256`,
+The default output is `dist/installer/ZAP-Radio-0.1.0.14-x64.exe`.
+It is an unsigned validation build without the ZST logo. On upgrade it
+removes the previously installed logo and unused Qt PDF image handler from
+the application directory. For an authorized school build, set
+`ZAP_RADIO_INCLUDE_ZST_BRANDING=1` for the PyInstaller command with the
+authorized artwork available in the checkout.
+
+Keep the adjacent `.sha256`,
 `.signatures.json`, `.payload-sha256.txt`, FFmpeg inventory, build flags and
 notices together. Inside the package, `SHA256SUMS.txt` describes the final
 installed payload. Signing and the Inno compile precede the installer hash.
 PE evidence includes signature status, signer, timestamp signer and hashes
 before and after optional signing.
 
+Review the exact dependency sources and redistribution terms before posting
+the executable for public download.
+
+[Source references](CORRESPONDING_SOURCES.md) ·
 [Build provenance and third-party notices](THIRD_PARTY_NOTICES.md) ·
 [Deployment and rollback](../docs/DEPLOYMENT.md)
 
@@ -58,7 +68,7 @@ package, use `-Production` on that clean profile.
 
 ```powershell
 ./installer/rehearse.ps1 -Production -PriorInstaller $VerifiedPriorInstaller `
-  -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.13-x64.exe'
+  -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.14-x64.exe'
 ```
 
 The test checks installed payload hashes, QML startup, packaged FFmpeg and

@@ -33,6 +33,17 @@ workstation compatibility require Windows evidence.
   workstation acceptance are pending. Keep the P0 issue open for that
   evidence. [Integration PR #55](https://github.com/janjedrzejak/ZAP-Radio/pull/55)
 
+## Public installer preparation
+
+The Product Owner approved MIT for original project code and documentation
+and an installer without the ZST logo for public distribution. The 0.1.0.14
+validation configuration packages those notices, uses a generic tray icon,
+and omits the unused Qt PDF image handler. Public binary release requires
+closing the component source and redistribution checks. Windows 11 acceptance
+and M6 remain tracked separately.
+[Distribution requirements](DEPLOYMENT.md#third-party-distribution-gate) ·
+[Source references](../installer/CORRESPONDING_SOURCES.md)
+
 ## Milestones and issues
 
 M0 through M3 were approved and integrated into `develop`.

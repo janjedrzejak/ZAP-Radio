@@ -42,6 +42,12 @@ covers installation and development builds.
 The [M5 installer build and rehearsal](installer/README.md) produces an offline
 per-user Windows candidate with its SHA-256 and runtime notices.
 
+## License
+
+The original project code and project-owned documentation are under the
+[MIT License](LICENSE). See the [notices](NOTICE.md) for school branding
+and third-party components.
+
 ## Project documentation
 
 - [Requirements](docs/PRD.md), [architecture](docs/ARCHITECTURE.md) and [decisions](docs/adr/)

@@ -8,6 +8,7 @@ from PySide6.QtCore import QDateTime, QLockFile, QMetaObject, QObject, QPointF, 
 from PySide6.QtGui import QColor
 from PySide6.QtQuick import QQuickItem
 
+from zap_radio import main as app_main
 from zap_radio.core.safety import SafetyService, SafetyStorageError
 from zap_radio.database.schedule_store import ScheduleStore
 from zap_radio.database.store import Database
@@ -27,7 +28,11 @@ def test_qml_shell_loads_and_stop_persists(qapp, qtbot, tmp_path):
     assert len(windows) == 1
     window = windows[0]
     assert window.title() == "ZAP Radio"
-    assert Path(window.property("schoolLogo").toLocalFile()).is_file()
+    logo_url = window.property("schoolLogo")
+    if app_main.LOGO.is_file():
+        assert Path(logo_url.toLocalFile()) == app_main.LOGO
+    else:
+        assert logo_url.isEmpty()
     window.setProperty("currentTime", QDateTime.fromString("2026-12-03T12:00:00", Qt.ISODate))
     assert "3 grudnia 2026" in window.findChild(QObject, "dashboardClock").property("text")
     button = window.findChild(QObject, "emergencyStopButton")
@@ -39,6 +44,19 @@ def test_qml_shell_loads_and_stop_persists(qapp, qtbot, tmp_path):
     window.close()
     safety.finish()
     assert ShellController(SafetyService(database)).stopSaved
+
+
+def test_unbranded_shell_uses_a_generic_tray_icon(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_main, "LOGO", tmp_path / "absent.png")
+    safety = SafetyService(Database(tmp_path / "state.sqlite3"))
+    engine = load_shell(ShellController(safety))
+    (window,) = engine.rootObjects()
+    try:
+        assert window.property("schoolLogo").isEmpty()
+        assert not app_main.tray_icon(qapp).isNull()
+    finally:
+        window.close()
+        safety.finish()
 
 
 def test_theme_switch_stays_at_bottom_left_when_resizing(qapp, qtbot, tmp_path):
