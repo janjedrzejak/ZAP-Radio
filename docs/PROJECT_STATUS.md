@@ -39,8 +39,11 @@ The Product Owner approved MIT for original project code and documentation
 and an installer without the ZST logo for public distribution. The 0.1.0.14
 validation configuration packages those notices, uses a generic tray icon,
 and omits the unused Qt PDF image handler. Public binary release requires
-closing the component source and redistribution checks. Windows 11 acceptance
-and M6 remain tracked separately.
+closing the component source and notice checks. The Product Owner approved a
+separate Microsoft runtime prerequisite in the 0.1.0.15 validation build.
+Setup checks the x64 runtime version and provides the official Microsoft
+download link when the prerequisite is missing. Windows 11 acceptance and
+M6 remain tracked separately.
 [Distribution requirements](DEPLOYMENT.md#third-party-distribution-gate) ·
 [Source references](../installer/CORRESPONDING_SOURCES.md)
 

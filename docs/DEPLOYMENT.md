@@ -18,7 +18,13 @@ Target Windows 10 version 1809 or later or Windows 11 on x64. The Inno Setup
 package installs for the current account under
 `%LOCALAPPDATA%\Programs\ZAP Radio` by default. Configuration and diagnostics
 live under `%LOCALAPPDATA%\ZAP Radio`. The package embeds Python, Qt, both
-FFmpeg runtimes and notices. Only the operator can opt into per-user startup
+FFmpeg runtimes and notices. Starting with installer 0.1.0.15 the target
+system must provide Microsoft Visual C++ Redistributable v14 x64 version
+14.44.35211.0 or later. Install it separately from Microsoft if prompted.
+After this prerequisite is installed, app installation and operation can
+be offline. [Microsoft download](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+
+Only the operator can opt into per-user startup
 from the app. Confirm power, sleep, lid behavior, notification sounds,
 output routing and reboot/login workflow with school IT. [Build and rehearsal](../installer/README.md)
 

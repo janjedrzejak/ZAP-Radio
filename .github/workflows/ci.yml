@@ -57,39 +57,57 @@ jobs:
       - name: Compile the offline per-user installer
         shell: pwsh
         run: ./installer/build.ps1
+      - name: Test Visual C++ prerequisite detection
+        shell: pwsh
+        run: |
+          $compiler = ./scripts/install-inno.ps1
+          $output = (Resolve-Path -LiteralPath '.local/test-evidence').Path
+          & $compiler /Qp "/DTestOutput=$output" 'tests/installer/visual-cpp-prerequisite.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'The runtime prerequisite fixture failed to compile' }
+          $log = Join-Path $output 'visual-cpp-prerequisite.log'
+          $test = Start-Process -FilePath (Join-Path $output 'visual-cpp-prerequisite.exe') `
+            -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}"' -f $log) `
+            -WindowStyle Hidden -PassThru
+          if (-not $test.WaitForExit(30000)) {
+            Stop-Process -Id $test.Id -ErrorAction SilentlyContinue
+            throw 'The runtime prerequisite fixture timed out'
+          }
+          $passed = 'Visual C++ prerequisite accepted the system runtime and rejected absent and older files.'
+          if ($test.ExitCode -ne 1 -or -not (Select-String -LiteralPath $log -SimpleMatch $passed)) {
+            throw 'The runtime prerequisite fixture did not pass'
+          }
       - name: Rebuild the previous integrated application for upgrade rehearsal
         shell: pwsh
         run: |
-          # The original 0.1.0.10 installer is kept outside Git. Only this
-          # baseline rehearsal substitutes the new verified FFmpeg payload.
+          # Rebuild the previous integrated candidate with its app-local runtime for upgrade testing.
           $baseline = Join-Path $PWD '.local/m5-baseline'
-          git worktree add --detach $baseline 1f752184988de19ec1539cb01a7343dc38759c8f
+          git worktree add --detach $baseline 303ad3233f9de8034b95e469143bbd1c9a22ee1e
           if ($LASTEXITCODE -ne 0) { throw 'Could not check out the integrated baseline' }
           $staged = ./scripts/install-ffmpeg.ps1
-          $legacy = Join-Path $baseline '.local/ffmpeg/ffmpeg-n8.1.4-3-gdda796fddf-win64-lgpl-shared-8.1'
-          New-Item -ItemType Directory -Force $legacy | Out-Null
-          Copy-Item -Recurse -LiteralPath $staged -Destination $legacy
-          Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $staged) 'LICENSE.txt') -Destination $legacy
+          $toolCache = Split-Path -Parent (Split-Path -Parent $staged)
+          New-Item -ItemType Directory -Force (Join-Path $baseline '.local') | Out-Null
+          New-Item -ItemType Junction -Path (Join-Path $baseline '.local/ffmpeg') -Target $toolCache | Out-Null
           New-Item -ItemType Junction -Path (Join-Path $baseline '.venv') -Target (Join-Path $PWD '.venv') | Out-Null
           $compiler = ./scripts/install-inno.ps1
           uv run --locked --extra build pyinstaller --clean --noconfirm --distpath "$baseline/dist" --workpath "$baseline/build" "$baseline/packaging/zap-radio.spec"
           if ($LASTEXITCODE -ne 0) { throw 'The baseline application failed to freeze' }
-          & "$baseline/installer/build.ps1" -Compiler $compiler -Version '0.1.0.10'
+          & "$baseline/installer/build.ps1" -Compiler $compiler -Version '0.1.0.14'
       - name: Rehearse fresh install, packaged normalization, upgrade, rollback and uninstall
         shell: pwsh
         run: |
-          ./installer/rehearse.ps1 -Production -VerifyUnbranded `
+          ./installer/rehearse.ps1 -Production -VerifyUnbranded -VerifySystemRuntime `
             -WorkDirectory '.local/test-evidence/installed' `
-            -PriorInstaller '.local/m5-baseline/dist/installer/ZAP-Radio-0.1.0.10-x64.exe' `
-            -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.14-x64.exe'
+            -PriorInstaller '.local/m5-baseline/dist/installer/ZAP-Radio-0.1.0.14-x64.exe' `
+            -CandidateInstaller 'dist/installer/ZAP-Radio-0.1.0.15-x64.exe'
       - name: Retain Windows test evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-acceptance-evidence
           path: |
-            dist/installer/ZAP-Radio-0.1.0.14-x64.exe.*
+            dist/installer/ZAP-Radio-0.1.0.15-x64.exe.*
             .local/test-evidence/pytest.xml
+            .local/test-evidence/visual-cpp-prerequisite.log
             .local/test-evidence/installed/*.log
             .local/test-evidence/installed/installed-signatures.json
             .local/test-evidence/installed/*/media-verification.json
@@ -99,6 +117,6 @@ jobs:
         if: github.event.repository.private
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ZAP-Radio-0.1.0.14-unsigned-validation
-          path: dist/installer/ZAP-Radio-0.1.0.14-x64.exe*
+          name: ZAP-Radio-0.1.0.15-unsigned-validation
+          path: dist/installer/ZAP-Radio-0.1.0.15-x64.exe*
           if-no-files-found: error
