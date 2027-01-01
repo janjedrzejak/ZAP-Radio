@@ -49,7 +49,8 @@ def test_qml_shell_loads_and_stop_persists(qapp, qtbot, tmp_path):
 def test_unbranded_shell_uses_a_generic_tray_icon(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(app_main, "LOGO", tmp_path / "absent.png")
     safety = SafetyService(Database(tmp_path / "state.sqlite3"))
-    engine = load_shell(ShellController(safety))
+    controller = ShellController(safety)
+    engine = load_shell(controller)
     (window,) = engine.rootObjects()
     try:
         assert window.property("schoolLogo").isEmpty()

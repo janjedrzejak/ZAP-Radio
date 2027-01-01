@@ -39,6 +39,7 @@ function Get-SignatureEvidence([string] $Path, [string] $Name) {
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     return [ordered]@{
         file = $Name
+        file_version = (Get-Item -LiteralPath $Path).VersionInfo.FileVersion
         sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
         status = $signature.Status.ToString()
         signature_type = $signature.SignatureType.ToString()
@@ -122,6 +123,7 @@ try {
         'qt-ffmpeg-build.txt' = Join-Path $payload 'licenses\qt-ffmpeg-build.txt'
         'notices.md' = Join-Path $payload 'licenses\NOTICE.md'
         'corresponding-sources.md' = Join-Path $payload 'licenses\CORRESPONDING_SOURCES.md'
+        'qt-package-metadata.json' = Join-Path $payload 'licenses\qt-package-metadata.json'
     }
     foreach ($entry in $evidence.GetEnumerator()) {
         Copy-Item -LiteralPath $entry.Value -Destination "$exe.$($entry.Name)"

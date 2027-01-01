@@ -81,6 +81,18 @@ def prepare(bundle: Path, compiler: Path, license_texts: Path) -> None:
     copy_license("tzdata", "licenses/LICENSE_APACHE", notices / "tzdata-Apache.txt")
     ffmpeg_notices(bundle, notices)
 
+    package_metadata = {}
+    for package in ("PySide6", "PySide6-Addons", "PySide6-Essentials", "Shiboken6"):
+        metadata = distribution(package).metadata
+        package_metadata[package] = {
+            "version": metadata["Version"],
+            "declared_license": metadata.get("License-Expression") or metadata.get("License"),
+            "project_urls": metadata.get_all("Project-URL") or [],
+        }
+    (notices / "qt-package-metadata.json").write_text(
+        json.dumps(package_metadata, indent=2) + "\n", encoding="utf-8"
+    )
+
     files = [
         bundle / "ZAP Radio.exe",
         *[path for path in (bundle / "_internal").rglob("*") if path.is_file()],
